@@ -1,45 +1,200 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-  <title>The Pilgrim's Path</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #2c3e50; font-family: "Segoe UI", Tahoma, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
-    #c { display: block; width: 100%; height: 100%; }
-    .overlay { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.6s; z-index: 10; }
-    .hidden { opacity: 0; pointer-events: none !important; }
-    .panel { background: rgba(255, 255, 255, 0.95); padding: 30px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; max-width: 400px; width: 90%; pointer-events: auto; }
-    h1 { color: #2c3e50; margin-bottom: 10px; font-weight: 300; letter-spacing: 2px; }
-    p { color: #555; font-size: 1.05rem; line-height: 1.5; margin-bottom: 20px; font-style: italic; }
-    .btn { background: #3498db; color: white; border: none; padding: 12px 24px; font-size: 1.1rem; border-radius: 30px; cursor: pointer; transition: background 0.3s; letter-spacing: 1px; text-transform: uppercase; font-weight: bold; }
-    .btn:hover { background: #2980b9; }
-    #level-title { position: absolute; top: 40px; width: 100%; text-align: center; color: rgba(255,255,255,0.9); font-size: 1.2rem; letter-spacing: 4px; pointer-events: none; font-weight: 300; text-transform: uppercase; transition: opacity 1s; z-index: 5; text-shadow: 0 2px 4px rgba(0,0,0,0.4); }
-    #rotators { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-    .gear { position: absolute; width: 44px; height: 44px; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.6); border-radius: 50%; cursor: pointer; pointer-events: auto; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); transition: background 0.2s; backdrop-filter: blur(4px); box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
-    .gear:active { background: rgba(255,255,255,0.4); }
-    .gear::after { content: "\27F3"; color: white; font-size: 24px; line-height: 1; margin-top:-2px; }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="color-scheme" content="dark"/>
+<title>The Pilgrim's Path</title>
+<meta name="description" content="Six isometric puzzle chapters drawn from scripture. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack below renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<style>
+/* ============================================================
+   TOKENS
+   The canvas carries the colour, so the interface stays neutral
+   and gets out of the way.
+   ============================================================ */
+:root{
+  --ff: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r1:8px; --r2:12px; --r3:18px; --rf:999px;
+
+  --surface:#ffffff;
+  --sunken:#f1efec;
+  --line:#e2dfda;
+  --line-strong:#cfcbc4;
+  --ink:#17161a;
+  --ink-2:#5e5b57;
+  --ink-3:#8a8680;
+  --focus:#ffffff;
+
+  --dur:160ms;
+  --ease:cubic-bezier(.2,0,0,1);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+html,body{width:100%;height:100%;overflow:hidden}
+body{
+  font-family:var(--ff);
+  background:#2c3e50;
+  color:var(--ink);
+  font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+
+#c{display:block;width:100%;height:100%}
+
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:var(--r1)}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+/* ============================================================
+   HUD
+   Two quiet anchors — where you are, and the way out.
+   ============================================================ */
+#hud{
+  position:fixed;top:0;left:0;right:0;z-index:5;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:var(--s4) var(--s4) 0;
+  pointer-events:none;
+  transition:opacity .4s var(--ease);
+}
+#hud.hidden{opacity:0;pointer-events:none}
+
+.hud-text{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+#level-title{font-size:1rem;font-weight:800;letter-spacing:-.01em}
+#progress{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.72;margin-top:1px}
+
+#menu-btn{
+  pointer-events:auto;
+  font-family:inherit;font-size:.8125rem;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;
+  color:#fff;background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,255,255,.32);border-radius:var(--rf);
+  padding:var(--s2) var(--s4);min-height:40px;cursor:pointer;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+#menu-btn:hover{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.6)}
+
+/* ============================================================
+   ROTATORS
+   The one place a glyph beats a word: it sits on the architecture
+   it turns, and has to stay small enough not to hide it.
+   ============================================================ */
+#rotators{position:fixed;inset:0;pointer-events:none;z-index:4}
+.gear{
+  position:absolute;width:46px;height:46px;
+  transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(23,22,26,.4);
+  border:2px solid rgba(255,255,255,.75);border-radius:var(--rf);
+  color:#fff;font-size:22px;line-height:1;
+  cursor:pointer;pointer-events:auto;
+  transition:background var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.gear::after{content:"\27F3"}
+.gear:hover{background:rgba(23,22,26,.62)}
+.gear:active{transform:translate(-50%,-50%) scale(.92)}
+.gear:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* ============================================================
+   PANELS
+   ============================================================ */
+.overlay{
+  position:fixed;inset:0;z-index:10;
+  display:flex;align-items:center;justify-content:center;padding:var(--s4);
+  background:rgba(17,20,28,.55);
+  transition:opacity .5s var(--ease);
+}
+.overlay.hidden{opacity:0;pointer-events:none}
+
+.panel{
+  width:100%;max-width:400px;
+  background:var(--surface);border-radius:var(--r3);
+  padding:var(--s6) var(--s5) var(--s5);
+  box-shadow:0 16px 40px rgba(0,0,0,.28);
+  text-align:center;
+}
+.panel h1{font-size:1.75rem;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--ink)}
+.panel .verse{
+  margin-top:var(--s4);
+  font-size:.9375rem;line-height:1.7;font-style:italic;
+  color:var(--ink-2);white-space:pre-line;
+}
+.panel .btn{
+  width:100%;margin-top:var(--s5);
+  font-family:inherit;font-size:1rem;font-weight:700;
+  padding:var(--s3) var(--s5);min-height:48px;
+  background:var(--ink);color:var(--surface);
+  border:0;border-radius:var(--r2);cursor:pointer;
+  transition:background var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.panel .btn:hover{background:var(--ink-2)}
+.panel .btn:active{transform:scale(.985)}
+.panel .btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.hint{
+  margin-top:var(--s4);padding-top:var(--s4);
+  border-top:1px solid var(--line);
+  font-size:.8125rem;line-height:1.6;color:var(--ink-3);
+}
+
+@media (max-width:380px){
+  .panel{padding:var(--s5) var(--s4) var(--s4)}
+  #hud{padding:var(--s3) var(--s3) 0}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
-  <canvas id="c"></canvas>
-  <div id="level-title" class="hidden">The Garden</div>
-  <div id="rotators"></div>
-  <div id="menu" class="overlay">
-    <div class="panel">
-      <h1>The Pilgrim's Path</h1>
-      <p>"Your word is a lamp for my feet, a light on my path."<br>— Psalm 119:105</p>
-      <button class="btn" id="start-btn">Begin Journey</button>
-    </div>
+
+<canvas id="c" aria-label="The Pilgrim's Path. Use the arrow keys to walk, and Tab to reach the rotating sections." role="application"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hud-text">
+    <div id="level-title">The Garden</div>
+    <div id="progress">Chapter 1 of 6</div>
   </div>
-  <div id="story" class="overlay hidden">
-    <div class="panel">
-      <h1 id="s-title">Chapter</h1>
-      <p id="s-text">Text</p>
-      <button class="btn" id="next-btn">Continue</button>
-    </div>
+  <button type="button" id="menu-btn">Menu</button>
+</div>
+
+<div id="rotators"></div>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <h1 id="menu-title">The Pilgrim&rsquo;s Path</h1>
+    <p class="verse" id="menu-verse">&ldquo;Your word is a lamp for my feet, a light on my path.&rdquo;
+&mdash; Psalm 119:105</p>
+    <button class="btn" type="button" id="start-btn">Begin journey</button>
+    <p class="hint">
+      Tap a block to walk to it, or use the arrow keys.
+      Turn the marked sections to bridge the gaps.
+    </p>
   </div>
+</div>
+
+<div id="story" class="overlay hidden">
+  <div class="panel">
+    <h1 id="s-title">Chapter complete</h1>
+    <p class="verse" id="s-text"></p>
+    <button class="btn" type="button" id="next-btn">Continue</button>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -88,7 +243,16 @@
   let curLevelIdx = 0;
   let nodes = {}, blocks = [], rotators = [];
   let player = { id:null, nx:0, ny:0, nz:0, x:0, y:0, z:0, path:[], moving:false, t:0, wait:false };
-  let particles = [], bgColors = ["#2c3e50", "#34495e"];
+  let particles = [], backdrop = "#2c3e50";
+
+  /* Relative luminance, so each chapter can pick the darker of its two
+     tones as a flat backdrop and keep the pale blocks readable. */
+  function luma(hex){
+    let h = hex.replace("#","");
+    if(h.length === 3) h = h.split("").map(c => c + c).join("");
+    let n = parseInt(h, 16);
+    return ((n >> 16 & 255) * .299) + ((n >> 8 & 255) * .587) + ((n & 255) * .114);
+  }
 
   const C = {
     grn: {top:"#b5e8c1", left:"#93c8a0", right:"#7cb38a"},
@@ -273,15 +437,19 @@
     let L = LEVELS[idx];
     document.getElementById("level-title").textContent = L.title;
     document.getElementById("level-title").classList.remove("hidden");
-    bgColors = L.bg; cx = L.cam.cx; cy = L.cam.cy;
+    backdrop = luma(L.bg[0]) <= luma(L.bg[1]) ? L.bg[0] : L.bg[1];
+    cx = L.cam.cx; cy = L.cam.cy;
+    document.getElementById("progress").textContent = "Chapter " + (idx + 1) + " of " + LEVELS.length;
     playDrone(L.drone);
     nodes = {}; blocks = []; rotators = []; document.getElementById("rotators").innerHTML="";
     L.init();
     
     rotators.forEach((r, i) => {
-      let div = document.createElement("div"); div.className="gear"; div.id="rot-"+i;
-      div.onclick = (e) => rotate(i, e);
-      document.getElementById("rotators").appendChild(div);
+      let b = document.createElement("button");
+      b.type = "button"; b.className = "gear"; b.id = "rot-" + i;
+      b.setAttribute("aria-label", "Rotate section " + (i + 1) + " of the path");
+      b.addEventListener("click", () => rotate(i));
+      document.getElementById("rotators").appendChild(b);
     });
     rebuildGraph();
 
@@ -358,6 +526,42 @@
     }
   }, {passive:true});
 
+  /* Keyboard play. An arrow key walks to whichever connected block lies
+     closest to that direction on screen, so the whole game is playable
+     without a pointer. Tab still reaches the rotator buttons. */
+  const ARROWS = {
+    ArrowUp:    {x:  0, y: -1},
+    ArrowDown:  {x:  0, y:  1},
+    ArrowLeft:  {x: -1, y:  0},
+    ArrowRight: {x:  1, y:  0}
+  };
+  document.addEventListener("keydown", e => {
+    if(!(e.key in ARROWS)) return;
+    if(!player.id || player.wait || player.moving) return;
+    if(!document.getElementById("menu").classList.contains("hidden")) return;
+    if(!document.getElementById("story").classList.contains("hidden")) return;
+
+    e.preventDefault();
+    rebuildGraph();
+    let here = nodes[player.id];
+    if(!here) return;
+    let from = iso(here.x, here.y, here.z);
+    let want = ARROWS[e.key];
+    let best = null, bestScore = 0.35;          /* ignore poor directional matches */
+
+    for(let id of here.edges){
+      let n = nodes[id];
+      if(!n) continue;
+      let to = iso(n.x, n.y, n.z);
+      let dx = to.sx - from.sx, dy = to.sy - from.sy;
+      let len = Math.hypot(dx, dy);
+      if(!len) continue;
+      let score = (dx / len) * want.x + (dy / len) * want.y;   /* cosine similarity */
+      if(score > bestScore){ bestScore = score; best = id; }
+    }
+    if(best) player.path = [best];
+  });
+
   function updatePlayer() {
     if(player.wait) return;
     if(player.moving) {
@@ -389,7 +593,7 @@
 
   function winLevel() {
     let L = LEVELS[curLevelIdx];
-    document.getElementById("s-title").innerHTML = "Chapter Complete";
+    document.getElementById("s-title").textContent = "Chapter complete";
     document.getElementById("s-text").innerText = L.verse;
     document.getElementById("story").classList.remove("hidden");
     document.getElementById("level-title").classList.add("hidden");
@@ -400,9 +604,12 @@
     curLevelIdx++;
     if(curLevelIdx < LEVELS.length) loadLevel(curLevelIdx);
     else {
+       document.getElementById("hud").classList.add("hidden");
        document.getElementById("menu").classList.remove("hidden");
-       document.getElementById("menu").querySelector("p").innerHTML = "Journey Complete.<br>Peace be with you.";
-       document.getElementById("start-btn").innerText = "Walk Again";
+       document.getElementById("menu-verse").textContent = "Peace be with you.";
+       document.getElementById("menu-title").textContent = "Journey complete";
+       document.getElementById("start-btn").textContent = "Walk again";
+       document.getElementById("start-btn").focus();
     }
   });
 
@@ -410,10 +617,26 @@
     try {
       initAudio();
       document.getElementById("menu").classList.add("hidden");
+      document.getElementById("hud").classList.remove("hidden");
       curLevelIdx = 0; loadLevel(0);
     } catch(e) {
-      document.getElementById("menu").querySelector("p").innerText = "Error: " + e.message;
+      document.getElementById("menu-verse").textContent = "Error: " + e.message;
     }
+  });
+
+  /* Leaving a chapter: clear the board and return to the title screen. */
+  function toMenu(){
+    player.id = null; player.path = []; player.moving = false; player.wait = false;
+    blocks = []; nodes = {}; rotators = [];
+    document.getElementById("rotators").innerHTML = "";
+    document.getElementById("hud").classList.add("hidden");
+    document.getElementById("story").classList.add("hidden");
+    document.getElementById("menu").classList.remove("hidden");
+    document.getElementById("start-btn").focus();
+  }
+  document.getElementById("menu-btn").addEventListener("click", toMenu);
+  document.addEventListener("keydown", e => {
+    if(e.key === "Escape" && !document.getElementById("hud").classList.contains("hidden")) toMenu();
   });
 
   function drawPoly(pts, col) {
@@ -438,9 +661,7 @@
   }
 
   function render() {
-    let grd = ctx.createLinearGradient(0,0,0,H);
-    grd.addColorStop(0, bgColors[0]); grd.addColorStop(1, bgColors[1]);
-    ctx.fillStyle = grd; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = backdrop; ctx.fillRect(0,0,W,H);
 
     let drawList = blocks.slice().sort((a,b) => depth(a) - depth(b));
     let pDepth = player.x + player.z - player.y + 0.5;
