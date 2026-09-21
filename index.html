@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+  <title>Connect Four &ndash; Family Game</title>
+  <meta name="description" content="Family-friendly multiplayer Connect Four. No internet required!"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <!-- Webfonts are an enhancement, loaded non-blocking; the system stacks above render offline -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Fredoka+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#6c3fc5;--bg-dk:#5230a0;--bg-lt:#8055d4;
+      --hole:#7b52d8;--hole-sh:#4a2fa6;
+      --p1:#f1657a;--p2:#f5c542;
+      --txt:#1a1a2e;
+      --rlg:24px;--rmd:14px;--rsm:8px;--ff-body:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ff-disp:"Fredoka One",ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    }
+    html,body{height:100%;width:100%;overflow:hidden;font-family:var(--ff-body);background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent;user-select:none}
+    .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s,transform .35s}
+    .screen.hidden{opacity:0;pointer-events:none;transform:scale(.96)}
+
+    /* ===== MENU ===== */
+    #mn{background:radial-gradient(ellipse at 50% 30%,var(--bg-lt),var(--bg-dk));gap:20px;padding:24px 18px;overflow-y:auto}
+    .logo{display:flex;flex-direction:column;align-items:center;gap:8px}
+    .logo-discs{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .ld{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px}
+    .ld.a{background:var(--p1);box-shadow:0 4px 12px rgba(241,101,122,.5)}
+    .ld.b{background:var(--p2);box-shadow:0 4px 12px rgba(245,197,66,.5)}
+    .logo-title{font-family:var(--ff-disp);font-size:clamp(1.9rem,7vw,3rem);color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.3);letter-spacing:1px}
+    .logo-sub{font-size:.8rem;font-weight:800;color:rgba(255,255,255,.6);letter-spacing:2px;text-transform:uppercase}
+    .ns{display:flex;flex-direction:column;gap:11px;width:100%;max-width:400px}
+    .fl{font-size:.7rem;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,.6);margin-bottom:2px}
+    .nr{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.12);border-radius:var(--rmd);padding:9px 13px;border:2px solid rgba(255,255,255,.18);transition:border-color .2s}
+    .nr:focus-within{border-color:rgba(255,255,255,.55)}
+    .ni{flex:1;background:transparent;border:none;outline:none;font-family:var(--ff-body);font-size:.98rem;font-weight:800;color:#fff;caret-color:#fff}
+    .ni::placeholder{color:rgba(255,255,255,.4)}
+    .tr{display:flex;flex-direction:column;gap:6px;width:100%;max-width:400px}
+    .ts{display:flex;gap:7px}
+    .tb{flex:1;padding:9px 3px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.18);border-radius:var(--rsm);color:#fff;font-family:var(--ff-body);font-size:.88rem;font-weight:800;cursor:pointer;transition:background .2s,border-color .2s}
+    .tb.on{background:rgba(255,255,255,.28);border-color:rgba(255,255,255,.7)}
+    .tb:hover{background:rgba(255,255,255,.2)}
+    .pbtn{width:100%;max-width:400px;padding:15px;border:none;border-radius:var(--rlg);background:linear-gradient(135deg,var(--p1),#e04560);color:#fff;font-family:var(--ff-disp);font-size:1.35rem;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 0 #b03048,0 10px 28px rgba(241,101,122,.4);transition:transform .15s,box-shadow .15s}
+    .pbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b03048}
+    .ss{display:flex;gap:12px;width:100%;max-width:400px}
+    .sc2{flex:1;background:rgba(255,255,255,.12);border-radius:var(--rmd);padding:11px;text-align:center;border:2px solid rgba(255,255,255,.1)}
+    .sv{font-family:var(--ff-disp);font-size:1.65rem;color:#fff}
+    .sk{font-size:.62rem;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.5);margin-top:2px}
+    .sc2.sa .sv{color:#ff8fa1}.sc2.sb .sv{color:#ffe07a}
+
+    /* ===== GAME ===== */
+    #gm{background:radial-gradient(ellipse at 50% 20%,var(--bg-lt),var(--bg-dk));padding:9px 9px 12px;gap:0}
+    .topbar{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:700px;padding:0 2px 7px}
+    .topbtn{background:rgba(255,255,255,.18);border:none;padding:7px 16px;border-radius:30px;color:#fff;font-family:var(--ff-body);font-size:.7rem;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);transition:background .2s,transform .15s}
+    .topbtn:hover{background:rgba(255,255,255,.28)}.topbtn:active{transform:scale(.94)}
+    .tlogo{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+    .tld{width:17px;height:17px;border-radius:50%}.tld.a{background:var(--p1)}.tld.b{background:var(--p2)}
+    .sarea{display:flex;width:100%;max-width:700px;justify-content:space-between;padding:0 0 5px}
+    .scard{background:#fff;border-radius:var(--rlg);padding:9px 14px;min-width:105px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 0 rgba(0,0,0,.18),0 2px 18px rgba(0,0,0,.14);transition:transform .2s}
+    .scard.act{transform:scale(1.05)}
+    .ssm{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+    .ssm.a{background:var(--p1)}.ssm.b{background:var(--p2)}
+    .sinfo{display:flex;flex-direction:column}
+    .sname{font-size:.62rem;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:#999;cursor:pointer;border-bottom:1.5px dashed transparent;transition:border-color .2s}
+    .sname:hover{border-color:#bbb}
+    .sval{font-family:var(--ff-disp);font-size:1.95rem;line-height:1;color:var(--txt)}
+    .bwrap{position:relative;display:flex;flex-direction:column;align-items:center;flex:1;width:100%;max-width:700px}
+    .bcont{background:#fff;border-radius:var(--rlg);padding:9px;box-shadow:0 8px 0 rgba(0,0,0,.2),0 4px 28px rgba(0,0,0,.18);width:100%}
+    .bgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:100%}
+    .cell{aspect-ratio:1;border-radius:50%;background:var(--hole);box-shadow:inset 0 4px 8px var(--hole-sh),inset 0 1px 0 rgba(255,255,255,.1);cursor:pointer;position:relative;overflow:hidden;transition:background .1s}
+    .cell::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.18),transparent 68%);pointer-events:none}
+    .cell.p1{background:var(--p1);box-shadow:inset 0 -4px 8px rgba(0,0,0,.12),0 2px 10px rgba(241,101,122,.32)}
+    .cell.p2{background:var(--p2);box-shadow:inset 0 -4px 8px rgba(0,0,0,.12),0 2px 10px rgba(245,197,66,.32)}
+    .cell.wf{animation:wf .44s ease-in-out infinite alternate}
+    .cell.dr{animation:dr .3s cubic-bezier(.22,1,.36,1) forwards}
+    .cell.hv{background:rgba(255,255,255,.22)}
+    @keyframes dr{from{transform:translateY(-420%) scale(.72);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+    @keyframes wf{from{filter:brightness(1.1) saturate(1.2);transform:scale(1)}to{filter:brightness(1.55) saturate(1.7);transform:scale(1.1)}}
+    .hbar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:100%;padding:0 9px;height:24px;margin-bottom:-1px}
+    .hi{border-radius:50%;transition:background .14s;cursor:pointer}
+    .hi.ha{background:rgba(241,101,122,.65)}.hi.hb{background:rgba(245,197,66,.65)}
+    .tbadge{position:relative;margin-top:8px;border-radius:16px 16px 12px 12px;padding:8px 24px 10px;text-align:center;min-width:160px;transition:background .28s,box-shadow .28s}
+    .tbadge.ap1{background:var(--p1);box-shadow:0 6px 0 #b03048,0 4px 18px rgba(241,101,122,.4)}
+    .tbadge.ap2{background:#d4a800;box-shadow:0 6px 0 #8a6e00,0 4px 18px rgba(245,197,66,.4)}
+    .tbadge::before{content:'';position:absolute;top:-10px;left:50%;transform:translateX(-50%);border-left:16px solid transparent;border-right:16px solid transparent}
+    .tbadge.ap1::before{border-bottom:12px solid var(--p1)}
+    .tbadge.ap2::before{border-bottom:12px solid #d4a800}
+    .tlabel{font-size:.62rem;font-weight:900;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.85);margin-bottom:1px}
+    .tval{font-family:var(--ff-disp);font-size:2.55rem;color:#fff;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,.18)}
+    .tbadge.urg{animation:tp .48s ease-in-out infinite alternate}
+    @keyframes tp{from{transform:scale(1)}to{transform:scale(1.07)}}
+
+    /* ===== OVERLAYS ===== */
+    .ov{position:fixed;inset:0;background:rgba(30,10,80,.78);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(7px)}
+    .ov.hidden{display:none}
+    .popc{background:#fff;border-radius:26px;padding:30px 34px;text-align:center;max-width:310px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.32);animation:pi .4s cubic-bezier(.22,1,.36,1)}
+    @keyframes pi{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+    .we{font-size:3.4rem;margin-bottom:5px}
+    .wt{font-family:var(--ff-disp);font-size:1.85rem;color:var(--txt);margin-bottom:3px}
+    .ws{font-size:.88rem;color:#888;font-weight:700;margin-bottom:20px}
+    .wbs{display:flex;gap:10px}
+    .wb{flex:1;padding:12px;border:none;border-radius:var(--rmd);font-family:var(--ff-body);font-size:.92rem;font-weight:900;cursor:pointer;transition:transform .15s,box-shadow .15s}
+    .wb.pr{background:linear-gradient(135deg,var(--p1),#e04560);color:#fff;box-shadow:0 4px 0 #b03048}
+    .wb.se{background:#f0f0f5;color:#555;box-shadow:0 4px 0 #d0d0da}
+    .wb:active{transform:translateY(3px);box-shadow:none}
+    .nmc{background:#fff;border-radius:22px;padding:26px 22px;max-width:290px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.32);animation:pi .3s cubic-bezier(.22,1,.36,1)}
+    .nmt{font-family:var(--ff-disp);font-size:1.35rem;margin-bottom:11px}
+    .nmi{width:100%;padding:10px 13px;border:2px solid #ddd;border-radius:var(--rmd);font-family:var(--ff-body);font-size:.98rem;font-weight:800;outline:none;margin-bottom:14px;color:var(--txt);transition:border-color .2s}
+    .nmi:focus{border-color:var(--p1)}
+    .nmbs{display:flex;gap:9px}
+    .nmb{flex:1;padding:10px;border:none;border-radius:var(--rsm);font-family:var(--ff-body);font-size:.88rem;font-weight:900;cursor:pointer}
+    .nmb.sv{background:var(--p1);color:#fff}.nmb.cn{background:#eee;color:#666}
+    #cc{position:fixed;inset:0;pointer-events:none;z-index:99}
+    .blob{position:fixed;border-radius:50%;background:rgba(255,255,255,.05);pointer-events:none}
+    .b1{width:240px;height:240px;top:-60px;left:-40px}
+    .b2{width:170px;height:170px;bottom:20px;right:-30px}
+    @media(max-width:360px){.bgrid{gap:3px}.bcont{padding:6px}.scard{min-width:90px;padding:7px 9px}}
+  </style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+
+<!-- MENU SCREEN -->
+<div id="mn" class="screen">
+  <div class="logo">
+    <div class="logo-discs">
+      <div class="ld a">&#128522;</div><div class="ld b">&#128522;</div>
+      <div class="ld b">&#128522;</div><div class="ld a">&#128522;</div>
+    </div>
+    <div class="logo-title">Connect Four</div>
+    <div class="logo-sub">Family Edition</div>
+  </div>
+  <div class="ns">
+    <div>
+      <div class="fl">Player 1 Name</div>
+      <div class="nr">
+        <span style="font-size:1.3rem">&#128522;</span>
+        <input class="ni" id="mn1" type="text" maxlength="14" placeholder="Player 1" autocomplete="off" spellcheck="false"/>
+      </div>
+    </div>
+    <div>
+      <div class="fl">Player 2 Name</div>
+      <div class="nr">
+        <span style="font-size:1.3rem">&#128522;</span>
+        <input class="ni" id="mn2" type="text" maxlength="14" placeholder="Player 2" autocomplete="off" spellcheck="false"/>
+      </div>
+    </div>
+  </div>
+  <div class="tr">
+    <div class="fl">Turn Timer</div>
+    <div class="ts">
+      <button class="tb" data-s="15">15s</button>
+      <button class="tb on" data-s="30">30s</button>
+      <button class="tb" data-s="45">45s</button>
+      <button class="tb" data-s="0">Off</button>
+    </div>
+  </div>
+  <button class="pbtn" id="sbtn">&#127918;&ensp;Start Game</button>
+  <div class="ss">
+    <div class="sc2 sa"><div class="sv" id="ms1">0</div><div class="sk" id="msn1">Player 1</div></div>
+    <div class="sc2"><div class="sv" id="msd">0</div><div class="sk">Draws</div></div>
+    <div class="sc2 sb"><div class="sv" id="ms2">0</div><div class="sk" id="msn2">Player 2</div></div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gm" class="screen hidden">
+  <div class="topbar">
+    <button class="topbtn" id="mbtn">MENU</button>
+    <div class="tlogo">
+      <div class="tld a"></div><div class="tld b"></div>
+      <div class="tld b"></div><div class="tld a"></div>
+    </div>
+    <button class="topbtn" id="rbtn">RESTART</button>
+  </div>
+  <div class="sarea">
+    <div class="scard act" id="sc1">
+      <div class="ssm a">&#128522;</div>
+      <div class="sinfo">
+        <div class="sname" id="sn1" title="Tap to rename">PLAYER 1</div>
+        <div class="sval" id="sv1">0</div>
+      </div>
+    </div>
+    <div class="scard" id="sc2">
+      <div class="sinfo" style="align-items:flex-end">
+        <div class="sname" id="sn2" title="Tap to rename">PLAYER 2</div>
+        <div class="sval" id="sv2">0</div>
+      </div>
+      <div class="ssm b">&#128522;</div>
+    </div>
+  </div>
+  <div class="bwrap">
+    <div class="hbar" id="hbar"></div>
+    <div class="bcont"><div class="bgrid" id="bgrid"></div></div>
+    <div class="tbadge ap1" id="tbadge">
+      <div class="tlabel" id="tlbl">PLAYER 1&rsquo;S TURN</div>
+      <div class="tval" id="tval">30s</div>
+    </div>
+  </div>
+</div>
+
+<!-- WIN OVERLAY -->
+<div id="wo" class="ov hidden">
+  <div class="popc">
+    <div class="we" id="we">&#127881;</div>
+    <div class="wt" id="wt">Player 1 Wins!</div>
+    <div class="ws" id="ws">Connect Four! Amazing!</div>
+    <div class="wbs">
+      <button class="wb pr" id="wpa">Play Again</button>
+      <button class="wb se" id="wm">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAME EDIT MODAL -->
+<div id="nmod" class="ov hidden">
+  <div class="nmc">
+    <div class="nmt" id="nmtit">Edit Name</div>
+    <input class="nmi" id="nmin" type="text" maxlength="14" autocomplete="off"/>
+    <div class="nmbs">
+      <button class="nmb sv" id="nmsv">Save</button>
+      <button class="nmb cn" id="nmcn">Cancel</button>
+    </div>
+  </div>
+</div>
+<canvas id="cc"></canvas>
+
+<script>
+(function(){
+'use strict';
+const ROWS=6,COLS=7,MT=0,P1=1,P2=2;
+const g={
+  board:[], cur:P1, on:false,
+  ts:30, tr:30, ti:null,
+  sc:{p1:0,p2:0,d:0},
+  nm:{p1:'Player 1',p2:'Player 2'},
+  ed:0
+};
+
+const _=id=>document.getElementById(id);
+const show=el=>el.classList.remove('hidden');
+const hide=el=>el.classList.add('hidden');
+
+/* ---------- STORAGE ---------- */
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem('c4fam')||'{}');
+    if(d.sc) g.sc={...g.sc,...d.sc};
+    if(d.nm) g.nm={...g.nm,...d.nm};
+    if(d.ts!==undefined) g.ts=d.ts;
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem('c4fam',JSON.stringify({sc:g.sc,nm:g.nm,ts:g.ts})); }catch(e){}
+}
+
+/* ---------- MENU ---------- */
+function showMenu(){
+  stopTimer(); g.on=false;
+  show(_('mn')); hide(_('gm')); hide(_('wo'));
+  _('mn1').value=g.nm.p1; _('mn2').value=g.nm.p2;
+  _('ms1').textContent=g.sc.p1; _('ms2').textContent=g.sc.p2; _('msd').textContent=g.sc.d;
+  _('msn1').textContent=g.nm.p1; _('msn2').textContent=g.nm.p2;
+  document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',+b.dataset.s===g.ts));
+}
+document.querySelectorAll('.tb').forEach(b=>b.addEventListener('click',()=>{
+  g.ts=+b.dataset.s;
+  document.querySelectorAll('.tb').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); save();
+}));
+_('sbtn').addEventListener('click',()=>{
+  g.nm.p1=_('mn1').value.trim()||'Player 1';
+  g.nm.p2=_('mn2').value.trim()||'Player 2';
+  save(); startGame();
+});
+
+/* ---------- BOARD DOM ---------- */
+function buildDOM(){
+  _('bgrid').innerHTML=''; _('hbar').innerHTML='';
+  for(let c=0;c<COLS;c++){
+    const i=document.createElement('div');
+    i.className='hi'; i.dataset.c=c; _('hbar').appendChild(i);
+  }
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const d=document.createElement('div');
+      d.className='cell'; d.id='c'+r+'x'+c;
+      d.dataset.r=r; d.dataset.c=c;
+      _('bgrid').appendChild(d);
+    }
+  }
+}
+function resetBoard(){
+  g.board=Array.from({length:ROWS},()=>Array(COLS).fill(MT));
+  for(let r=0;r<ROWS;r++)
+    for(let c=0;c<COLS;c++)
+      _('c'+r+'x'+c).className='cell';
+}
+
+/* ---------- GAME ---------- */
+function startGame(){
+  hide(_('mn')); show(_('gm')); hide(_('wo'));
+  buildDOM(); resetBoard();
+  g.cur=P1; g.on=true;
+  updateScores(); updateTurn(); startTimer();
+}
+
+function drop(col){
+  if(!g.on) return;
+  let row=-1;
+  for(let r=ROWS-1;r>=0;r--){
+    if(g.board[r][col]===MT){ row=r; break; }
+  }
+  if(row<0) return; // column full
+
+  g.board[row][col]=g.cur;
+  const cell=_('c'+row+'x'+col);
+  cell.classList.add(g.cur===P1?'p1':'p2','dr');
+  cell.addEventListener('animationend',()=>cell.classList.remove('dr'),{once:true});
+
+  const win=checkWin(row,col);
+  if(win){ endGame('win',win); return; }
+  if(isDraw()){ endGame('draw',[]); return; }
+
+  g.cur=g.cur===P1?P2:P1;
+  updateTurn(); resetTimer();
+}
+
+function checkWin(row,col){
+  const p=g.board[row][col];
+  const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+  for(const [dr,dc] of dirs){
+    let cells=[[row,col]];
+    for(let d=1;d<=3;d++){
+      const r=row+dr*d, c=col+dc*d;
+      if(r<0||r>=ROWS||c<0||c>=COLS||g.board[r][c]!==p) break;
+      cells.push([r,c]);
+    }
+    for(let d=1;d<=3;d++){
+      const r=row-dr*d, c=col-dc*d;
+      if(r<0||r>=ROWS||c<0||c>=COLS||g.board[r][c]!==p) break;
+      cells.push([r,c]);
+    }
+    if(cells.length>=4) return cells.slice(0,4);
+  }
+  return null;
+}
+
+function isDraw(){ return g.board[0].every(v=>v!==MT); }
+
+function endGame(res,cells){
+  g.on=false; stopTimer();
+  if(res==='win'){
+    cells.forEach(([r,c])=>_('c'+r+'x'+c).classList.add('wf'));
+    if(g.cur===P1){
+      g.sc.p1++;
+      _('we').textContent='\u{1F389}';
+      _('wt').textContent=g.nm.p1+' Wins! \u{1F3C6}';
+    } else {
+      g.sc.p2++;
+      _('we').textContent='\u{1F38A}';
+      _('wt').textContent=g.nm.p2+' Wins! \u{1F3C6}';
+    }
+    _('ws').textContent='Connect Four! Fantastic!';
+    launchConfetti();
+  } else {
+    g.sc.d++;
+    _('we').textContent='\u{1F91D}';
+    _('wt').textContent="It\u2019s a Draw!";
+    _('ws').textContent='No more moves \u2013 well played both!';
+  }
+  save(); updateScores();
+  setTimeout(()=>show(_('wo')), res==='win'?720:320);
+}
+
+/* ---------- TIMER ---------- */
+function startTimer(){
+  if(g.ts===0){ _('tval').textContent='\u221E'; _('tbadge').classList.remove('urg'); return; }
+  g.tr=g.ts; renderTimer();
+  g.ti=setInterval(()=>{
+    g.tr--; renderTimer();
+    if(g.tr<=0){
+      clearInterval(g.ti);
+      if(!g.on) return;
+      // auto-play random column for the slow player
+      const valid=[];
+      for(let c=0;c<COLS;c++) if(g.board[0][c]===MT) valid.push(c);
+      if(valid.length) drop(valid[Math.floor(Math.random()*valid.length)]);
+      else endGame('draw',[]);
+    }
+  },1000);
+}
+function stopTimer(){ clearInterval(g.ti); }
+function resetTimer(){ stopTimer(); startTimer(); }
+function renderTimer(){
+  if(g.ts===0){ _('tval').textContent='\u221E'; return; }
+  _('tval').textContent=g.tr+'s';
+  _('tbadge').classList.toggle('urg', g.tr<=5 && g.tr>0);
+}
+
+/* ---------- UI UPDATES ---------- */
+function updateScores(){
+  _('sv1').textContent=g.sc.p1; _('sv2').textContent=g.sc.p2;
+  _('sn1').textContent=g.nm.p1.toUpperCase(); _('sn2').textContent=g.nm.p2.toUpperCase();
+}
+function updateTurn(){
+  const p1=g.cur===P1;
+  const nm=p1?g.nm.p1:g.nm.p2;
+  _('tlbl').textContent=nm.toUpperCase()+'\u2019S TURN';
+  const b=_('tbadge');
+  b.classList.toggle('ap1',p1);
+  b.classList.toggle('ap2',!p1);
+  _('sc1').classList.toggle('act',p1);
+  _('sc2').classList.toggle('act',!p1);
+  if(g.ts===0) _('tval').textContent='\u221E';
+  else _('tval').textContent=g.tr+'s';
+}
+
+/* ---------- BOARD INTERACTION ---------- */
+_('bgrid').addEventListener('click',e=>{
+  if(!g.on) return;
+  const c=e.target.closest('.cell');
+  if(c) drop(+c.dataset.c);
+});
+_('hbar').addEventListener('click',e=>{
+  if(!g.on) return;
+  const i=e.target.closest('.hi');
+  if(i) drop(+i.dataset.c);
+});
+
+function sethov(col){
+  clrhov();
+  const cls=g.cur===P1?'ha':'hb';
+  const ind=_('hbar').children[col];
+  if(ind) ind.classList.add(cls);
+  for(let r=0;r<ROWS;r++){
+    const c=_('c'+r+'x'+col);
+    if(c && g.board[r][col]===MT) c.classList.add('hv');
+  }
+}
+function clrhov(){
+  document.querySelectorAll('.hi').forEach(i=>i.classList.remove('ha','hb'));
+  document.querySelectorAll('.cell.hv').forEach(c=>c.classList.remove('hv'));
+}
+_('bgrid').addEventListener('mouseover',e=>{
+  if(!g.on) return;
+  const c=e.target.closest('.cell');
+  if(c) sethov(+c.dataset.c);
+});
+_('bgrid').addEventListener('mouseleave',clrhov);
+_('hbar').addEventListener('mouseover',e=>{
+  if(!g.on) return;
+  const i=e.target.closest('.hi');
+  if(i) sethov(+i.dataset.c);
+});
+_('hbar').addEventListener('mouseleave',clrhov);
+
+// Touch support
+let tsx=null;
+_('bgrid').addEventListener('touchstart',e=>{ tsx=e.touches[0].clientX; },{passive:true});
+_('bgrid').addEventListener('touchend',e=>{
+  if(!g.on) return;
+  if(Math.abs(e.changedTouches[0].clientX-tsx)>14) return; // ignore swipes
+  const c=e.target.closest('.cell');
+  if(c) drop(+c.dataset.c);
+});
+
+/* ---------- BUTTONS ---------- */
+_('mbtn').addEventListener('click',()=>{ stopTimer(); g.on=false; showMenu(); });
+_('rbtn').addEventListener('click',()=>{
+  stopTimer(); g.on=false; hide(_('wo'));
+  resetBoard(); g.cur=P1; g.on=true;
+  updateTurn(); startTimer(); clrhov();
+});
+_('wpa').addEventListener('click',()=>{
+  hide(_('wo')); resetBoard(); g.cur=P1; g.on=true;
+  updateTurn(); startTimer(); clrhov();
+});
+_('wm').addEventListener('click',()=>{ hide(_('wo')); showMenu(); });
+
+/* ---------- NAME EDIT ---------- */
+function openEdit(p){
+  g.ed=p;
+  const cur=p===1?g.nm.p1:g.nm.p2;
+  _('nmtit').textContent='Rename '+cur;
+  _('nmin').value=cur;
+  show(_('nmod'));
+  setTimeout(()=>{ _('nmin').focus(); _('nmin').select(); },60);
+}
+_('sn1').addEventListener('click',()=>openEdit(1));
+_('sn2').addEventListener('click',()=>openEdit(2));
+_('nmsv').addEventListener('click',()=>{
+  const v=_('nmin').value.trim()||(g.ed===1?'Player 1':'Player 2');
+  if(g.ed===1) g.nm.p1=v; else g.nm.p2=v;
+  save(); updateScores(); updateTurn(); hide(_('nmod'));
+});
+_('nmcn').addEventListener('click',()=>hide(_('nmod')));
+_('nmin').addEventListener('keydown',e=>{
+  if(e.key==='Enter') _('nmsv').click();
+  if(e.key==='Escape') _('nmcn').click();
+});
+_('nmod').addEventListener('click',e=>{ if(e.target===_('nmod')) _('nmcn').click(); });
+
+/* ---------- CONFETTI ---------- */
+function launchConfetti(){
+  const cv=_('cc');
+  cv.width=window.innerWidth; cv.height=window.innerHeight;
+  const ctx=cv.getContext('2d');
+  const colors=['#f1657a','#f5c542','#a78bfa','#34d399','#60a5fa','#fb923c','#f472b6'];
+  const ps=Array.from({length:140},()=>({
+    x:Math.random()*cv.width,
+    y:-10-Math.random()*200,
+    r:4+Math.random()*6,
+    d:2+Math.random()*3,
+    col:colors[Math.floor(Math.random()*colors.length)],
+    t:Math.random()*10-5,
+    td:.11+Math.random()*.12,
+    rot:Math.random()*Math.PI*2
+  }));
+  let f=0;
+  (function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.col; ctx.beginPath();
+      ctx.ellipse(0,0,p.r,p.r/2,0,0,Math.PI*2);
+      ctx.fill(); ctx.restore();
+      p.y+=p.d; p.x+=Math.sin(f*.05+p.t)*1.3; p.rot+=p.td;
+      if(p.y>cv.height+10){ p.y=-10; p.x=Math.random()*cv.width; }
+    });
+    f++;
+    if(f<240) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* ---------- INIT ---------- */
+load(); buildDOM(); showMenu();
+})();
+</script>
+</body>
+</html>
