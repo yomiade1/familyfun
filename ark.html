@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Noah’s Ark Animal Match</title>
+<meta name="description" content="Turn over the cards, find the animal pairs and march them into Noah’s ark. For ages 5 to 99. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack below renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<style>
+/* ============================================================
+   TOKENS
+   The same neutral system as the other games in the collection.
+   Colour comes from the story: the animals, the ark's gopher wood,
+   the flood, and the bow in the cloud.
+   ============================================================ */
+:root{
+  --ff: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r1:8px; --r2:12px; --r3:18px; --rf:999px;
+
+  --bg:#f4f3f1;
+  --surface:#ffffff;
+  --sunken:#eceae6;
+  --line:#e2dfda;
+  --line-strong:#cfcbc4;
+  --ink:#17161a;
+  --ink-2:#5e5b57;
+  --ink-3:#8a8680;
+  --focus:#2563c9;
+  --scrim:rgba(23,22,26,.45);
+  --shadow:0 12px 32px rgba(23,22,26,.16);
+
+  --wood:#96653f;
+  --wood-deep:#6f4629;
+  --wood-pale:#d4ae86;
+  --wood-grain:#c09670;
+  --wood-mark:#8c5d39;
+  --wood-text:#fff8ee;
+  --sea:#4a8fcb;
+  --rain:#3b82c4;
+
+  --ok:#2c8753;
+  --no:#c2412d;
+  --p1:#2f6fc0; --p2:#c2601c; --p3:#2c8753; --p4:#8a4cb0;
+
+  --dur:160ms;
+  --ease:cubic-bezier(.2,0,0,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
+    --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+    --scrim:rgba(0,0,0,.6); --shadow:0 12px 32px rgba(0,0,0,.5);
+    --wood:#7a5334; --wood-deep:#553722; --wood-pale:#684a31; --wood-grain:#573d28; --wood-mark:#caa073; --wood-text:#fbefe1;
+    --sea:#3f7fb8; --rain:#7db3ea;
+    --ok:#5cbc84; --no:#ec7a66;
+    --p1:#72a3ea; --p2:#e8955a; --p3:#5cbc84; --p4:#bb8ade;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
+  --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+  --scrim:rgba(0,0,0,.6); --shadow:0 12px 32px rgba(0,0,0,.5);
+  --wood:#7a5334; --wood-deep:#553722; --wood-pale:#684a31; --wood-grain:#573d28; --wood-mark:#caa073; --wood-text:#fbefe1;
+  --sea:#3f7fb8; --rain:#7db3ea;
+  --ok:#5cbc84; --no:#ec7a66;
+  --p1:#72a3ea; --p2:#e8955a; --p3:#5cbc84; --p4:#bb8ade;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+
+html,body{height:100%}
+body{
+  font-family:var(--ff);
+  background:var(--bg);
+  color:var(--ink);
+  font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+button,input{font:inherit;color:inherit}
+
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r1)}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+/* ============================================================
+   VIEWS
+   ============================================================ */
+.view{
+  min-height:100%;
+  display:flex;flex-direction:column;align-items:center;
+  padding:var(--s5) var(--s4) var(--s6);gap:var(--s5);
+}
+.wrap{width:100%;max-width:440px;display:flex;flex-direction:column;gap:var(--s5)}
+
+/* Buttons ---------------------------------------------------- */
+.btn{
+  font-family:inherit;font-size:1rem;font-weight:700;
+  padding:var(--s3) var(--s5);min-height:48px;
+  border-radius:var(--r2);border:1px solid transparent;cursor:pointer;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),
+             color var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.btn:active{transform:scale(.985)}
+.btn-primary{background:var(--ink);color:var(--bg);width:100%}
+.btn-primary:hover{background:var(--ink-2)}
+.btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn-secondary:hover{border-color:var(--line-strong)}
+.btn-quiet{
+  background:none;color:var(--ink-2);border:0;font-size:.875rem;font-weight:700;
+  padding:var(--s2) var(--s3);min-height:40px;border-radius:var(--r1);
+}
+.btn-quiet:hover{color:var(--ink);background:var(--sunken)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+
+/* ============================================================
+   MENU
+   ============================================================ */
+.home{align-self:flex-start;margin:calc(-1 * var(--s2)) 0 0 calc(-1 * var(--s3))}
+
+.masthead{display:flex;flex-direction:column;align-items:center;gap:var(--s2);text-align:center}
+.crest{display:block;width:150px;height:auto}
+.crest .bow path{fill:none;stroke-width:5;stroke-linecap:round}
+.crest .c-roof,.crest .c-win{fill:var(--wood-deep)}
+.crest .c-cabin{fill:var(--wood-pale)}
+.crest .c-hull{fill:var(--wood)}
+.crest .c-seam{fill:none;stroke:var(--wood-deep);stroke-width:1.2}
+.crest .c-sea{fill:var(--sea);opacity:.45}
+.masthead h1{
+  font-size:clamp(1.75rem,7.5vw,2.375rem);font-weight:800;
+  letter-spacing:-.02em;line-height:1.1;text-wrap:balance;
+}
+.lede{color:var(--ink-2);font-size:.9375rem;max-width:30ch}
+.opening{
+  margin-top:var(--s2);max-width:36ch;text-align:left;
+  padding:var(--s1) 0 var(--s1) var(--s3);border-left:2px solid var(--wood-grain);
+  font-size:.875rem;font-style:italic;font-weight:600;color:var(--ink-2);line-height:1.55;
+}
+.opening cite{display:block;margin-top:var(--s1);font-size:.8125rem}
+
+form{display:flex;flex-direction:column;gap:var(--s5)}
+fieldset{border:0;min-width:0}
+legend,.label{
+  font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-3);margin-bottom:var(--s2);padding:0;
+}
+.hint{font-size:.8125rem;font-weight:600;color:var(--ink-2);margin-top:var(--s2)}
+
+/* Segmented control on real radios, so keyboard and AT work natively. */
+.seg{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:var(--s1);
+  background:var(--sunken);border-radius:var(--r2);padding:var(--s1)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:40px;padding:var(--s2) var(--s1);line-height:1.2;
+  font-size:.875rem;font-weight:700;color:var(--ink-2);
+  border-radius:var(--r1);cursor:pointer;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.seg label:hover{color:var(--ink)}
+.seg input:checked + label{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(23,22,26,.08)}
+.seg input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
+
+/* Player names ----------------------------------------------- */
+.plist{display:flex;flex-direction:column;gap:var(--s2)}
+.prow{display:flex;align-items:center;gap:var(--s2)}
+.prow .dot{width:12px;height:12px;border-radius:var(--rf);flex:none;margin:0 var(--s1)}
+.input{
+  flex:1;min-width:0;width:100%;padding:var(--s3) var(--s4);
+  font-size:1rem;font-weight:600;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease);
+}
+.input::placeholder{color:var(--ink-3);font-weight:400}
+.input:hover{border-color:var(--line-strong)}
+.input:focus-visible{border-color:var(--focus);outline-offset:1px}
+.icon-btn{
+  flex:none;width:40px;height:40px;border:0;border-radius:var(--r1);
+  background:none;color:var(--ink-3);font-size:1.25rem;font-weight:700;line-height:1;cursor:pointer;
+}
+.icon-btn:hover{background:var(--sunken);color:var(--ink)}
+.add{margin-top:var(--s2);margin-left:calc(-1 * var(--s3))}
+
+/* Switches --------------------------------------------------- */
+.opts{display:flex;flex-direction:column;gap:var(--s2)}
+.switch{
+  position:relative;display:flex;align-items:center;gap:var(--s3);
+  padding:var(--s3) var(--s4);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease);
+}
+.switch:hover{border-color:var(--line-strong)}
+.sw-text{flex:1;min-width:0}
+.sw-t{display:block;font-weight:700}
+.sw-d{display:block;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
+.switch input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.sw-track{
+  flex:none;position:relative;width:42px;height:26px;border-radius:var(--rf);
+  background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line-strong);
+  transition:background var(--dur) var(--ease);
+}
+.sw-track::after{
+  content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:var(--rf);
+  background:var(--ink-3);transition:transform var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.switch input:checked + .sw-track{background:var(--ink);box-shadow:none}
+.switch input:checked + .sw-track::after{background:var(--bg);transform:translateX(16px)}
+.switch input:focus-visible + .sw-track{outline:2px solid var(--focus);outline-offset:2px}
+.switch.off{cursor:not-allowed}
+.switch.off .sw-t,.switch.off .sw-track{opacity:.45}
+
+.howto-btn{align-self:center;margin-top:calc(-1 * var(--s3))}
+
+/* Records ---------------------------------------------------- */
+.record{border-top:1px solid var(--line);padding-top:var(--s4)}
+.record-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:var(--s1)}
+.record-head .label{margin:0}
+.records{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+.records th,.records td{padding:var(--s2) var(--s1);text-align:left;border-bottom:1px solid var(--line)}
+.records thead th{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--ink-3)}
+.records tbody th{font-weight:800}
+.records td{font-weight:700}
+.records td.none{color:var(--ink-3);font-weight:600}
+.records tbody tr:last-child > *{border-bottom:0}
+
+/* ============================================================
+   GAME
+   ============================================================ */
+#game{gap:var(--s3);padding-top:var(--s4)}
+.topbar{width:100%;max-width:560px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.topbar h1{font-size:.9375rem;font-weight:800;letter-spacing:-.01em;text-align:center}
+.topbar .btn-quiet:first-child{justify-self:start}
+.topbar .btn-quiet:last-child{justify-self:end}
+
+/* Players (Take turns) --------------------------------------- */
+.players{width:100%;max-width:560px;display:flex;gap:var(--s2)}
+/* The name gets the chip's full width and may take two lines,
+   so "Grandma Joy" still reads in full four players across. */
+.chip{
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:2px;
+  padding:var(--s2) 10px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.chip .nm{
+  font-size:.8125rem;font-weight:700;line-height:1.3;color:var(--ink-2);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;overflow-wrap:break-word;
+}
+.chip .sc-row{display:flex;align-items:center;gap:6px}
+.chip .dot{width:8px;height:8px;border-radius:var(--rf);background:var(--pc);flex:none}
+.chip .sc{font-size:1.125rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.chip[data-active="true"]{border-color:var(--pc);box-shadow:inset 0 0 0 1px var(--pc)}
+.chip[data-active="true"] .nm{color:var(--ink)}
+
+/* Rain clock (Beat the rain) --------------------------------- */
+.rainbar{width:100%;max-width:560px;display:flex;align-items:center;gap:var(--s3);font-size:.875rem;font-weight:800}
+.rb-label{display:inline-flex;align-items:center;gap:var(--s2);min-width:5.4em;color:var(--ink-2)}
+.cloud{width:22px;height:15px;flex:none;fill:var(--rain)}
+.meter{flex:1;height:8px;border-radius:var(--rf);background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--rain);transform:scaleX(0);transform-origin:left center;transition:transform 200ms linear}
+.clock{min-width:3.4em;text-align:right;font-size:1rem;font-variant-numeric:tabular-nums}
+.rainbar[data-state="soon"] .clock,
+.rainbar[data-state="wet"] .clock,
+.rainbar[data-state="wet"] .rb-label{color:var(--rain)}
+
+/* Board ------------------------------------------------------ */
+.board{
+  --cols:4; --ratio:1; --chrome:290px;
+  display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--s2);
+  width:min(560px,100%);
+  width:min(560px,100%,max(280px,calc((100vh - var(--chrome)) * var(--ratio))));
+  width:min(560px,100%,max(280px,calc((100dvh - var(--chrome)) * var(--ratio))));
+}
+.board[data-cols="6"]{gap:6px}
+
+.card{
+  position:relative;display:block;width:100%;aspect-ratio:1;
+  border:0;padding:0;background:none;border-radius:var(--r2);cursor:pointer;
+  perspective:700px;container-type:inline-size;touch-action:manipulation;
+}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 340ms var(--ease)}
+.card.up .inner{transform:rotateY(180deg)}
+.face{
+  position:absolute;inset:0;border-radius:var(--r2);overflow:hidden;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+/* Card backs are the ark's planks, with an olive sprig for the dove. */
+.back{
+  color:var(--wood-mark);
+  background:repeating-linear-gradient(180deg,var(--wood-pale) 0 calc(25% - 1px),var(--wood-grain) calc(25% - 1px) 25%);
+  box-shadow:inset 0 0 0 1px var(--wood-grain);
+  transition:filter var(--dur) var(--ease);
+}
+.back .sprig{width:42%;height:42%;opacity:.75}
+.front{transform:rotateY(180deg);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.front .g{font-size:clamp(20px,7vw,40px);font-size:46cqw;line-height:1}
+.front .n{
+  margin-top:6px;margin-top:5cqw;
+  font-size:11px;font-size:clamp(10px,14cqw,13px);font-weight:800;line-height:1;
+  letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);
+}
+@container (max-width:64px){ .front .n{display:none} }
+.card:not(.up):not(.gone):hover .back{filter:brightness(1.05)}
+.card.matched .front{box-shadow:inset 0 0 0 3px var(--tint,var(--ink))}
+.card.nope{animation:nope 320ms var(--ease)}
+@keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.card.gone{cursor:default}
+.card.gone .inner{visibility:hidden}
+.card.gone::after{
+  content:"";position:absolute;inset:3px;border-radius:calc(var(--r2) - 3px);
+  border:1.5px dashed var(--line-strong);
+}
+.card:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+
+.svg-glyph{display:inline-block;width:1em;height:1em;vertical-align:-.12em}
+
+/* A matched pair leaving the board for the ark */
+.ghost{position:fixed;z-index:45;pointer-events:none;display:flex;align-items:center;justify-content:center;line-height:1}
+.ghost::before{
+  content:"";position:absolute;inset:0;border-radius:var(--r2);
+  background:var(--surface);box-shadow:inset 0 0 0 3px var(--tint);
+  animation:ghostfade 360ms var(--ease) forwards;
+}
+.ghost .gg{position:relative}
+@keyframes ghostfade{to{opacity:0;transform:scale(.55)}}
+
+/* Stage: what just happened, and what to do ------------------ */
+.stage{
+  width:100%;max-width:560px;min-height:84px;
+  display:flex;align-items:center;gap:var(--s3);
+  padding:var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+}
+.stage[data-kind="callout"]{align-items:flex-start}
+.badge{
+  width:44px;height:44px;border-radius:var(--rf);flex:none;
+  display:flex;align-items:center;justify-content:center;font-size:1.5rem;line-height:1;
+  background:var(--tint,var(--sunken));
+}
+.st-body{flex:1;min-width:0}
+.st-title{font-size:1rem;font-weight:800;line-height:1.3;text-wrap:balance}
+.stage[data-kind="text"] .st-title{font-weight:700;color:var(--ink-2)}
+.st-act{margin-top:2px;font-size:.9375rem;font-weight:600;line-height:1.4}
+.tag{
+  display:inline-block;margin-right:6px;padding:1px 7px;border-radius:var(--rf);
+  background:var(--ink);color:var(--bg);
+  font-size:.625rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;vertical-align:2px;
+}
+.st-verse{margin-top:var(--s2);font-size:.8125rem;line-height:1.45;font-style:italic;color:var(--ink-2)}
+cite{font-style:normal;font-weight:700;color:var(--ink-3)}
+.st-verse cite{white-space:nowrap}
+.st-say{flex:none;align-self:flex-start;margin:-6px -10px 0 0}
+
+/* The ark ---------------------------------------------------- */
+.ark{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center}
+.deck{
+  width:84%;min-height:30px;padding-bottom:2px;
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:2px 8px;
+}
+.deck-empty{align-self:center;font-size:.8125rem;font-weight:700;color:var(--ink-3)}
+.pair{display:inline-flex;font-size:22px;line-height:1.15}
+.pair .flip{transform:scaleX(-1);margin-left:-5px}
+.pair.pending{visibility:hidden}
+.pair.pop{animation:pop 420ms var(--ease)}
+@keyframes pop{0%{transform:translateY(4px) scale(.6)}60%{transform:translateY(-3px) scale(1.12)}100%{transform:none}}
+.hull-wrap{position:relative;width:100%}
+.hull{display:block;width:100%;height:40px}
+.hull .h-body{fill:var(--wood)}
+.hull .h-rail{fill:var(--wood-deep)}
+.hull .h-seam{fill:none;stroke:var(--wood-deep);stroke-width:1.25;opacity:.7;vector-effect:non-scaling-stroke}
+.hull-text{
+  position:absolute;inset:6px var(--s5) 0;display:flex;align-items:center;justify-content:center;
+  font-size:.8125rem;font-weight:800;line-height:1.2;text-align:center;
+  color:var(--wood-text);font-variant-numeric:tabular-nums;pointer-events:none;
+}
+.sea{display:block;width:100%;height:10px;margin-top:-5px}
+.sea path{fill:var(--sea);opacity:.4}
+
+#rain{position:fixed;inset:0;z-index:30;pointer-events:none}
+
+/* ============================================================
+   DIALOGS
+   ============================================================ */
+.scrim{
+  position:fixed;inset:0;z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:var(--s4);
+  background:var(--scrim);
+}
+.sheet{
+  width:100%;max-width:400px;
+  max-height:calc(100vh - 2 * var(--s4));max-height:calc(100dvh - 2 * var(--s4));
+  display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
+  padding:var(--s5);box-shadow:var(--shadow);
+  animation:rise 200ms var(--ease);
+}
+@keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.sheet h2{font-size:1.375rem;font-weight:800;letter-spacing:-.01em;line-height:1.2;text-wrap:balance}
+.sheet .sub{color:var(--ink-2);margin-top:var(--s1);font-size:.9375rem;font-weight:600}
+.sheet .actions{display:flex;gap:var(--s2);margin-top:var(--s5);flex:none}
+.sheet .actions .btn{flex:1}
+/* The scrollbar sits in the sheet's padding instead of against the content. */
+.scroll{
+  overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:var(--s4);
+  margin-right:calc(-1 * var(--s4));padding-right:var(--s4);
+}
+
+.verse{
+  margin-top:var(--s3);padding-left:var(--s3);border-left:2px solid var(--line-strong);
+  font-size:.9375rem;font-weight:700;font-style:italic;line-height:1.55;color:var(--ink-2);
+}
+.verse cite{display:block;margin-top:var(--s1);font-size:.875rem}
+
+/* Result ----------------------------------------------------- */
+.res-head{text-align:center}
+.rainbow{display:block;width:176px;height:auto;margin:0 auto var(--s3)}
+.rainbow path{fill:none;stroke-width:9;stroke-linecap:round}
+.rainbow.draw path{stroke-dasharray:1;stroke-dashoffset:1;animation:bow 1s var(--ease) forwards}
+.rainbow.draw path:nth-child(2){animation-delay:.1s}
+.rainbow.draw path:nth-child(3){animation-delay:.2s}
+.rainbow.draw path:nth-child(4){animation-delay:.3s}
+.rainbow.draw path:nth-child(5){animation-delay:.4s}
+.rainbow.draw path:nth-child(6){animation-delay:.5s}
+@keyframes bow{to{stroke-dashoffset:0}}
+
+.rank{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.rank li{
+  display:flex;align-items:center;gap:var(--s3);
+  padding:var(--s2) var(--s3);border-radius:var(--r2);background:var(--sunken);
+}
+.rank .dot{width:10px;height:10px;border-radius:var(--rf);background:var(--pc);flex:none}
+.rank .who{flex:1;min-width:0}
+.rank .nm{display:block;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .detail{display:block;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
+.rank .sc{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
+.rank li.win{box-shadow:inset 0 0 0 2px var(--pc)}
+
+.block{background:var(--sunken);border-radius:var(--r2);padding:var(--s4)}
+.last-row{display:flex;align-items:center;gap:var(--s3)}
+.last-row .pair{font-size:30px;flex:none}
+.last-lead{font-size:.9375rem;font-weight:700}
+.ask{margin-top:var(--s3);font-size:.9375rem;font-weight:800}
+.ask span{display:block;font-weight:600;color:var(--ink-2)}
+
+/* Bonus ------------------------------------------------------ */
+.bonus-head{display:flex;align-items:center;gap:var(--s3)}
+.bonus-head .label{margin-bottom:0}
+.choices{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s4)}
+.choice{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);width:100%;text-align:left}
+.choice:disabled{cursor:default}
+.choice:disabled:not([data-mark]){opacity:.5}
+.choice[data-mark="right"]{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.choice[data-mark="wrong"]{border-color:var(--no);box-shadow:inset 0 0 0 1px var(--no)}
+.choice[data-mark="right"]::after{content:"✓";color:var(--ok);font-weight:800}
+.choice[data-mark="wrong"]::after{content:"✗";color:var(--no);font-weight:800}
+.fb{margin-top:var(--s4);font-weight:800}
+
+/* How to play ------------------------------------------------ */
+.howto-body{margin-top:var(--s4)}
+.howto-body h3{margin-top:var(--s2)}
+.steps{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s2)}
+.ways{display:flex;flex-direction:column;gap:var(--s2)}
+.ways dt{font-weight:800}
+.ways dd{color:var(--ink-2);margin-top:-2px}
+.tips{padding-left:1.1em;display:flex;flex-direction:column;gap:var(--s1);color:var(--ink-2)}
+
+/* ============================================================
+   RESPONSIVE + MOTION
+   ============================================================ */
+@media (max-width:380px){
+  .view{padding-top:var(--s4);padding-bottom:var(--s5)}
+  .board{gap:6px}
+  .board[data-cols="6"]{gap:4px}
+  .stage{padding:var(--s3)}
+  .players{gap:6px}
+  .chip{padding:var(--s2)}
+  .sheet{padding:var(--s4)}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <a class="btn btn-quiet home" href="index.html">&larr; All games</a>
+
+    <header class="masthead">
+      <svg class="crest" viewBox="0 0 160 92" aria-hidden="true" focusable="false">
+        <g class="bow">
+          <path d="M22 70A58 58 0 0 1 138 70" stroke="#e5484d"/>
+          <path d="M28 70A52 52 0 0 1 132 70" stroke="#f1843a"/>
+          <path d="M34 70A46 46 0 0 1 126 70" stroke="#f2c230"/>
+          <path d="M40 70A40 40 0 0 1 120 70" stroke="#4fb35b"/>
+          <path d="M46 70A34 34 0 0 1 114 70" stroke="#3d8fd6"/>
+          <path d="M52 70A28 28 0 0 1 108 70" stroke="#7b5cc4"/>
+        </g>
+        <path class="c-roof" d="M50 52 80 37 110 52Z"/>
+        <rect class="c-cabin" x="56" y="51" width="48" height="17" rx="2"/>
+        <rect class="c-win" x="63" y="56" width="7" height="6" rx="1"/>
+        <rect class="c-win" x="76.5" y="56" width="7" height="6" rx="1"/>
+        <rect class="c-win" x="90" y="56" width="7" height="6" rx="1"/>
+        <path class="c-hull" d="M26 66H134L122 84Q80 88 38 84Z"/>
+        <path class="c-seam" d="M31 72H129M36 78H124"/>
+        <path class="c-sea" d="M0 80Q10 74 20 80T40 80T60 80T80 80T100 80T120 80T140 80T160 80V92H0Z"/>
+      </svg>
+      <h1>Noah’s Ark Animal Match</h1>
+      <p class="lede">Turn over the cards, find the pairs, and march them into the ark.</p>
+      <blockquote class="opening">
+        “There went in two and two unto Noah into the ark, the male and the female, as God had commanded Noah.”
+        <cite>Genesis 7:9</cite>
+      </blockquote>
+    </header>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Who’s playing</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="mode" id="m-solo" value="solo"/><label for="m-solo">Just me</label>
+          <input type="radio" name="mode" id="m-turns" value="turns"/><label for="m-turns">Take turns</label>
+          <input type="radio" name="mode" id="m-rain" value="rain"/><label for="m-rain">Beat the rain</label>
+        </div>
+        <p class="hint" id="mode-hint"></p>
+      </fieldset>
+
+      <fieldset id="players-field">
+        <legend>Players</legend>
+        <div class="plist" id="plist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-player">+ Add a player</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pairs of animals</legend>
+        <div class="seg" style="--n:4">
+          <input type="radio" name="size" id="z4" value="4"/><label for="z4">4</label>
+          <input type="radio" name="size" id="z8" value="8"/><label for="z8">8</label>
+          <input type="radio" name="size" id="z12" value="12"/><label for="z12">12</label>
+          <input type="radio" name="size" id="z18" value="18"/><label for="z18">18</label>
+        </div>
+        <p class="hint" id="size-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <div class="opts">
+          <label class="switch" id="row-say" for="sw-say">
+            <span class="sw-text">
+              <span class="sw-t">Say animal names</span>
+              <span class="sw-d">Hear each animal as its card turns over.</span>
+            </span>
+            <input type="checkbox" id="sw-say" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch" id="row-sound" for="sw-sound">
+            <span class="sw-text">
+              <span class="sw-t">Sound effects</span>
+              <span class="sw-d">Soft chimes for turning cards and finding pairs.</span>
+            </span>
+            <input type="checkbox" id="sw-sound" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch" id="row-bonus" for="sw-bonus">
+            <span class="sw-text">
+              <span class="sw-t">Scripture Bonus</span>
+              <span class="sw-d" id="bonus-d"></span>
+            </span>
+            <input type="checkbox" id="sw-bonus" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <button class="btn btn-primary" type="submit">Start</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open">How to play</button>
+    </form>
+
+    <section class="record" aria-labelledby="rec-title">
+      <div class="record-head">
+        <h2 class="label" id="rec-title">Best on this device</h2>
+        <button class="btn btn-quiet" type="button" id="clear-record">Clear</button>
+      </div>
+      <table class="records">
+        <caption class="sr-only">Best scores for each number of pairs</caption>
+        <thead><tr><th scope="col">Pairs</th><th scope="col">Beat the rain</th><th scope="col">Just me</th></tr></thead>
+        <tbody id="records-body"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Noah’s Ark</h1>
+    <button class="btn btn-quiet" type="button" id="restart">Restart</button>
+  </div>
+
+  <div class="players" id="players" hidden></div>
+
+  <div class="rainbar" id="rainbar" data-state="dry" hidden>
+    <span class="rb-label">
+      <svg class="cloud" viewBox="0 0 24 16" aria-hidden="true" focusable="false"><path d="M6.5 15.5a5 5 0 0 1-.7-9.95A6.5 6.5 0 0 1 18.2 6a4.75 4.75 0 0 1 .3 9.5z"/></svg>
+      <span id="rain-label">Rain in</span>
+    </span>
+    <span class="meter" aria-hidden="true"><i id="rain-fill"></i></span>
+    <span class="clock" id="clock">1:00</span>
+  </div>
+
+  <div class="board" id="board" role="group" aria-label="Cards"></div>
+
+  <section class="stage" id="stage" data-kind="text" aria-label="What’s happening">
+    <span class="badge" id="st-badge" aria-hidden="true" hidden></span>
+    <div class="st-body">
+      <p class="st-title" id="st-title"></p>
+      <p class="st-act" id="st-act" hidden><span class="tag">Do it</span><span id="st-act-text"></span></p>
+      <p class="st-verse" id="st-verse" hidden><span id="st-verse-text"></span> <cite id="st-ref"></cite></p>
+    </div>
+    <button class="btn btn-quiet st-say" type="button" id="st-say" data-label="Read" hidden>Read</button>
+  </section>
+
+  <div class="ark" id="ark">
+    <div class="deck" id="deck" aria-hidden="true"><span class="deck-empty" id="deck-empty">Pairs you find sail here</span></div>
+    <div class="hull-wrap">
+      <svg class="hull" viewBox="0 0 320 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="h-body" d="M2 5H318C314 17 306 29 294 38H26C14 29 6 17 2 5Z"/>
+        <rect class="h-rail" x="0" y="0" width="320" height="6" rx="3"/>
+        <path class="h-seam" d="M8 16H312M15 27H305"/>
+      </svg>
+      <span class="hull-text" id="ark-count"></span>
+    </div>
+    <svg class="sea" viewBox="0 0 320 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M0 4Q10 0 20 4T40 4T60 4T80 4T100 4T120 4T140 4T160 4T180 4T200 4T220 4T240 4T260 4T280 4T300 4T320 4V10H0Z"/>
+    </svg>
+  </div>
+</main>
+
+<!-- ================= SCRIPTURE BONUS ================= -->
+<div class="scrim" id="bonus" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bonus-title" aria-describedby="bonus-q">
+    <div class="bonus-head">
+      <span class="badge" id="bonus-badge" aria-hidden="true"></span>
+      <div>
+        <p class="label" id="bonus-kicker">Scripture Bonus</p>
+        <h2 id="bonus-title"></h2>
+      </div>
+    </div>
+    <p class="sub" id="bonus-q" style="margin-top:var(--s4)"></p>
+    <div class="choices" id="choices"></div>
+    <div id="bonus-after" hidden>
+      <p class="fb" id="bonus-fb" role="status"></p>
+      <p class="verse"><span id="bonus-verse"></span> <cite id="bonus-ref"></cite></p>
+    </div>
+    <div class="actions" id="bonus-actions" hidden>
+      <button class="btn btn-primary" type="button" id="bonus-go">Keep going</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= RESULT ================= -->
+<div class="scrim" id="result" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="res-title" aria-describedby="res-sub">
+    <div class="scroll">
+      <div class="res-head">
+        <svg class="rainbow" id="rainbow" viewBox="0 0 200 106" aria-hidden="true" focusable="false">
+          <path pathLength="1" d="M10 100A90 90 0 0 1 190 100" stroke="#e5484d"/>
+          <path pathLength="1" d="M20 100A80 80 0 0 1 180 100" stroke="#f1843a"/>
+          <path pathLength="1" d="M30 100A70 70 0 0 1 170 100" stroke="#f2c230"/>
+          <path pathLength="1" d="M40 100A60 60 0 0 1 160 100" stroke="#4fb35b"/>
+          <path pathLength="1" d="M50 100A50 50 0 0 1 150 100" stroke="#3d8fd6"/>
+          <path pathLength="1" d="M60 100A40 40 0 0 1 140 100" stroke="#7b5cc4"/>
+        </svg>
+        <h2 id="res-title"></h2>
+        <p class="sub" id="res-sub"></p>
+      </div>
+
+      <ol class="rank" id="rank" hidden></ol>
+
+      <section class="block" aria-labelledby="last-label">
+        <h3 class="label" id="last-label">Last into the ark</h3>
+        <div class="last-row">
+          <span class="pair" id="last-pair" aria-hidden="true"></span>
+          <p class="last-lead" id="last-lead"></p>
+        </div>
+        <p class="verse"><span id="last-verse"></span> <cite id="last-ref"></cite></p>
+      </section>
+
+      <section class="block" aria-labelledby="promise-label">
+        <h3 class="label" id="promise-label">Close with a promise</h3>
+        <p class="verse" id="promise-verse">“I do set my bow in the cloud, and it shall be for a token of a covenant between me and the earth.” <cite>Genesis 9:13</cite></p>
+        <p class="ask" id="ask">Ask: <span>What promise did God make to Noah?</span> <span>What promises has God kept for our family?</span></p>
+      </section>
+
+      <button class="btn btn-secondary" type="button" id="read-all" data-label="Read aloud">Read aloud</button>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="res-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <ol class="steps">
+        <li>Turn over two cards. If they show the same animal, the pair marches into the ark.</li>
+        <li>If they don’t match, they turn back over. Try to remember where each animal is.</li>
+        <li>Each time a pair is found, everyone does that animal’s action together.</li>
+      </ol>
+      <h3 class="label">Ways to play</h3>
+      <dl class="ways">
+        <dt>Just me</dt><dd>Play at your own pace and try to finish in as few turns as you can.</dd>
+        <dt>Take turns</dt><dd>2 to 4 players share one device. Find a pair and you go again. Most pairs wins.</dd>
+        <dt>Beat the rain</dt><dd>Get every pair into the ark before the rain comes. Play alone or as one family team.</dd>
+        <dt>Scripture Bonus</dt><dd>After each pair, pick where that animal is found in the Bible for an extra point.</dd>
+      </dl>
+      <h3 class="label">Tips for all ages</h3>
+      <ul class="tips">
+        <li>For ages 5–6, choose 4 pairs and turn on Say animal names.</li>
+        <li>A grandparent can hold the tablet while little ones point to the cards.</li>
+        <li>On a keyboard, use the arrow keys to move and Enter to turn a card.</li>
+      </ul>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="sr-only" role="status" aria-live="polite" id="announce"></div>
+<canvas id="rain" aria-hidden="true" hidden></canvas>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   CONTENT
+   Word for word from "1 - Noah's Ark Animal Match.docx" (KJV).
+   `also` lists the other animals whose verse names this animal
+   too, so the Scripture Bonus never offers two right answers.
+   ============================================================ */
+const ANIMALS=[
+  {id:'lion',    emoji:'🦁', name:'Lion',    many:'lions',    tint:'#e3a83b', act:'ROAR! Show your claws and shake your mane.',     verse:'My God hath sent his angel, and hath shut the lions’ mouths', ref:'Daniel 6:22', also:['bee','bear']},
+  {id:'sheep',   emoji:'🐑', name:'Sheep',   many:'sheep',    tint:'#cfc8bc', act:'Baa! Baa! Stay close to your shepherd.',         verse:'we are his people, and the sheep of his pasture', ref:'Psalm 100:3', also:['goat']},
+  {id:'cow',     emoji:'🐄', name:'Cow',     many:'cows',     tint:'#a8897a', act:'Moo! Chew slowly like you are eating grass.',    verse:'And the cow and the bear shall feed', ref:'Isaiah 11:7'},
+  {id:'horse',   emoji:'🐎', name:'Horse',   many:'horses',   tint:'#b8703f', act:'Neigh! Gallop and toss your head.',              verse:'Hast thou given the horse strength?', ref:'Job 39:19'},
+  {id:'donkey',  emoji:'🫏', name:'Donkey',  many:'donkeys',  tint:'#a3a0a8', act:'Hee-haw! Kick up your back legs.',               verse:'And the LORD opened the mouth of the ass', ref:'Numbers 22:28'},
+  {id:'goat',    emoji:'🐐', name:'Goat',    many:'goats',    tint:'#c0a068', act:'Maa-aa! Butt gently with your head.',            verse:'he shall set the sheep on his right hand, but the goats on the left', ref:'Matthew 25:33'},
+  {id:'dog',     emoji:'🐕', name:'Dog',     many:'dogs',     tint:'#cf9458', act:'Woof! Woof! Pant and wag your tail.',            verse:'yet the dogs eat of the crumbs which fall from their masters’ table', ref:'Matthew 15:27'},
+  {id:'rooster', emoji:'🐓', name:'Rooster', many:'roosters', tint:'#dc5a48', act:'Cock-a-doodle-doo! Flap your elbows.',           verse:'before the cock crow, thou shalt deny me thrice', ref:'Matthew 26:34'},
+  {id:'dove',    emoji:'🕊️', name:'Dove',    many:'doves',    tint:'#9cbde2', act:'Coo-coo! Flutter your hands like wings.',        verse:'and, lo, in her mouth was an olive leaf pluckt off', ref:'Genesis 8:11'},
+  {id:'owl',     emoji:'🦉', name:'Owl',     many:'owls',     tint:'#a17b55', act:'Hoo-hoo! Blink big eyes and turn your head.',    verse:'I am like an owl of the desert', ref:'Psalm 102:6'},
+  {id:'frog',    emoji:'🐸', name:'Frog',    many:'frogs',    tint:'#62b25f', act:'Ribbit! Squat down low and hop.',                verse:'the frogs came up, and covered the land of Egypt', ref:'Exodus 8:6'},
+  {id:'snake',   emoji:'🐍', name:'Snake',   many:'snakes',   tint:'#86a445', act:'Sssss! Slither your arm like a serpent.',        verse:'Now the serpent was more subtil than any beast of the field', ref:'Genesis 3:1'},
+  {id:'bee',     emoji:'🐝', name:'Bee',     many:'bees',     tint:'#efc443', act:'Bzzzz! Buzz around with tiny wings.',            verse:'a swarm of bees and honey in the carcase of the lion', ref:'Judges 14:8'},
+  {id:'bear',    emoji:'🐻', name:'Bear',    many:'bears',    tint:'#96664a', act:'Grrr! Lumber along on heavy paws.',              verse:'Thy servant slew both the lion and the bear', ref:'1 Samuel 17:36', also:['cow']},
+  {id:'camel',   emoji:'🐫', name:'Camel',   many:'camels',   tint:'#d8b276', act:'Hunch your back into a hump and plod slowly.',   verse:'It is easier for a camel to go through the eye of a needle', ref:'Matthew 19:24'},
+  {id:'monkey',  emoji:'🐒', name:'Monkey',  many:'monkeys',  tint:'#b07a45', act:'Ooh-ooh-ah-ah! Scratch your head.',              verse:'gold, and silver, ivory, and apes, and peacocks', ref:'1 Kings 10:22'},
+  {id:'pig',     emoji:'🐖', name:'Pig',     many:'pigs',     tint:'#eaa2af', act:'Oink! Oink! Snort and sniff the ground.',        verse:'the husks that the swine did eat', ref:'Luke 15:16'},
+  {id:'eagle',   emoji:'🦅', name:'Eagle',   many:'eagles',   tint:'#7a8a9c', act:'Screech! Spread your wings and soar.',           verse:'they shall mount up with wings as eagles', ref:'Isaiah 40:31'}
+];
+
+const SIZES={
+  4: {hint:'Great for little ones.',   rain:30},
+  8: {hint:'A good family round.',     rain:60},
+  12:{hint:'A bigger challenge.',      rain:100},
+  18:{hint:'Every animal on the ark.', rain:150}
+};
+const MODES={
+  solo: 'Play at your own pace, with no clock.',
+  turns:'2 to 4 players share this device. Find a pair and you go again.',
+  rain: 'Get every pair into the ark before the rain comes. Play alone or as one family team.'
+};
+/* Height the rest of the game screen needs, so the board fits beside it. */
+const CHROME={solo:290,turns:356,rain:326};
+
+const SPRIG='<svg class="sprig" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+
+  '<path d="M4.5 19.5C8.5 15.5 13 11 19.5 4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'+
+  '<ellipse cx="7.2" cy="13.2" rx="3.3" ry="1.45" transform="rotate(-110 7.2 13.2)" fill="currentColor"/>'+
+  '<ellipse cx="13.1" cy="14.6" rx="3.3" ry="1.45" transform="rotate(20 13.1 14.6)" fill="currentColor"/>'+
+  '<ellipse cx="12" cy="8.4" rx="3.3" ry="1.45" transform="rotate(-110 12 8.4)" fill="currentColor"/>'+
+  '<ellipse cx="18" cy="9.6" rx="3.3" ry="1.45" transform="rotate(20 18 9.6)" fill="currentColor"/>'+
+  '</svg>';
+
+/* 🫏 arrived in 2022, so older phones and Windows 10 draw an empty box.
+   Where colour emoji work but the donkey doesn't, we draw our own. */
+const DONKEY_SVG='<svg class="svg-glyph" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'+
+  '<g transform="rotate(-16 21 20)"><ellipse cx="21" cy="17" rx="6.5" ry="15" fill="#8f8b93"/><ellipse cx="21" cy="18" rx="3.2" ry="10" fill="#e3b3ae"/></g>'+
+  '<g transform="rotate(16 43 20)"><ellipse cx="43" cy="17" rx="6.5" ry="15" fill="#8f8b93"/><ellipse cx="43" cy="18" rx="3.2" ry="10" fill="#e3b3ae"/></g>'+
+  '<path d="M32 19c-10.5 0-16.5 7.5-16.5 18 0 6.2 2.2 11.2 5.2 15h22.6c3-3.8 5.2-8.8 5.2-15 0-10.5-6-18-16.5-18z" fill="#a19ea6"/>'+
+  '<path d="M26.5 21.5c1.2-4.6 3.8-7 5.5-7s4.3 2.4 5.5 7c-3.4-1.3-7.6-1.3-11 0z" fill="#56525c"/>'+
+  '<ellipse cx="32" cy="48" rx="13.5" ry="10.5" fill="#e8e1d6"/>'+
+  '<ellipse cx="27" cy="48" rx="2.1" ry="2.8" fill="#5f5963"/><ellipse cx="37" cy="48" rx="2.1" ry="2.8" fill="#5f5963"/>'+
+  '<circle cx="24.5" cy="33.5" r="3.1" fill="#26232b"/><circle cx="39.5" cy="33.5" r="3.1" fill="#26232b"/>'+
+  '<circle cx="25.5" cy="32.4" r="1" fill="#fff"/><circle cx="40.5" cy="32.4" r="1" fill="#fff"/>'+
+  '</svg>';
+
+const $=id=>document.getElementById(id);
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+const canSpeak=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+
+const settings={mode:'solo',size:8,players:2,names:['','','',''],say:canSpeak,sound:true,bonus:false};
+let records={rain:{},solo:{}};
+
+const g={
+  round:0, deck:[], cols:4, open:[], found:0, total:0, turns:0, turn:0, players:[],
+  live:false, busy:false, back:null, start:0, tick:null, tickSec:0, rained:false,
+  endMs:0, last:null, lastBy:0, bonus:0, ended:false, lastFocus:null, anims:[]
+};
+
+/* ---------- storage ---------- */
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem('arkMatch')||'{}');
+    if(d.s) Object.assign(settings,d.s);
+    if(d.r) records={rain:{...(d.r.rain||{})},solo:{...(d.r.solo||{})}};
+  }catch(e){}
+  if(!MODES[settings.mode]) settings.mode='solo';
+  settings.size=+settings.size; if(!SIZES[settings.size]) settings.size=8;
+  settings.players=Math.min(4,Math.max(2,+settings.players||2));
+  if(!Array.isArray(settings.names)) settings.names=[];
+  settings.names=[0,1,2,3].map(k=>String(settings.names[k]||'').slice(0,14));
+  settings.say=canSpeak && settings.say!==false;
+  settings.sound=settings.sound!==false;
+  settings.bonus=!!settings.bonus;
+}
+function save(){
+  try{ localStorage.setItem('arkMatch',JSON.stringify({s:settings,r:records})); }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+const lower=s=>s.toLowerCase();
+const book=ref=>ref.replace(/\s+\d+:\d+.*$/,'');
+function fmt(ms,up){
+  const t=Math.max(0,up?Math.ceil(ms/1000):Math.floor(ms/1000));
+  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+}
+function fmtWords(sec){
+  const m=Math.floor(sec/60), s=sec%60, out=[];
+  if(m) out.push(m+(m===1?' minute':' minutes'));
+  if(s) out.push(s+' seconds');
+  return out.join(' ');
+}
+function joinNames(list){
+  return list.length<3 ? list.join(' and ') : list.slice(0,-1).join(', ')+' and '+list[list.length-1];
+}
+
+function paintsInColour(ch){
+  const c=document.createElement('canvas'); c.width=c.height=32;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  if(!x) return true;
+  x.textBaseline='top';
+  x.font='24px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  x.fillStyle='#000';
+  x.fillText(ch,2,2);
+  const d=x.getImageData(0,0,32,32).data;
+  let n=0;
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]>60 && (d[i]!==d[i+1] || d[i+1]!==d[i+2]) && ++n>3) return true;
+  }
+  return false;
+}
+let drawDonkey=false;
+try{ drawDonkey = location.hash==='#donkey-svg' || (paintsInColour('🐎') && !paintsInColour('🫏')); }catch(e){}
+const glyph=a=>(a.id==='donkey' && drawDonkey) ? DONKEY_SVG : a.emoji;
+const pairHTML=a=>'<span>'+glyph(a)+'</span><span class="flip">'+glyph(a)+'</span>';
+
+/* ---------- announcements ---------- */
+let announceTimer=null;
+function announce(msg){
+  clearTimeout(announceTimer);
+  $('announce').textContent='';
+  announceTimer=setTimeout(()=>{ $('announce').textContent=msg; },60);
+}
+
+/* ---------- read aloud ---------- */
+let speakId=0, readingBtn=null;
+function forSpeech(s){
+  return s.replace(/[“”]/g,'')
+    .replace(/\bLORD\b/g,'Lord')
+    .replace(/\b1 (Samuel|Kings)\b/g,'First $1').replace(/\b2 (Samuel|Kings)\b/g,'Second $1')
+    .replace(/(\d+):(\d+)/g,'chapter $1, verse $2');
+}
+function stopSpeech(){
+  speakId++;
+  if(canSpeak){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+  if(readingBtn){ readingBtn.textContent=readingBtn.dataset.label; readingBtn=null; }
+}
+/* Sentence by sentence, because some voices stop after about 15 seconds. */
+function say(text,onend){
+  if(!canSpeak) return;
+  stopSpeech();
+  const id=speakId;
+  const parts=forSpeech(text).match(/[^.!?]+[.!?]*/g)||[];
+  parts.forEach((p,k)=>{
+    const u=new SpeechSynthesisUtterance(p.trim());
+    u.rate=.95; u.pitch=1.05;
+    if(k===parts.length-1 && onend) u.onend=u.onerror=()=>{ if(id===speakId) onend(); };
+    try{ window.speechSynthesis.speak(u); }catch(e){}
+  });
+}
+function readAloud(btn,text){
+  if(readingBtn===btn){ stopSpeech(); return; }
+  say(text,()=>{ if(readingBtn===btn){ btn.textContent=btn.dataset.label; readingBtn=null; } });
+  readingBtn=btn; btn.textContent='Stop';
+}
+
+/* ---------- sound ---------- */
+let actx=null;
+function audio(){
+  if(!settings.sound) return null;
+  try{
+    if(!actx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; actx=new AC(); }
+    if(actx.state==='suspended') actx.resume();
+    return actx;
+  }catch(e){ return null; }
+}
+function tone(freq,dur,o){
+  const a=audio(); if(!a) return;
+  o=o||{};
+  const t=a.currentTime+(o.at||0);
+  const osc=a.createOscillator(), vol=a.createGain();
+  osc.type=o.type||'sine';
+  osc.frequency.setValueAtTime(freq,t);
+  if(o.slide) osc.frequency.exponentialRampToValueAtTime(freq*o.slide,t+dur);
+  vol.gain.setValueAtTime(.0001,t);
+  vol.gain.exponentialRampToValueAtTime(o.gain||.05,t+.012);
+  vol.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  osc.connect(vol); vol.connect(a.destination);
+  osc.start(t); osc.stop(t+dur+.03);
+}
+const SFX={
+  flip: ()=>tone(540,.07,{type:'triangle',gain:.045,slide:1.25}),
+  match:()=>{ tone(659.25,.16,{gain:.06}); tone(987.77,.24,{gain:.05,at:.1}); },
+  miss: ()=>tone(250,.18,{type:'triangle',gain:.045,slide:.78,at:.12}),
+  tick: ()=>tone(1150,.04,{type:'square',gain:.018}),
+  rain: ()=>tone(90,1.1,{type:'sawtooth',gain:.025,slide:.6}),
+  win:  ()=>[523.25,659.25,783.99,1046.5].forEach((f,k)=>tone(f,.3,{gain:.05,at:k*.12}))
+};
+function sfx(name){ try{ SFX[name](); }catch(e){} }
+
+/* ============================================================
+   BOARD
+   ============================================================ */
+function newDeck(n){
+  const picks=shuffle(ANIMALS.slice()).slice(0,n);
+  return shuffle(picks.flatMap(a=>[{a,up:false,gone:false},{a,up:false,gone:false}]));
+}
+function buildBoard(){
+  const n=g.deck.length;
+  g.cols = n<=16 ? 4 : 6;
+  const rows=Math.ceil(n/g.cols);
+  const b=$('board');
+  b.dataset.cols=g.cols;
+  b.style.setProperty('--cols',g.cols);
+  b.style.setProperty('--ratio',(g.cols/rows).toFixed(4));
+  b.style.setProperty('--chrome',CHROME[settings.mode]+'px');
+  b.setAttribute('aria-label',`${n} cards, ${g.cols} in each row`);
+  b.innerHTML='';
+  g.deck.forEach((c,i)=>{
+    const el=document.createElement('button');
+    el.type='button'; el.className='card'; el.dataset.i=i;
+    el.tabIndex = i===0 ? 0 : -1;
+    el.innerHTML='<span class="inner"><span class="face back">'+SPRIG+'</span>'+
+      '<span class="face front"><span class="g">'+glyph(c.a)+'</span><span class="n"></span></span></span>';
+    el.querySelector('.n').textContent=c.a.name;
+    c.el=el;
+    b.appendChild(el);
+    label(i);
+  });
+}
+function label(i){
+  const c=g.deck[i];
+  const state = c.gone ? `${c.a.name}, in the ark` : c.up ? c.a.name : 'face down';
+  c.el.setAttribute('aria-label',`Card ${i+1}, ${state}`);
+  c.el.setAttribute('aria-disabled',String(c.gone));
+}
+function setTabStop(i){
+  g.deck.forEach((c,k)=>{ c.el.tabIndex = k===i ? 0 : -1; });
+}
+function focusCard(i){
+  if(!g.deck[i]) return;
+  setTabStop(i);
+  g.deck[i].el.focus();
+}
+
+/* ============================================================
+   PLAY
+   ============================================================ */
+function flip(i){
+  if(!g.live || g.busy) return;
+  const c=g.deck[i];
+  if(!c || c.gone) return;
+  if(g.open.length===2) turnBack();        // tapping on skips the wait
+  if(c.up) return;
+  if(settings.mode==='rain' && !g.start) startClock();
+
+  c.up=true; c.el.classList.add('up'); label(i);
+  g.open.push(i);
+  sfx('flip');
+
+  if(g.open.length===1){
+    if(settings.say) say(c.a.name);
+    stageText(`${c.a.name}. Find the other ${lower(c.a.name)}.`);
+    announce(c.a.name);
+    return;
+  }
+  g.turns++;
+  const [i1,i2]=g.open;
+  if(g.deck[i1].a===g.deck[i2].a) match(i1,i2);
+  else miss(i1,i2);
+}
+
+function match(i1,i2){
+  const a=g.deck[i1].a, who=g.turn, round=g.round;
+  g.open=[];
+  [i1,i2].forEach(i=>{
+    const c=g.deck[i];
+    c.gone=true;
+    c.el.style.setProperty('--tint',a.tint);
+    c.el.classList.add('matched');
+    label(i);
+  });
+  g.found++;
+  if(settings.mode==='turns') g.players[who].pairs++;
+  g.last=a; g.lastBy=who;
+
+  const done = g.found===g.total;
+  if(done){ g.endMs=elapsed(); stopClock(); }
+
+  const title = settings.mode==='turns'
+    ? `${g.players[who].name} found two ${a.many}!${done?'':' Go again.'}`
+    : `Two ${a.many}!`;
+  sfx('match');
+  if(settings.say) say(settings.mode==='rain' ? `Two ${a.many}!` : `Two ${a.many}! ${a.act}`);
+  stageCallout(a,title);
+  announce(`${title} ${a.act}`);
+  paintPlayers(); paintCount();
+
+  const bonus = settings.bonus && settings.mode!=='rain';
+  if(bonus || done) g.busy=true;
+  setTimeout(()=>{
+    if(round!==g.round) return;
+    march(i1,i2,a,()=>{
+      if(round!==g.round) return;
+      if(bonus) askBonus(a,who,()=>{ if(done) finishSoon(); else g.busy=false; });
+      else if(done) finishSoon();
+    });
+  }, reduced.matches ? 120 : 420);
+}
+
+function miss(i1,i2){
+  const a=g.deck[i1].a, b=g.deck[i2].a;
+  sfx('miss');
+  if(settings.say) say(b.name);
+  [i1,i2].forEach(i=>g.deck[i].el.classList.add('nope'));
+  let msg=`${a.name} and ${lower(b.name)}. Not a pair.`;
+  if(settings.mode==='turns'){
+    g.turn=(g.turn+1)%g.players.length;
+    msg+=` ${g.players[g.turn].name}’s turn.`;
+    paintPlayers();
+  }
+  stageText(msg);
+  announce(msg);
+  paintCount();
+  g.back=setTimeout(turnBack, settings.mode==='turns' ? 1600 : 1100);
+}
+
+function turnBack(){
+  clearTimeout(g.back); g.back=null;
+  g.open.forEach(i=>{
+    const c=g.deck[i];
+    c.up=false; c.el.classList.remove('up','nope'); label(i);
+  });
+  g.open=[];
+}
+
+/* The pair hops off the board and into the ark. */
+function march(i1,i2,a,done){
+  const chip=addPair(a);
+  const els=[g.deck[i1].el,g.deck[i2].el];
+  const land=()=>{ chip.classList.remove('pending'); chip.classList.add('pop'); done(); };
+  if(reduced.matches || typeof els[0].animate!=='function'){
+    els.forEach(el=>el.classList.add('gone'));
+    land(); return;
+  }
+  const to=chip.getBoundingClientRect();
+  let left=els.length;
+  els.forEach((el,k)=>{
+    const from=el.getBoundingClientRect();
+    const ghost=document.createElement('div');
+    ghost.className='ghost';
+    ghost.setAttribute('aria-hidden','true');
+    ghost.style.cssText=`left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;font-size:${from.width*.46}px`;
+    ghost.style.setProperty('--tint',a.tint);
+    ghost.innerHTML='<span class="gg">'+glyph(a)+'</span>';
+    document.body.appendChild(ghost);
+    el.classList.add('gone');
+
+    const tx=to.left+to.width*(k?.72:.28)-(from.left+from.width/2);
+    const ty=to.top+to.height/2-(from.top+from.height/2);
+    const s=Math.max(.2,Math.min(1,22/(from.width*.46)));
+    const hop=Math.min(64,Math.abs(ty)*.22+24);
+    const anim=ghost.animate([
+      {transform:'translate(0,0) scale(1)'},
+      {transform:`translate(${tx*.45}px,${ty*.45-hop}px) scale(${(1+s)/2})`,offset:.45},
+      {transform:`translate(${tx}px,${ty}px) scale(${s})`,opacity:1,offset:.9},
+      {transform:`translate(${tx}px,${ty}px) scale(${s})`,opacity:0}
+    ],{duration:720+k*130,easing:'cubic-bezier(.35,0,.25,1)'});
+    g.anims.push(anim);
+    const end=()=>{
+      ghost.remove();
+      g.anims=g.anims.filter(x=>x!==anim);
+      if(--left===0) land();
+    };
+    anim.onfinish=end; anim.oncancel=end;
+  });
+}
+
+/* ---------- stage ---------- */
+function stageText(msg){
+  const s=$('stage');
+  s.dataset.kind='text';
+  s.style.removeProperty('--tint');
+  $('st-badge').hidden=true; $('st-act').hidden=true; $('st-verse').hidden=true; $('st-say').hidden=true;
+  $('st-title').textContent=msg;
+}
+function stageCallout(a,title){
+  const s=$('stage');
+  s.dataset.kind='callout';
+  s.style.setProperty('--tint',a.tint);
+  const badge=$('st-badge'); badge.innerHTML=glyph(a); badge.hidden=false;
+  $('st-title').textContent=title;
+  $('st-act-text').textContent=a.act; $('st-act').hidden=false;
+  $('st-verse-text').textContent=`“${a.verse}”`; $('st-ref').textContent=a.ref; $('st-verse').hidden=false;
+  const btn=$('st-say');
+  btn.dataset.text=`${a.verse}. ${a.ref}.`;
+  btn.hidden=!canSpeak;
+}
+
+/* ---------- the ark ---------- */
+function resetArk(){
+  $('deck').querySelectorAll('.pair').forEach(p=>p.remove());
+  $('deck-empty').hidden=false;
+}
+function addPair(a){
+  $('deck-empty').hidden=true;
+  const p=document.createElement('span');
+  p.className='pair pending';
+  p.innerHTML=pairHTML(a);
+  $('deck').appendChild(p);
+  return p;
+}
+function paintCount(){
+  let t=`${g.found} of ${g.total} pairs in the ark`;
+  if(settings.mode==='solo') t+=` · ${g.turns} ${g.turns===1?'turn':'turns'}`;
+  $('ark-count').textContent=t;
+}
+
+/* ---------- players ---------- */
+function paintPlayers(){
+  const box=$('players');
+  box.hidden = settings.mode!=='turns';
+  if(box.hidden) return;
+  box.innerHTML='';
+  g.players.forEach((p,k)=>{
+    const now = k===g.turn && g.live;
+    const d=document.createElement('div');
+    d.className='chip';
+    d.dataset.active=String(now);
+    d.style.setProperty('--pc',`var(--p${k+1})`);
+    d.innerHTML='<span class="nm"></span><span class="sc-row"><span class="dot" aria-hidden="true"></span><span class="sc"></span></span>';
+    d.querySelector('.nm').textContent=p.name;
+    d.querySelector('.sc').textContent=p.pairs+p.bonus;
+    d.setAttribute('role','img');
+    d.setAttribute('aria-label',`${p.name}, ${p.pairs+p.bonus} ${p.pairs+p.bonus===1?'point':'points'}${now?', playing now':''}`);
+    box.appendChild(d);
+  });
+}
+
+/* ---------- rain clock ---------- */
+function elapsed(){ return g.start ? performance.now()-g.start : 0; }
+function startClock(){
+  g.start=performance.now();
+  clearInterval(g.tick);
+  g.tick=setInterval(paintClock,200);
+  paintClock();
+}
+function stopClock(){ clearInterval(g.tick); g.tick=null; }
+function paintClock(){
+  if(settings.mode!=='rain') return;
+  const limit=SIZES[settings.size].rain*1000;
+  const ms = g.ended || g.endMs ? g.endMs : elapsed();
+  const left=limit-ms;
+  const bar=$('rainbar');
+  if(left>0){
+    const sec=Math.ceil(left/1000);
+    $('rain-label').textContent='Rain in';
+    $('clock').textContent=fmt(left,true);
+    $('rain-fill').style.transform=`scaleX(${Math.min(1,ms/limit)})`;
+    bar.dataset.state = g.start && sec<=10 ? 'soon' : 'dry';
+    if(g.start && !g.endMs && sec<=10 && sec!==g.tickSec){
+      g.tickSec=sec; sfx('tick');
+      if(sec===10) announce('Ten seconds until the rain.');
+    }
+  }else{
+    if(!g.rained){
+      g.rained=true;
+      startRain(); sfx('rain');
+      stageText('The rain is here! Keep going and get them all in.');
+      announce('The rain has started. Keep going!');
+    }
+    $('rain-label').textContent='Raining';
+    $('clock').textContent='+'+fmt(-left);
+    $('rain-fill').style.transform='scaleX(1)';
+    bar.dataset.state='wet';
+  }
+}
+
+let rainFrame=0;
+function startRain(){
+  if(reduced.matches || rainFrame) return;
+  const cv=$('rain'), ctx=cv.getContext('2d');
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const fit=()=>{ cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); };
+  fit(); window.addEventListener('resize',fit);
+  cv._fit=fit;
+  const col=getComputedStyle(document.documentElement).getPropertyValue('--rain').trim()||'#3b82c4';
+  const drops=Array.from({length:90},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,l:10+Math.random()*14,v:7+Math.random()*6}));
+  let alpha=0;
+  cv.hidden=false;
+  (function paint(){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    alpha=Math.min(.5,alpha+.02);
+    ctx.globalAlpha=alpha; ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.lineCap='round';
+    ctx.beginPath();
+    for(const d of drops){
+      ctx.moveTo(d.x,d.y); ctx.lineTo(d.x-2,d.y+d.l);
+      d.y+=d.v; d.x-=.6;
+      if(d.y>innerHeight){ d.y=-d.l; d.x=Math.random()*(innerWidth+40); }
+    }
+    ctx.stroke();
+    rainFrame=requestAnimationFrame(paint);
+  })();
+}
+function stopRain(){
+  cancelAnimationFrame(rainFrame); rainFrame=0;
+  const cv=$('rain');
+  if(cv._fit){ window.removeEventListener('resize',cv._fit); cv._fit=null; }
+  cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  cv.hidden=true;
+}
+
+/* ============================================================
+   SCRIPTURE BONUS
+   ============================================================ */
+let bonusState=null;
+function askBonus(a,who,done){
+  const pool=shuffle(ANIMALS.filter(x=>x!==a && !(a.also||[]).includes(x.id) && book(x.ref)!==book(a.ref)));
+  const wrong=[];
+  for(const x of pool){
+    if(wrong.every(w=>book(w.ref)!==book(x.ref))) wrong.push(x);
+    if(wrong.length===2) break;
+  }
+  const options=shuffle([a,...wrong]);
+  bonusState={a,who,done,answered:false};
+
+  const badge=$('bonus-badge');
+  badge.innerHTML=glyph(a); badge.style.setProperty('--tint',a.tint);
+  $('bonus-kicker').textContent = settings.mode==='turns' ? `Bonus for ${g.players[who].name}` : 'Scripture Bonus';
+  $('bonus-title').textContent=`Two ${a.many}!`;
+  $('bonus-q').textContent=`Where in the Bible do we read about the ${lower(a.name)}?`;
+  const box=$('choices'); box.innerHTML='';
+  options.forEach(x=>{
+    const b=document.createElement('button');
+    b.type='button'; b.className='btn btn-secondary choice';
+    b.textContent=x.ref;
+    b.addEventListener('click',()=>answerBonus(x,b));
+    box.appendChild(b);
+  });
+  $('bonus-after').hidden=true;
+  $('bonus-actions').hidden=true;
+  openDialog($('bonus'),box.querySelector('.choice'));
+}
+function answerBonus(x,btn){
+  const st=bonusState;
+  if(!st || st.answered) return;
+  st.answered=true;
+  const right = x===st.a;
+  [...$('choices').children].forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===st.a.ref) b.dataset.mark='right';
+  });
+  if(!right) btn.dataset.mark='wrong';
+  if(right){
+    if(settings.mode==='turns') g.players[st.who].bonus++; else g.bonus++;
+    sfx('match');
+  }else sfx('miss');
+  const fb = right ? 'Yes! One bonus point.' : `Not quite. It’s ${st.a.ref}.`;
+  $('bonus-fb').textContent=fb;
+  $('bonus-verse').textContent=`“${st.a.verse}”`;
+  $('bonus-ref').textContent=st.a.ref;
+  $('bonus-after').hidden=false;
+  $('bonus-actions').hidden=false;
+  $('bonus-go').focus();
+  paintPlayers();
+}
+function bonusContinue(){
+  const st=bonusState;
+  if(!st) return;
+  bonusState=null;
+  closeDialog($('bonus'));
+  st.done();
+}
+
+/* ============================================================
+   ROUNDS
+   ============================================================ */
+function intro(){
+  if(settings.mode==='turns') return `${g.players[0].name} goes first. Find a pair!`;
+  if(settings.mode==='rain') return `The rain is coming! Get every pair into the ark in ${fmtWords(SIZES[settings.size].rain)}. The clock starts with your first card.`;
+  return 'Tap a card to turn it over, then find its partner.';
+}
+function clearRound(){
+  g.round++;
+  g.live=false;
+  stopClock(); stopRain(); stopSpeech();
+  clearTimeout(g.back); g.back=null;
+  g.anims.slice().forEach(x=>{ try{ x.cancel(); }catch(e){} });
+  document.querySelectorAll('.ghost').forEach(el=>el.remove());
+  bonusState=null;
+  g.lastFocus=null;
+  ['bonus','result','howto'].forEach(id=>{ $(id).hidden=true; });
+}
+function newRound(){
+  clearRound();
+  Object.assign(g,{deck:newDeck(settings.size),open:[],found:0,total:settings.size,turns:0,turn:0,
+    busy:false,start:0,tickSec:0,rained:false,endMs:0,last:null,lastBy:0,bonus:0,ended:false});
+  g.players = settings.mode==='turns'
+    ? Array.from({length:settings.players},(_,k)=>({name:settings.names[k].trim()||`Player ${k+1}`,pairs:0,bonus:0}))
+    : [];
+  g.live=true;
+  buildBoard(); resetArk(); paintPlayers(); paintCount();
+  $('rainbar').hidden = settings.mode!=='rain';
+  $('rainbar').dataset.state='dry';
+  paintClock();
+  const msg=intro();
+  stageText(msg);
+  announce(msg);
+  focusCard(0);
+}
+function finishSoon(){
+  const round=g.round;
+  setTimeout(()=>{ if(round===g.round) finish(); }, reduced.matches ? 200 : 450);
+}
+
+function finish(){
+  if(g.ended) return;
+  g.ended=true; g.live=false; g.busy=false;
+  stopClock(); stopRain();
+  paintPlayers();
+
+  const n=g.total, size=settings.size;
+  let title='Everyone’s in the ark!', sub='';
+  const rank=$('rank');
+  rank.hidden=true; rank.innerHTML='';
+
+  if(settings.mode==='turns'){
+    const list=g.players.map((p,k)=>({...p,k,score:p.pairs+p.bonus})).sort((x,y)=>y.score-x.score);
+    const top=list[0].score;
+    const winners=list.filter(p=>p.score===top);
+    title = winners.length===1 ? `${winners[0].name} wins!`
+          : winners.length===list.length ? 'It’s a tie!'
+          : `${joinNames(winners.map(p=>p.name))} tie!`;
+    sub='Everyone’s safe in the ark.';
+    list.forEach(p=>{
+      const li=document.createElement('li');
+      if(p.score===top) li.className='win';
+      li.style.setProperty('--pc',`var(--p${p.k+1})`);
+      li.innerHTML='<span class="dot" aria-hidden="true"></span><span class="who"><span class="nm"></span><span class="detail"></span></span><span class="sc"></span>';
+      li.querySelector('.nm').textContent=p.name;
+      li.querySelector('.detail').textContent=`${p.pairs} ${p.pairs===1?'pair':'pairs'}`+(p.bonus?` + ${p.bonus} bonus`:'');
+      li.querySelector('.sc').textContent=p.score;
+      rank.appendChild(li);
+    });
+    rank.hidden=false;
+  }else if(settings.mode==='solo'){
+    const prev=records.solo[size];
+    if(prev===undefined || g.turns<prev) records.solo[size]=g.turns;
+    sub=`All ${n} pairs in ${g.turns} turns.`;
+    if(prev!==undefined) sub += g.turns<prev ? ' That’s your best yet!' : ` Your best is ${prev} turns.`;
+    if(settings.bonus) sub+=` Scripture Bonus: ${g.bonus} of ${n}.`;
+  }else{
+    const limit=SIZES[size].rain*1000, ms=g.endMs;
+    const prev=records.rain[size];
+    if(prev===undefined || ms<prev) records.rain[size]=Math.round(ms);
+    if(ms<=limit){
+      title='Safe before the rain!';
+      sub=`All ${n} pairs in ${fmt(ms)}, with ${fmt(limit-ms)} to spare.`;
+    }else{
+      sub=`All ${n} pairs in ${fmt(ms)}. The rain came at ${fmt(limit)}. Can you beat it next time?`;
+    }
+    if(prev!==undefined) sub += ms<prev ? ' New best time!' : ` Best: ${fmt(prev)}.`;
+  }
+  save();
+
+  $('res-title').textContent=title;
+  $('res-sub').textContent=sub;
+
+  const L=g.last;
+  $('last-pair').innerHTML=pairHTML(L);
+  const finder = settings.mode==='turns' ? g.players[g.lastBy].name : '';
+  $('last-lead').textContent = finder
+    ? `Two ${L.many}. ${finder} found them, so ${finder} reads their verse to everyone:`
+    : `Two ${L.many}. Read their verse out loud together:`;
+  $('last-verse').textContent=`“${L.verse}”`;
+  $('last-ref').textContent=L.ref;
+  $('read-all').hidden=!canSpeak;
+  $('read-all').dataset.text=[
+    `Last into the ark: two ${L.many}.`, `${L.verse}. ${L.ref}.`,
+    'Close with a promise.', `${$('promise-verse').firstChild.textContent.trim()} Genesis 9:13.`,
+    'What promise did God make to Noah? What promises has God kept for our family?'
+  ].join(' ');
+
+  announce(`${title} ${sub}`);
+  openDialog($('result'),$('again'));
+  $('result').querySelector('.scroll').scrollTop=0;
+  const bow=$('rainbow');
+  bow.classList.remove('draw'); void bow.getBoundingClientRect(); bow.classList.add('draw');
+  sfx('win');
+}
+
+/* ============================================================
+   DIALOGS
+   ============================================================ */
+function openDialog(scrim,focusEl){
+  if(!g.lastFocus || !document.contains(g.lastFocus)) g.lastFocus=document.activeElement;
+  scrim.hidden=false;
+  (focusEl||scrim.querySelector('button')).focus();
+}
+function closeDialog(scrim){
+  scrim.hidden=true;
+  if(g.lastFocus && document.contains(g.lastFocus) && g.lastFocus!==document.body) g.lastFocus.focus();
+  g.lastFocus=null;
+}
+document.addEventListener('keydown',e=>{
+  const scrim=[...document.querySelectorAll('.scrim')].find(s=>!s.hidden);
+  if(!scrim) return;
+  if(e.key==='Escape'){
+    e.preventDefault();
+    if(scrim.id==='howto') closeDialog(scrim);
+    else if(scrim.id==='bonus') bonusContinue();
+    return;
+  }
+  if(e.key!=='Tab') return;
+  const focusables=[...scrim.querySelectorAll('button,input,a[href]')].filter(el=>!el.disabled && el.offsetParent!==null);
+  if(!focusables.length) return;
+  const first=focusables[0], last=focusables[focusables.length-1];
+  if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+});
+
+$('bonus-go').addEventListener('click',bonusContinue);
+$('again').addEventListener('click',()=>{ g.lastFocus=null; newRound(); });
+$('res-menu').addEventListener('click',()=>{ g.lastFocus=null; showMenu(); });
+$('read-all').addEventListener('click',function(){ readAloud(this,this.dataset.text); });
+$('st-say').addEventListener('click',function(){ readAloud(this,this.dataset.text); });
+$('howto-open').addEventListener('click',()=>openDialog($('howto'),$('howto-close')));
+$('howto-close').addEventListener('click',()=>closeDialog($('howto')));
+$('howto').addEventListener('click',e=>{ if(e.target===$('howto')) closeDialog($('howto')); });
+
+/* ============================================================
+   BOARD INPUT
+   ============================================================ */
+$('board').addEventListener('click',e=>{
+  const card=e.target.closest('.card');
+  if(!card) return;
+  const i=+card.dataset.i;
+  setTabStop(i);
+  flip(i);
+});
+$('board').addEventListener('keydown',e=>{
+  const card=e.target.closest('.card');
+  if(!card) return;
+  const i=+card.dataset.i, n=g.deck.length, c=g.cols;
+  const moves={ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i-c,ArrowDown:i+c,Home:0,End:n-1};
+  if(!(e.key in moves)) return;
+  e.preventDefault();
+  const t=moves[e.key];
+  if(t>=0 && t<n) focusCard(t);
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+function paintPlayerFields(){
+  const list=$('plist');
+  list.innerHTML='';
+  for(let k=0;k<settings.players;k++){
+    const row=document.createElement('div');
+    row.className='prow';
+    row.innerHTML=`<span class="dot" style="background:var(--p${k+1})" aria-hidden="true"></span>`+
+      `<label class="sr-only" for="pn-${k}">Player ${k+1} name</label>`+
+      `<input class="input" id="pn-${k}" type="text" maxlength="14" placeholder="Player ${k+1}" autocomplete="off" spellcheck="false"/>`+
+      `<button class="icon-btn" type="button" data-k="${k}" aria-label="Remove player ${k+1}">&times;</button>`;
+    const input=row.querySelector('input');
+    input.value=settings.names[k];
+    input.addEventListener('input',()=>{ settings.names[k]=input.value; });
+    row.querySelector('.icon-btn').hidden = settings.players<=2;
+    list.appendChild(row);
+  }
+  $('add-player').hidden = settings.players>=4;
+}
+$('plist').addEventListener('click',e=>{
+  const b=e.target.closest('.icon-btn');
+  if(!b) return;
+  const k=+b.dataset.k;
+  settings.names.splice(k,1); settings.names.push('');
+  settings.players--;
+  paintPlayerFields(); save();
+  $('pn-'+Math.min(k,settings.players-1)).focus();
+});
+$('add-player').addEventListener('click',()=>{
+  settings.players=Math.min(4,settings.players+1);
+  paintPlayerFields(); save();
+  $('pn-'+(settings.players-1)).focus();
+});
+
+function paintHints(){
+  $('mode-hint').textContent=MODES[settings.mode];
+  $('players-field').hidden = settings.mode!=='turns';
+  const z=SIZES[settings.size];
+  $('size-hint').textContent = settings.mode==='rain' ? `${z.hint} The rain comes after ${fmtWords(z.rain)}.` : z.hint;
+  const off = settings.mode==='rain';
+  $('sw-bonus').disabled=off;
+  $('row-bonus').classList.toggle('off',off);
+  $('bonus-d').textContent = off
+    ? 'Not used in Beat the rain, so the clock never stops.'
+    : 'After each pair, pick where that animal is found in the Bible for an extra point.';
+}
+function paintRecords(){
+  const body=$('records-body');
+  body.innerHTML='';
+  [4,8,12,18].forEach(n=>{
+    const r=records.rain[n], s=records.solo[n];
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<th scope="row">${n}</th>`+
+      (r===undefined ? '<td class="none">None yet</td>' : `<td>${fmt(r)}</td>`)+
+      (s===undefined ? '<td class="none">None yet</td>' : `<td>${s} turns</td>`);
+    body.appendChild(tr);
+  });
+}
+function paintMenu(){
+  document.querySelector(`input[name="mode"][value="${settings.mode}"]`).checked=true;
+  document.querySelector(`input[name="size"][value="${settings.size}"]`).checked=true;
+  $('sw-say').checked=settings.say;
+  $('row-say').hidden=!canSpeak;
+  $('sw-sound').checked=settings.sound;
+  $('sw-bonus').checked=settings.bonus;
+  paintPlayerFields(); paintHints(); paintRecords();
+}
+function showMenu(){
+  clearRound();
+  $('menu').hidden=false; $('game').hidden=true;
+  paintMenu();
+  window.scrollTo(0,0);
+}
+
+document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener('change',()=>{
+  settings.mode=r.value; paintHints(); save();
+}));
+document.querySelectorAll('input[name="size"]').forEach(r=>r.addEventListener('change',()=>{
+  settings.size=+r.value; paintHints(); save();
+}));
+$('sw-say').addEventListener('change',e=>{ settings.say=e.target.checked; save(); if(settings.say) say('Lion'); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; save(); if(settings.sound) sfx('match'); });
+$('sw-bonus').addEventListener('change',e=>{ settings.bonus=e.target.checked; save(); });
+
+$('clear-record').addEventListener('click',()=>{
+  records={rain:{},solo:{}};
+  save(); paintRecords();
+  announce('Best scores cleared.');
+});
+
+$('setup').addEventListener('submit',e=>{
+  e.preventDefault();
+  for(let k=0;k<settings.players;k++){ const el=$('pn-'+k); if(el) settings.names[k]=el.value.trim(); }
+  save();
+  audio();                                  // browsers only allow sound after a tap
+  if(settings.say && canSpeak){ try{ window.speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){} }
+  $('menu').hidden=true; $('game').hidden=false;
+  window.scrollTo(0,0);
+  newRound();
+});
+
+$('to-menu').addEventListener('click',showMenu);
+$('restart').addEventListener('click',newRound);
+
+/* ---------- init ---------- */
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>
