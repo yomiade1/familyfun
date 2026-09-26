@@ -31,25 +31,39 @@
   --ink-2:#5e5b57;
   --ink-3:#8a8680;
   --focus:#2563c9;
+  --danger:#c62828;
+  --scrim:rgba(23,22,26,.45);
+  --shadow:0 12px 32px rgba(23,22,26,.16);
+  /* The board: empty holes, and a thin halo that keeps dark discs visible */
+  --hole:#eceae6;
+  --hole-ring:#e2dfda;
+  --disc-halo:transparent;
 
   --dur:160ms;
   --ease:cubic-bezier(.2,0,0,1);
+  color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
-  :root{
-    --bg:#121214;
-    --surface:#1b1b1e;
-    --sunken:#111113;
-    --line:#2e2e33;
-    --line-strong:#3d3d44;
-    --ink:#f2f1ee;
-    --ink-2:#a5a29c;
-    --ink-3:#76736e;
-    --focus:#7fa8f0;
+  :root:not([data-theme="light"]){
+    --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
+    --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+    --danger:#ff8a80;
+    --scrim:rgba(0,0,0,.6); --shadow:0 12px 32px rgba(0,0,0,.5);
+    --hole:#0d0d0f; --hole-ring:#4a4a52; --disc-halo:rgba(255,255,255,.34);
+    color-scheme:dark;
   }
+}
+:root[data-theme="dark"]{
+  --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
+  --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+  --danger:#ff8a80;
+  --scrim:rgba(0,0,0,.6); --shadow:0 12px 32px rgba(0,0,0,.5);
+  --hole:#0d0d0f; --hole-ring:#4a4a52; --disc-halo:rgba(255,255,255,.34);
+  color-scheme:dark;
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
 
 html,body{height:100%}
 body{
@@ -73,11 +87,10 @@ body{
    VIEWS
    ============================================================ */
 .view{
-  min-height:100%;
+  min-height:100%;min-height:100dvh;
   display:flex;flex-direction:column;align-items:center;
   padding:var(--s5) var(--s4) var(--s6);gap:var(--s5);
 }
-.view[hidden]{display:none}
 .wrap{width:100%;max-width:440px;display:flex;flex-direction:column;gap:var(--s5)}
 
 /* ============================================================
@@ -90,7 +103,7 @@ body{
 fieldset{border:0}
 legend,.label{
   font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--ink-3);margin-bottom:var(--s2);
+  color:var(--ink-2);margin-bottom:var(--s2);
 }
 
 .field{display:flex;flex-direction:column;gap:var(--s2)}
@@ -101,13 +114,14 @@ legend,.label{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
   transition:border-color var(--dur) var(--ease);
 }
-.input::placeholder{color:var(--ink-3);font-weight:400}
-.input:hover{border-color:var(--line-strong)}
+.input::placeholder{color:var(--ink-2);font-weight:400}
 .input:focus-visible{border-color:var(--focus);outline-offset:1px}
 
 /* Player setup block ----------------------------------------- */
 .setup-player + .setup-player{margin-top:var(--s5)}
 .setup-player .field{margin-bottom:var(--s2)}
+.timer{margin-top:var(--s5)}
+#start-btn{margin-top:var(--s5)}
 
 /* The character button shows the whole choice, and opens the full list. */
 .pick{
@@ -117,7 +131,6 @@ legend,.label{
   font-family:inherit;text-align:left;cursor:pointer;
   transition:border-color var(--dur) var(--ease);
 }
-.pick:hover{border-color:var(--line-strong)}
 .pick-badge{
   width:38px;height:38px;border-radius:var(--rf);flex:none;
   display:flex;align-items:center;justify-content:center;font-size:1.25rem;
@@ -140,7 +153,6 @@ legend,.label{
   border-radius:var(--r1);cursor:pointer;
   transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
 }
-.seg label:hover{color:var(--ink)}
 .seg input:checked + label{background:var(--surface);color:var(--ink)}
 .seg input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
 
@@ -154,24 +166,31 @@ legend,.label{
 }
 .btn:active{transform:scale(.985)}
 .btn-primary{background:var(--ink);color:var(--bg);width:100%}
-.btn-primary:hover{background:var(--ink-2)}
 .btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
-.btn-secondary:hover{border-color:var(--line-strong)}
 .btn-quiet{
   background:none;color:var(--ink-2);border:0;font-size:.875rem;font-weight:700;
   padding:var(--s2) var(--s3);min-height:40px;border-radius:var(--r1);
 }
-.btn-quiet:hover{color:var(--ink);background:var(--sunken)}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 /* Back to the Family Fun home page */
 .home{align-self:flex-start;margin:calc(-1 * var(--s2)) 0 0 calc(-1 * var(--s3))}
+
+/* Hover only where there is a real pointer, so nothing sticks after a tap */
+@media (hover:hover){
+  .input:hover{border-color:var(--line-strong)}
+  .pick:hover{border-color:var(--line-strong)}
+  .seg label:hover{color:var(--ink)}
+  .btn-primary:hover{background:var(--ink-2)}
+  .btn-secondary:hover{border-color:var(--line-strong)}
+  .btn-quiet:hover{color:var(--ink);background:var(--sunken)}
+}
 
 /* Record ----------------------------------------------------- */
 .record{border-top:1px solid var(--line);padding-top:var(--s4)}
 .record-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:var(--s3)}
 .tally{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);text-align:center}
 .tally dt{
-  font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--ink-3);
+  font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--ink-2);
   margin-top:var(--s1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .tally dd{font-size:1.75rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
@@ -179,7 +198,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 /* ============================================================
    GAME
    ============================================================ */
-#game{gap:var(--s4);justify-content:flex-start}
+#game{gap:var(--s4);justify-content:flex-start;touch-action:manipulation}
 .topbar{width:100%;max-width:560px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .topbar h1{font-size:.9375rem;font-weight:800;letter-spacing:-.01em;text-align:center}
 .topbar .btn-quiet:first-child{justify-self:start}
@@ -187,67 +206,109 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 
 .players{width:100%;max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 .player{
+  position:relative;
   display:flex;align-items:center;gap:var(--s3);
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
   padding:var(--s3);
-  transition:border-color var(--dur) var(--ease);
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
 }
-.player[data-active="true"]{border-color:currentColor}
+/* Whose turn: an ink ring on the active card works for every character
+   colour in both themes; the other card steps back. */
+.player[data-active="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.player[data-active="false"]{background:transparent}
+.player[data-active="false"] .player-badge{opacity:.5}
 .player.b{flex-direction:row-reverse;text-align:right}
 .player-badge{
   width:34px;height:34px;border-radius:var(--rf);flex:none;
   display:flex;align-items:center;justify-content:center;font-size:1.125rem;
+  transition:opacity var(--dur) var(--ease);
 }
-.player-body{min-width:0;flex:1}
+.player-body{position:relative;min-width:0;flex:1}
 .player .name{
   display:block;max-width:100%;
   font-family:inherit;font-size:.75rem;font-weight:700;letter-spacing:.04em;
-  text-transform:uppercase;color:var(--ink-3);
+  text-transform:uppercase;color:var(--ink-2);
   background:none;border:0;padding:0;cursor:pointer;text-align:inherit;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   transition:color var(--dur) var(--ease);
 }
-.player .name:hover{color:var(--ink-2);text-decoration:underline}
+@media (hover:hover){ .player .name:hover{color:var(--ink);text-decoration:underline} }
 .player .wins{font-size:1.5rem;font-weight:800;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+/* Shown only on bigger screens */
+.turn-chip,.player-char,.wins-cap{display:none}
 
 .status{width:100%;max-width:560px;display:flex;align-items:center;gap:var(--s2);font-size:.9375rem;font-weight:700}
-.status .dot{width:9px;height:9px;border-radius:var(--rf);flex:none;background:var(--ink-3)}
+/* A small disc of the character whose turn it is: colour and picture */
+.status .dot{
+  width:22px;height:22px;border-radius:var(--rf);flex:none;background:var(--ink-3);
+  display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;
+  box-shadow:inset 0 0 0 2px var(--edge,transparent),0 0 0 1.5px var(--disc-halo);
+}
 .status .clock{margin-left:auto;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.status .clock[data-low="true"]{color:var(--ink)}
+.status .clock[data-low="true"]{color:var(--danger);font-weight:800}
 
 .meter{width:100%;max-width:560px;height:2px;background:var(--line);border-radius:var(--rf);overflow:hidden}
 .meter i{display:block;height:100%;width:100%;background:var(--ink-3);transform-origin:left center}
-.meter[hidden]{display:none}
 .meter.run i{animation:drain linear forwards;animation-duration:var(--turn,30s)}
+.meter.paused i{animation-play-state:paused}
 @keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 
 /* Board ------------------------------------------------------ */
-.board{
-  display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s1);
-  margin-block:auto;               /* centre in leftover space on tall screens */
-  width:min(560px,100%,calc((100dvh - 320px) * 1.1667));
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
-  padding:var(--s2);
+/* The stage takes whatever height is left, and the board is sized from
+   the stage (a size container), so it fills the space it actually has. */
+.stage{
+  flex:1 1 0;min-height:120px;width:100%;
+  display:flex;align-items:center;justify-content:center;
+  container-type:size;
 }
-.col{display:flex;flex-direction:column;gap:var(--s1);background:none;border:0;padding:0;border-radius:var(--r2);cursor:pointer}
+.board{
+  --bpad:var(--s2);--bgap:var(--s1);
+  display:grid;grid-template-columns:repeat(7,1fr);gap:var(--bgap);
+  width:min(560px,100%,calc((100vh - 320px) * 1.1667));
+  width:min(560px,100%,calc((100dvh - 320px) * 1.1667));
+  /* width from the stage: 7 slots across, 6 down, plus gaps, padding and border */
+  width:min(var(--bmax,560px),100cqw,calc((100cqh - 2 * var(--bpad) - 2px - 5 * var(--bgap)) * 7 / 6 + 2 * var(--bpad) + 2px + 6 * var(--bgap)));
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
+  padding:var(--bpad);
+  container-type:inline-size;
+  touch-action:manipulation;
+}
+.board:focus{outline:none}
+.col{display:flex;flex-direction:column;gap:var(--bgap);background:none;border:0;padding:0;border-radius:var(--r2);cursor:pointer;touch-action:manipulation}
 .col:disabled{cursor:not-allowed}
 .col:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .slot{
   aspect-ratio:1;border-radius:var(--rf);
-  background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line);
+  background:var(--hole);box-shadow:inset 0 0 0 1px var(--hole-ring);
   display:flex;align-items:center;justify-content:center;
-  font-size:clamp(11px,3.2vw,22px);line-height:1;
+  font-size:clamp(11px,3.2vw,22px);
+  font-size:min(clamp(11px,3.2vw,22px),max(9px,5.4cqi - 2px));
+  line-height:1;
   transition:background var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
 }
-.slot.taken{box-shadow:inset 0 0 0 2px var(--edge)}
-.slot.preview{background:var(--sunken);box-shadow:inset 0 0 0 2px var(--edge);opacity:.5}
+@media (hover:hover){ .col:not(:disabled):hover .slot:not(.taken):not(.preview){box-shadow:inset 0 0 0 2px var(--line-strong)} }
+.slot.taken{box-shadow:inset 0 0 0 2px var(--edge),0 0 0 1.5px var(--disc-halo)}
+.slot.preview{background:var(--hole);box-shadow:inset 0 0 0 3px var(--edge),0 0 0 1.5px var(--ink-3);opacity:.7}
 .slot.drop{animation:drop 300ms var(--ease) backwards}
 @keyframes drop{from{transform:translateY(-420%)}to{transform:translateY(0)}}
 .slot.win{animation:win 900ms var(--ease) infinite alternate}
 @keyframes win{
-  from{box-shadow:inset 0 0 0 2px var(--edge),0 0 0 0 transparent}
-  to{box-shadow:inset 0 0 0 2px var(--edge),0 0 0 4px var(--edge)}
+  from{box-shadow:inset 0 0 0 2px var(--edge),0 0 0 1.5px var(--disc-halo)}
+  to{box-shadow:inset 0 0 0 2px var(--edge),0 0 0 4px var(--ink)}
 }
+
+/* Keyboard hint: only where there is a mouse, so a keyboard is likely */
+.keys{
+  display:none;flex-wrap:wrap;justify-content:center;gap:var(--s1) var(--s4);
+  font-size:.8125rem;font-weight:700;color:var(--ink-2);
+}
+.keys span{white-space:nowrap}
+.keys kbd{
+  display:inline-block;min-width:1.75em;padding:0 5px;margin-right:3px;border-radius:5px;text-align:center;
+  font-family:var(--ff);font-size:.75rem;font-weight:800;line-height:1.6;color:var(--ink);
+  background:var(--sunken);border:1px solid var(--line-strong);border-bottom-width:2px;
+}
+@media (hover:hover) and (pointer:fine){ .keys{display:flex} }
 
 /* ============================================================
    DIALOGS
@@ -255,17 +316,15 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .scrim{
   position:fixed;inset:0;z-index:50;
   display:flex;align-items:center;justify-content:center;padding:var(--s4);
-  background:rgba(23,22,26,.45);
+  background:var(--scrim);
 }
-.scrim[hidden]{display:none}
-@media (prefers-color-scheme: dark){.scrim{background:rgba(0,0,0,.6)}}
 
 .sheet{
-  width:100%;max-width:380px;max-height:calc(100dvh - 2 * var(--s4));
+  width:100%;max-width:380px;max-height:calc(100vh - 2 * var(--s4));max-height:calc(100dvh - 2 * var(--s4));
   display:flex;flex-direction:column;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
   padding:var(--s5);
-  box-shadow:0 12px 32px rgba(23,22,26,.16);
+  box-shadow:var(--shadow);
   animation:rise 200ms var(--ease);
 }
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
@@ -305,7 +364,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   font-family:inherit;cursor:pointer;
   transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease);
 }
-.cand:hover:not(:disabled){border-color:var(--line-strong)}
+@media (hover:hover){ .cand:hover:not(:disabled){border-color:var(--line-strong)} }
 .cand:disabled{opacity:.4;cursor:not-allowed}
 .cand[aria-pressed="true"]{border-color:var(--ink);background:var(--sunken)}
 .cand-badge{
@@ -323,10 +382,152 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   .view{padding:var(--s4) var(--s3) var(--s5)}
   .players{gap:var(--s2)}
   .player{padding:var(--s2);gap:var(--s2)}
-  .board{gap:3px;padding:var(--s1)}
-  .col{gap:3px}
+  .board{--bpad:var(--s1);--bgap:3px}
   .sheet{padding:var(--s4)}
 }
+
+/* Touch screens: 44px targets without changing the look or the layout */
+@media (pointer:coarse){
+  .btn-quiet,.seg label{position:relative}
+  .btn-quiet::after{content:"";position:absolute;left:0;right:0;top:-2px;bottom:-2px}
+  .seg label::after{content:"";position:absolute;inset:-4px -2px}
+  /* The name is the rename button: give it a finger-sized tap area */
+  .player .name::after{content:"";position:absolute;left:-6px;right:-6px;top:-12px;height:44px}
+}
+
+/* ---------- Tablets and computers (not landscape phones) ---------- */
+/* Menu: a wider single column on portrait tablets, bigger type wherever it
+   still fits (short, narrow windows keep the compact menu so Start shows) */
+@media (min-width:700px) and (min-height:800px), (min-width:900px) and (min-height:600px){
+  .wrap{max-width:560px}
+  .masthead h1{font-size:2.75rem}
+  .masthead p{font-size:1.0625rem}
+  legend,.label{font-size:.8125rem}
+  .input{font-size:1.0625rem}
+  .pick-badge{width:48px;height:48px;font-size:1.5rem}
+  .pick-name{font-size:1.125rem}
+  .pick-tag,.pick-cue{font-size:.9375rem}
+  .seg label{font-size:1rem;padding-top:10px;padding-bottom:10px}
+  .tally dd{font-size:2.25rem}
+  .tally dt{font-size:.875rem}
+}
+@media (min-width:700px) and (min-height:600px){
+  /* Game, one column: the board and the bars share one width, sized from
+     the screen's width and height. The stage makes the final fit. */
+  #game{
+    --bw:min(1200px,100vw - 48px,(100dvh - 298px) * 1.1667);
+    padding:var(--s4) var(--s5) var(--s5);
+  }
+  .topbar,.players,.status,.meter,.keys{max-width:var(--bw)}
+  .board{--bmax:var(--bw)}
+  .topbar h1{font-size:1.25rem}
+  .topbar .btn-quiet{font-size:1rem;min-height:44px}
+  .players{gap:var(--s4)}
+  .player{padding:var(--s3) var(--s4);gap:var(--s4)}
+  .player-badge{width:52px;height:52px;font-size:1.625rem}
+  .player .name{font-size:1rem;letter-spacing:0;text-transform:none;padding:2px 0}
+  .player .wins{font-size:2rem}
+  .wins-cap{display:inline;margin-left:6px;font-size:.9375rem;font-weight:700;color:var(--ink-2)}
+  .turn-chip{
+    display:block;position:absolute;top:0;left:50%;transform:translate(-50%,-55%);
+    padding:1px 10px;border-radius:var(--rf);
+    background:var(--ink);color:var(--bg);
+    font-size:.75rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;
+  }
+  .player[data-active="false"] .turn-chip,
+  #game[data-over="true"] .turn-chip{visibility:hidden}
+  .player[data-active="true"]{box-shadow:0 0 0 2px var(--ink)}
+  .status{font-size:clamp(1.25rem,2.4vw,1.625rem);gap:var(--s3);min-height:40px}
+  .status .dot{width:40px;height:40px;font-size:1.375rem;box-shadow:inset 0 0 0 3px var(--edge,transparent),0 0 0 2px var(--disc-halo)}
+  .meter{height:6px}
+  .slot{font-size:22px;font-size:clamp(11px,5.4cqi - 2px,60px)}
+  .keys{font-size:.875rem}
+
+  /* Dialogs grow, and the story is set for reading aloud */
+  .sheet{max-width:440px}
+  #result .sheet{max-width:min(640px,100vw - 48px);padding:var(--s6)}
+  .result-head{display:flex;align-items:center;gap:var(--s4)}
+  .result-badge{width:64px;height:64px;font-size:2.25rem;margin-bottom:0;flex:none}
+  #result-title{font-size:2rem;line-height:1.15}
+  #result-sub{font-size:1rem}
+  .story{font-size:clamp(1.0625rem,1.6vw,1.25rem);line-height:1.6;color:var(--ink)}
+  .verse{font-size:1.0625rem}
+
+  .sheet-pick{max-width:min(820px,100vw - 48px);padding:var(--s6)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+  .cand{padding:14px 8px;gap:6px}
+  .cand-badge{width:52px;height:52px;font-size:1.625rem}
+  .cand-name{font-size:.9375rem}
+}
+@media (min-width:700px) and (min-height:600px) and (hover:hover) and (pointer:fine){
+  /* the key hint row costs about 40px of height */
+  #game{--bw:min(1200px,100vw - 48px,(100dvh - 338px) * 1.1667)}
+}
+@media (min-width:700px) and (min-height:600px) and (max-height:780px){
+  #result .sheet,.sheet-pick{padding:var(--s5)}
+  .cand{padding:10px 6px}
+  .cand-badge{width:44px;height:44px;font-size:1.375rem}
+}
+
+/* Menu in two columns: title and Start on the left, settings on the right */
+@media (min-width:900px) and (min-height:600px){
+  #menu{padding:var(--s6) var(--s5)}
+  #menu .wrap{
+    max-width:1000px;margin-block:auto;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);
+    grid-template-rows:auto auto auto auto 1fr;
+    column-gap:clamp(32px,5vw,96px);row-gap:var(--s5);align-items:start;
+  }
+  #setup{display:contents}
+  .home{grid-column:1;grid-row:1;justify-self:start}
+  .masthead{grid-column:1;grid-row:2}
+  .masthead h1{font-size:clamp(2.5rem,3.4vw,2.875rem);text-wrap:balance}
+  #start-btn{grid-column:1;grid-row:3;margin-top:0;min-height:60px;font-size:1.25rem}
+  .record{grid-column:1;grid-row:4}
+  .setup-fields{grid-column:2;grid-row:1 / -1}
+}
+
+/* Landscape tablets and computers: player cards beside the board */
+@media (min-width:800px) and (min-height:600px) and (min-aspect-ratio:5/4){
+  #game{
+    --bw:min(1200px,100vw - 400px,(100dvh - 112px) * 1.1667);
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,var(--bw)) minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"menu status restart" "p1 meter p2" "p1 stage p2" "keys stage .";
+    column-gap:var(--s4);row-gap:var(--s3);
+    align-items:stretch;
+    padding:var(--s4) var(--s5);
+  }
+  .topbar,.players{display:contents}
+  .topbar h1{
+    position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;
+  }
+  #to-menu{grid-area:menu;justify-self:start;align-self:center}
+  #restart{grid-area:restart;justify-self:end;align-self:center}
+  .status{grid-area:status;max-width:none;justify-content:center;align-self:center;font-size:clamp(1.25rem,1.9vw,1.75rem)}
+  .status .clock{margin-left:var(--s2);min-width:3ch}
+  .meter{grid-area:meter;max-width:none;align-self:center}
+  .stage{grid-area:stage;min-height:200px}
+  .keys{
+    grid-area:keys;max-width:none;align-self:end;
+    flex-direction:column;align-items:flex-start;gap:6px;
+  }
+  #player-1{grid-area:p1;justify-self:end}
+  #player-2{grid-area:p2;justify-self:start}
+  .player,.player.b{
+    flex-direction:column;text-align:center;align-self:center;
+    width:min(100%,260px);padding:var(--s5) var(--s3) var(--s4);gap:var(--s3);
+  }
+  .player-body{flex:none;width:100%}
+  .player-badge{width:clamp(64px,6.4vw,92px);height:clamp(64px,6.4vw,92px);font-size:clamp(2rem,3.2vw,2.875rem)}
+  .player .name{font-size:1.125rem;text-align:center;margin-inline:auto}
+  .player-char{display:block;font-size:.9375rem;font-weight:700;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .player .wins{display:block;margin-top:var(--s2);font-size:clamp(2.25rem,3.4vw,3.25rem);line-height:1}
+  .wins-cap{display:block;margin:2px 0 0}
+}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{
     animation-duration:.01ms !important;animation-iteration-count:1 !important;
@@ -348,49 +549,51 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     </header>
 
     <form id="setup" novalidate>
-      <div class="setup-player">
-        <div class="label" id="lbl-1">Player 1</div>
-        <div class="field">
-          <label class="sr-only" for="name-1">Player 1 name</label>
-          <input class="input" id="name-1" type="text" maxlength="14" placeholder="Player 1" autocomplete="off" spellcheck="false"/>
+      <div class="setup-fields">
+        <div class="setup-player">
+          <div class="label" id="lbl-1">Player 1</div>
+          <div class="field">
+            <label class="sr-only" for="name-1">Player 1 name</label>
+            <input class="input" id="name-1" type="text" maxlength="14" placeholder="Player 1" autocomplete="off" spellcheck="false"/>
+          </div>
+          <button class="pick" type="button" id="pick-1">
+            <span class="pick-badge" id="pick-badge-1" aria-hidden="true"></span>
+            <span class="pick-body">
+              <span class="pick-name" id="pick-name-1"></span>
+              <span class="pick-tag" id="pick-tag-1"></span>
+            </span>
+            <span class="pick-cue" aria-hidden="true">Change</span>
+          </button>
         </div>
-        <button class="pick" type="button" id="pick-1">
-          <span class="pick-badge" id="pick-badge-1" aria-hidden="true"></span>
-          <span class="pick-body">
-            <span class="pick-name" id="pick-name-1"></span>
-            <span class="pick-tag" id="pick-tag-1"></span>
-          </span>
-          <span class="pick-cue" aria-hidden="true">Change</span>
-        </button>
+
+        <div class="setup-player">
+          <div class="label" id="lbl-2">Player 2</div>
+          <div class="field">
+            <label class="sr-only" for="name-2">Player 2 name</label>
+            <input class="input" id="name-2" type="text" maxlength="14" placeholder="Player 2" autocomplete="off" spellcheck="false"/>
+          </div>
+          <button class="pick" type="button" id="pick-2">
+            <span class="pick-badge" id="pick-badge-2" aria-hidden="true"></span>
+            <span class="pick-body">
+              <span class="pick-name" id="pick-name-2"></span>
+              <span class="pick-tag" id="pick-tag-2"></span>
+            </span>
+            <span class="pick-cue" aria-hidden="true">Change</span>
+          </button>
+        </div>
+
+        <fieldset class="timer">
+          <legend>Turn timer</legend>
+          <div class="seg">
+            <input type="radio" name="timer" id="t15" value="15"/><label for="t15">15s</label>
+            <input type="radio" name="timer" id="t30" value="30"/><label for="t30">30s</label>
+            <input type="radio" name="timer" id="t45" value="45"/><label for="t45">45s</label>
+            <input type="radio" name="timer" id="t0"  value="0"/><label for="t0">Off</label>
+          </div>
+        </fieldset>
       </div>
 
-      <div class="setup-player">
-        <div class="label" id="lbl-2">Player 2</div>
-        <div class="field">
-          <label class="sr-only" for="name-2">Player 2 name</label>
-          <input class="input" id="name-2" type="text" maxlength="14" placeholder="Player 2" autocomplete="off" spellcheck="false"/>
-        </div>
-        <button class="pick" type="button" id="pick-2">
-          <span class="pick-badge" id="pick-badge-2" aria-hidden="true"></span>
-          <span class="pick-body">
-            <span class="pick-name" id="pick-name-2"></span>
-            <span class="pick-tag" id="pick-tag-2"></span>
-          </span>
-          <span class="pick-cue" aria-hidden="true">Change</span>
-        </button>
-      </div>
-
-      <fieldset style="margin-top:var(--s5)">
-        <legend>Turn timer</legend>
-        <div class="seg">
-          <input type="radio" name="timer" id="t15" value="15"/><label for="t15">15s</label>
-          <input type="radio" name="timer" id="t30" value="30"/><label for="t30">30s</label>
-          <input type="radio" name="timer" id="t45" value="45"/><label for="t45">45s</label>
-          <input type="radio" name="timer" id="t0"  value="0"/><label for="t0">Off</label>
-        </div>
-      </fieldset>
-
-      <button class="btn btn-primary" type="submit" style="margin-top:var(--s5)">Start game</button>
+      <button class="btn btn-primary" type="submit" id="start-btn">Start game</button>
     </form>
 
     <section class="record">
@@ -417,17 +620,21 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 
   <div class="players">
     <div class="player a" id="player-1">
+      <span class="turn-chip" aria-hidden="true">Your turn</span>
       <span class="player-badge" id="badge-1" aria-hidden="true"></span>
       <span class="player-body">
         <button class="name" type="button" id="label-1">Player 1</button>
-        <span class="wins" id="wins-1">0</span>
+        <span class="player-char" id="char-1" aria-hidden="true"></span>
+        <span class="wins" id="wins-1">0</span><span class="wins-cap" id="wins-cap-1" aria-hidden="true">wins</span>
       </span>
     </div>
     <div class="player b" id="player-2">
+      <span class="turn-chip" aria-hidden="true">Your turn</span>
       <span class="player-badge" id="badge-2" aria-hidden="true"></span>
       <span class="player-body">
         <button class="name" type="button" id="label-2">Player 2</button>
-        <span class="wins" id="wins-2">0</span>
+        <span class="player-char" id="char-2" aria-hidden="true"></span>
+        <span class="wins" id="wins-2">0</span><span class="wins-cap" id="wins-cap-2" aria-hidden="true">wins</span>
       </span>
     </div>
   </div>
@@ -439,15 +646,28 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   </p>
   <div class="meter" id="meter" hidden><i></i></div>
 
-  <div class="board" id="board" role="group" aria-label="Connect Four board, 6 rows by 7 columns"></div>
+  <div class="stage">
+    <div class="board" id="board" role="group" tabindex="-1" aria-label="Connect Four board, 6 rows by 7 columns"></div>
+  </div>
+
+  <p class="keys" id="keys">
+    <span><kbd>1</kbd>&ndash;<kbd>7</kbd> drop</span>
+    <span><kbd aria-label="Left arrow">&larr;</kbd><kbd aria-label="Right arrow">&rarr;</kbd> choose</span>
+    <span><kbd>Enter</kbd> drop</span>
+    <span><kbd>R</kbd> restart</span>
+  </p>
 </main>
 
 <!-- ================= RESULT ================= -->
 <div class="scrim" id="result" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="result-title">
-    <div class="result-badge" id="result-badge" aria-hidden="true"></div>
-    <h2 id="result-title">Wins</h2>
-    <p class="sub" id="result-sub"></p>
+    <div class="result-head">
+      <div class="result-badge" id="result-badge" aria-hidden="true"></div>
+      <div>
+        <h2 id="result-title">Wins</h2>
+        <p class="sub" id="result-sub"></p>
+      </div>
+    </div>
     <div class="result-scroll">
       <p class="story" id="story"></p>
       <p class="verse" id="verse"></p>
@@ -487,6 +707,18 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   </div>
 </div>
 
+<!-- ================= CONFIRM ================= -->
+<div class="scrim" id="confirm" hidden>
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-sub">
+    <h2 id="confirm-title">Restart this round?</h2>
+    <p class="sub" id="confirm-sub"></p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="confirm-yes">Restart</button>
+      <button class="btn btn-secondary" type="button" id="confirm-no">Keep playing</button>
+    </div>
+  </div>
+</div>
+
 <div class="sr-only" role="status" aria-live="polite" id="announce"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
@@ -520,17 +752,20 @@ var CHARS=[
   {id:'martha',name:'Martha',emoji:'🍞',tag:'Faithful Friend of Jesus',color:'#e65100',shadow:'#ac1900',story:'Martha was one of Jesus’ closest friends and she loved to serve and care for others. She worked hard to prepare meals and make everyone feel welcome. Jesus gently reminded her that spending time with Him is the most important thing of all. Martha also showed great faith when she declared: I believe you are the Son of God! — and she was absolutely right!',verse:'“Love one another as I have loved you.” — John 15:12'}
 ];
 
-
 const ROWS=6, COLS=7, EMPTY=0, P1=1, P2=2;
+/* A second drop this soon after the last is a double-click, a quick
+   double-tap or a held key, never the other player's real move. */
+const DROP_GUARD=500;
 const $ = id => document.getElementById(id);
 
 const g = {
   board:[], cur:P1, live:false,
-  seconds:0, left:0, tick:null,
+  seconds:0, left:0, tick:null, paused:false,
   score:{p1:0,p2:0,d:0},
   names:{p1:'Player 1',p2:'Player 2'},
   pickIdx:{p1:0,p2:1},
-  renaming:0, picking:0, lastFocus:null
+  renaming:0, picking:0, lastFocus:null,
+  kbCol:3, lastDrop:0, openedAt:0, confirm:null, resultTimer:null
 };
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -583,33 +818,56 @@ function resetBoard(){
   document.querySelectorAll('.col').forEach(col=>{ col.disabled=false; });
   labelColumns();
 }
+const colEl = c => document.querySelector('.col[data-c="'+c+'"]');
+const isOpen = c => c>=0 && c<COLS && g.board[0][c]===EMPTY;
+function nearestOpen(c){
+  for(let d=0;d<COLS;d++){
+    if(isOpen(c+d)) return c+d;
+    if(isOpen(c-d)) return c-d;
+  }
+  return -1;
+}
 function labelColumns(){
-  document.querySelectorAll('.col').forEach(col=>{
+  const cols=[...document.querySelectorAll('.col')];
+  cols.forEach(col=>{
     const c=+col.dataset.c;
     const free=g.board.reduce((n,row)=>n+(row[c]===EMPTY?1:0),0);
     col.disabled = free===0;
     col.setAttribute('aria-label',
       free===0 ? `Column ${c+1}, full` : `Column ${c+1}, ${free} ${free===1?'slot':'slots'} free`);
   });
+  /* The one column Tab reaches must be an open one, or Tab skips the board */
+  const tabbable=cols.find(x=>x.tabIndex===0);
+  if(!tabbable || tabbable.disabled){
+    const t=nearestOpen(tabbable ? +tabbable.dataset.c : g.kbCol);
+    if(t>=0){ cols.forEach(x=>x.tabIndex=-1); cols[t].tabIndex=0; }
+  }
 }
 
 /* ---------- gameplay ---------- */
 function startGame(){
+  clearTimeout(g.resultTimer);
   $('menu').hidden=true; $('game').hidden=false;
   $('result').hidden=true;
   buildBoard(); resetBoard();
   g.cur=P1; g.live=true;
+  g.lastDrop=performance.now();   /* a double-click on Start must not land on the board */
   paintScores(); paintTurn(); startTimer();
   focusColumn(3);
   announce(`Game started. ${nameOf(P1)} as ${charOf(1).name} goes first.`);
 }
 
-function drop(col){
-  if(!g.live) return;
+function drop(col,auto){
+  if(!g.live) return false;
+  const now=performance.now();
+  if(!auto && now-g.lastDrop<DROP_GUARD) return false;
   let row=-1;
   for(let r=ROWS-1;r>=0;r--){ if(g.board[r][col]===EMPTY){ row=r; break; } }
-  if(row<0) return;
+  if(row<0) return false;
+  g.lastDrop=now;
 
+  const active=document.activeElement;
+  const onBoard=!!(active && active.closest && active.closest('#board'));
   const ch=charOf(g.cur);
   g.board[row][col]=g.cur;
   const slot=$('s'+row+'-'+col);
@@ -623,16 +881,19 @@ function drop(col){
     slot.addEventListener('animationend',()=>slot.classList.remove('drop'),{once:true});
   }
   labelColumns();
+  /* A column that has just filled can't keep focus: move to the nearest open one */
+  if(onBoard && (active.disabled || document.activeElement!==active)) focusColumn(col);
 
   const played=nameOf(g.cur);
   const line=findLine(row,col);
-  if(line){ finish('win',line,played,col); return; }
-  if(g.board[0].every(v=>v!==EMPTY)){ finish('draw',[],played,col); return; }
+  if(line){ finish('win',line,played,col); return true; }
+  if(g.board[0].every(v=>v!==EMPTY)){ finish('draw',[],played,col); return true; }
 
   g.cur = g.cur===P1?P2:P1;
   paintTurn(); startTimer();
   announce(`${played} played column ${col+1}. ${nameOf(g.cur)}'s turn.`);
   showPreview();
+  return true;
 }
 
 function findLine(row,col){
@@ -654,6 +915,7 @@ function findLine(row,col){
 function finish(kind,line,played,col){
   g.live=false; stopTimer(); clearPreview();
   $('clock').textContent=''; $('meter').hidden=true;
+  $('game').dataset.over='true';
 
   if(kind==='win'){
     line.forEach(([r,c])=>$('s'+r+'-'+c).classList.add('win'));
@@ -676,6 +938,9 @@ function finish(kind,line,played,col){
   }else{
     g.score.d++;
     $('turn-text').textContent='Draw';
+    $('status').querySelector('.dot').style.visibility='hidden';
+    $('player-1').dataset.active='false';
+    $('player-2').dataset.active='false';
     $('result-badge').hidden=true;
     $('result-title').textContent='Draw';
     $('result-sub').textContent='The board is full. Well played, both of you.';
@@ -687,13 +952,20 @@ function finish(kind,line,played,col){
   }
 
   save(); paintScores();
-  setTimeout(()=>openDialog($('result'), $('again')), reduced.matches?150:650);
+  clearTimeout(g.resultTimer);
+  g.resultTimer=setTimeout(()=>{
+    /* a rename opened in the meantime gives way to the result */
+    ['rename','confirm'].forEach(id=>{ $(id).hidden=true; });
+    openDialog($('result'), $('again'));
+  }, reduced.matches?150:650);
 }
 
 /* ---------- timer ---------- */
 function startTimer(){
   stopTimer();
+  g.paused=false;
   const meter=$('meter');
+  meter.classList.remove('paused');
   if(g.seconds===0){ $('clock').textContent=''; meter.hidden=true; return; }
   g.left=g.seconds;
   paintClock();
@@ -702,7 +974,9 @@ function startTimer(){
   meter.style.setProperty('--turn',g.seconds+'s');
   void meter.offsetWidth;
   meter.classList.add('run');
-
+  runClock();
+}
+function runClock(){
   g.tick=setInterval(()=>{
     g.left--; paintClock();
     if(g.left===10||g.left===5) announce(`${g.left} seconds left.`);
@@ -714,12 +988,24 @@ function startTimer(){
       if(open.length){
         const pick=open[Math.floor(Math.random()*open.length)];
         announce(`Time up. Column ${pick+1} played automatically.`);
-        drop(pick);
+        drop(pick,true);
       }
     }
   },1000);
 }
 function stopTimer(){ clearInterval(g.tick); g.tick=null; }
+/* The clock waits while a rename or a question is on screen */
+function pauseTimer(){
+  if(!g.tick) return;
+  stopTimer(); g.paused=true;
+  $('meter').classList.add('paused');
+}
+function resumeTimer(){
+  if(!g.paused) return;
+  g.paused=false;
+  $('meter').classList.remove('paused');
+  if(g.live && g.seconds>0 && g.left>0) runClock();
+}
 function paintClock(){
   const c=$('clock');
   c.textContent=g.left+'s';
@@ -733,8 +1019,10 @@ function paintScores(){
     const nm=p===1?g.names.p1:g.names.p2;
     const wins=p===1?g.score.p1:g.score.p2;
     $('wins-'+p).textContent=wins;
+    $('wins-cap-'+p).textContent=wins===1?'win':'wins';
     $('label-'+p).textContent=nm;
     $('label-'+p).setAttribute('aria-label','Rename '+nm);
+    $('char-'+p).textContent=ch.name;
     $('badge-'+p).textContent=ch.emoji;
     $('badge-'+p).style.background=ch.color;
     $('player-'+p).style.color=ch.color;
@@ -745,9 +1033,14 @@ function paintTurn(){
   const first=g.cur===P1;
   const ch=charOf(g.cur);
   $('turn-text').textContent=`${nameOf(g.cur)}’s turn`;
-  $('status').querySelector('.dot').style.background=ch.color;
+  const dot=$('status').querySelector('.dot');
+  dot.textContent=ch.emoji;
+  dot.style.background=ch.color;
+  dot.style.setProperty('--edge',ch.shadow);
+  dot.style.visibility='';
   $('player-1').dataset.active=String(first);
   $('player-2').dataset.active=String(!first);
+  $('game').dataset.over='false';
   $('meter').querySelector('i').style.background=ch.color;
 }
 
@@ -776,72 +1069,158 @@ function clearPreview(){
 }
 
 /* ---------- board interaction ---------- */
+/* Focus a column; a full one hands over to the nearest open column. */
 function focusColumn(c){
   const cols=[...document.querySelectorAll('.col')];
   if(!cols.length) return;
+  c=Math.max(0,Math.min(COLS-1,c));
+  const t=isOpen(c) ? c : nearestOpen(c);
+  if(t<0){ $('board').focus(); return; }   /* the board is full */
   cols.forEach(x=>x.tabIndex=-1);
-  const target=cols[Math.max(0,Math.min(COLS-1,c))];
-  target.tabIndex=0; target.focus();
+  cols[t].tabIndex=0; cols[t].focus();
+  g.kbCol=t;
+}
+/* Arrow keys: step over full columns; stay put if nothing is open that way */
+function moveColumn(from,dir){
+  for(let x=from+dir;x>=0&&x<COLS;x+=dir){ if(isOpen(x)){ focusColumn(x); return; } }
+  focusColumn(from);
 }
 $('board').addEventListener('click',e=>{
   const col=e.target.closest('.col');
-  if(col && !col.disabled) drop(+col.dataset.c);
+  if(col && !col.disabled){ g.kbCol=+col.dataset.c; drop(+col.dataset.c); }
 });
 $('board').addEventListener('pointerover',e=>{
   const col=e.target.closest('.col');
-  if(col && !col.disabled) showPreview(+col.dataset.c);
+  if(col && !col.disabled){ g.kbCol=+col.dataset.c; showPreview(+col.dataset.c); }
 });
-$('board').addEventListener('pointerleave',()=>{ previewCol=null; clearPreview(); });
+$('board').addEventListener('pointerleave',()=>{
+  previewCol=null; clearPreview();
+  /* keep showing the keyboard's column while it still has focus */
+  const a=document.activeElement;
+  if(a && a.classList.contains('col') && !a.disabled && focusVisible(a)) showPreview(+a.dataset.c);
+});
+function focusVisible(el){ try{ return el.matches(':focus-visible'); }catch(e){ return true; } }
 $('board').addEventListener('focusin',e=>{
   const col=e.target.closest('.col');
-  if(col && !col.disabled) showPreview(+col.dataset.c);
-});
-$('board').addEventListener('keydown',e=>{
-  const col=e.target.closest('.col');
-  if(!col) return;
-  const c=+col.dataset.c;
-  const keys={ArrowLeft:c-1,ArrowRight:c+1,Home:0,End:COLS-1};
-  if(e.key in keys){ e.preventDefault(); focusColumn(keys[e.key]); return; }
-  if(e.key==='ArrowDown'||e.key===' '||e.key==='Enter'){
-    e.preventDefault();
-    if(!col.disabled) drop(c);
-    return;
-  }
-  if(/^[1-7]$/.test(e.key)){
-    e.preventDefault();
-    const target=+e.key-1;
-    focusColumn(target);
-    const btn=document.querySelector('.col[data-c="'+target+'"]');
-    if(btn && !btn.disabled) drop(target);
-  }
+  if(col && !col.disabled){ g.kbCol=+col.dataset.c; showPreview(+col.dataset.c); }
 });
 
-/* ---------- dialogs ---------- */
-function openDialog(scrim,focusEl){
-  g.lastFocus=document.activeElement;
-  scrim.hidden=false;
-  (focusEl||scrim.querySelector('button')).focus();
-}
-function closeDialog(scrim){
-  scrim.hidden=true;
-  if(g.lastFocus && document.contains(g.lastFocus)) g.lastFocus.focus();
-  g.lastFocus=null;
-}
+/* ---------- keyboard: one handler for the whole page ---------- */
+function openScrim(){ return [...document.querySelectorAll('.scrim')].find(s=>!s.hidden); }
 document.addEventListener('keydown',e=>{
-  const scrim=[...document.querySelectorAll('.scrim')].find(s=>!s.hidden);
-  if(!scrim) return;
+  const scrim=openScrim();
+  if(scrim){ dialogKey(e,scrim); return; }
+  if(!$('game').hidden) gameKey(e);
+});
+function dialogKey(e,scrim){
   if(e.key==='Escape'){
     e.preventDefault();
     if(scrim.id!=='result') closeDialog(scrim);
     return;
   }
+  if(scrim.id==='picker' && pickerKey(e)) return;
   if(e.key!=='Tab') return;
   const focusables=[...scrim.querySelectorAll('button,input')].filter(el=>!el.disabled && el.offsetParent!==null);
   if(!focusables.length) return;
   const first=focusables[0], last=focusables[focusables.length-1];
   if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
   else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+}
+function gameKey(e){
+  if(e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const t=e.target instanceof Element ? e.target : document.body;
+  if(t.closest('input,textarea,select,[contenteditable]')) return;
+  const onCol=t.closest('.col');
+  const onButton=!onCol && t.closest('button,a[href]');
+  const k=e.key;
+
+  /* 1-7: drop straight into that column (Digit codes work on any layout) */
+  const digit=/^(?:Digit|Numpad)([1-7])$/.exec(e.code||'') || /^([1-7])$/.exec(k);
+  if(digit){
+    e.preventDefault();
+    if(e.repeat || !g.live) return;
+    const c=+digit[1]-1;
+    if(!isOpen(c)){ announce(`Column ${c+1} is full.`); return; }
+    focusColumn(c); drop(c);
+    return;
+  }
+  if(k==='ArrowLeft' || k==='ArrowRight' || k==='Home' || k==='End'){
+    if(!g.live) return;
+    e.preventDefault();
+    if(k==='Home') moveColumn(-1,1);
+    else if(k==='End') moveColumn(COLS,-1);
+    else moveColumn(onCol ? +onCol.dataset.c : g.kbCol, k==='ArrowLeft' ? -1 : 1);
+    return;
+  }
+  if(k==='Enter' || k===' ' || k==='Spacebar' || k==='ArrowDown'){
+    if(onButton && k!=='ArrowDown') return;   /* a focused button keeps Enter and Space */
+    e.preventDefault();
+    if(e.repeat || !g.live) return;
+    if(onCol){ if(!onCol.disabled) drop(+onCol.dataset.c); return; }
+    /* Focus is off the board: drop where the preview shows, or bring the keys back to the board */
+    if(previewCol!==null && isOpen(previewCol)) drop(previewCol);
+    else focusColumn(g.kbCol);
+    return;
+  }
+  if(k==='r' || k==='R'){
+    e.preventDefault();
+    if(e.repeat || !g.live) return;
+    askRestart();
+  }
+}
+/* Space and Enter do their own job on a focused column: no second click */
+document.addEventListener('keyup',e=>{
+  if((e.key===' ' || e.key==='Enter') && e.target instanceof Element && e.target.closest('.col')) e.preventDefault();
 });
+
+/* ---------- dialogs ---------- */
+function openDialog(scrim,focusEl){
+  if(scrim.hidden) g.lastFocus=document.activeElement;
+  scrim.hidden=false;
+  g.openedAt=performance.now();
+  if(g.live && !$('game').hidden) pauseTimer();
+  (focusEl||scrim.querySelector('button')).focus();
+}
+function closeDialog(scrim){
+  scrim.hidden=true;
+  const back=g.lastFocus; g.lastFocus=null;
+  if(back && back!==document.body && document.contains(back) && !back.disabled && back.offsetParent!==null) back.focus();
+  else if(!$('game').hidden && g.live) focusColumn(g.kbCol);
+  resumeTimer();
+}
+/* A tap on the dimmed background closes a dialog, but not the second
+   half of the double-click that opened it */
+function onScrim(id){
+  $(id).addEventListener('click',e=>{
+    if(e.target===$(id) && performance.now()-g.openedAt>400) closeDialog($(id));
+  });
+}
+
+/* ---------- confirm ---------- */
+const ASK={
+  restart:{title:'Restart this round?', sub:'The pieces on the board will be cleared.', yes:'Restart', no:'Keep playing', run:()=>newRound()},
+  menu:{title:'Leave this round?', sub:'This round will end. The record keeps every finished round.', yes:'Leave', no:'Keep playing', run:()=>showMenu(true)},
+  clear:{title:'Clear the record?', sub:'Wins and draws for both players go back to 0.', yes:'Clear', no:'Keep it', run:()=>clearRecord()}
+};
+function askConfirm(kind){
+  const a=ASK[kind];
+  g.confirm=kind;
+  $('confirm-title').textContent=a.title;
+  $('confirm-sub').textContent=a.sub;
+  $('confirm-yes').textContent=a.yes;
+  $('confirm-no').textContent=a.no;
+  openDialog($('confirm'), $('confirm-yes'));
+}
+$('confirm-yes').addEventListener('click',()=>{
+  const a=ASK[g.confirm]; g.confirm=null;
+  closeDialog($('confirm'));
+  if(a) a.run();
+});
+$('confirm-no').addEventListener('click',()=>{ g.confirm=null; closeDialog($('confirm')); });
+onScrim('confirm');
+const roundInProgress = () => g.live && g.board.some(row=>row.some(v=>v!==EMPTY));
+function askRestart(){ if(roundInProgress()) askConfirm('restart'); else newRound(); }
+function askMenu(){ if(roundInProgress()) askConfirm('menu'); else showMenu(true); }
 
 /* ---------- character picker ---------- */
 function paintPickButtons(){
@@ -883,6 +1262,27 @@ function openPicker(p){
 
   openDialog($('picker'), grid.querySelector('.cand[aria-pressed="true"]') || grid.querySelector('.cand:not(:disabled)'));
 }
+/* Arrow keys move around the grid, whatever its number of columns */
+function pickerKey(e){
+  const moves={ArrowLeft:-1,ArrowRight:1,ArrowUp:'up',ArrowDown:'down',Home:'home',End:'end'};
+  if(!(e.key in moves) || e.altKey || e.ctrlKey || e.metaKey) return false;
+  const b=e.target instanceof Element && e.target.closest('.cand');
+  if(!b) return false;
+  e.preventDefault();
+  const cands=[...$('candidates').children];
+  const across=Math.max(1,getComputedStyle($('candidates')).gridTemplateColumns.split(' ').filter(Boolean).length);
+  const m=moves[e.key];
+  let j;
+  if(m==='home') j=cands.findIndex(x=>!x.disabled);
+  else if(m==='end'){ j=cands.length-1; while(j>=0 && cands[j].disabled) j--; }
+  else{
+    const step = m==='up' ? -across : m==='down' ? across : m;
+    j=cands.indexOf(b)+step;
+    while(j>=0 && j<cands.length && cands[j].disabled) j+=step;
+  }
+  if(j>=0 && j<cands.length) cands[j].focus();
+  return true;
+}
 $('candidates').addEventListener('click',e=>{
   const b=e.target.closest('.cand');
   if(!b || b.disabled) return;
@@ -895,13 +1295,14 @@ $('candidates').addEventListener('click',e=>{
 $('pick-1').addEventListener('click',()=>openPicker(1));
 $('pick-2').addEventListener('click',()=>openPicker(2));
 $('picker-close').addEventListener('click',()=>closeDialog($('picker')));
-$('picker').addEventListener('click',e=>{ if(e.target===$('picker')) closeDialog($('picker')); });
+onScrim('picker');
 
 /* ---------- menu ---------- */
-function showMenu(){
-  stopTimer(); g.live=false;
+function showMenu(focusStart){
+  clearTimeout(g.resultTimer);
+  stopTimer(); g.live=false; g.paused=false;
   $('menu').hidden=false; $('game').hidden=true;
-  $('result').hidden=true; $('rename').hidden=true; $('picker').hidden=true;
+  $('result').hidden=true; $('rename').hidden=true; $('picker').hidden=true; $('confirm').hidden=true;
   stopSpeech();
   /* Leave the field empty while the name is still the default, so the
      placeholder carries it and nobody has to clear text before typing. */
@@ -910,6 +1311,7 @@ function showMenu(){
   paintPickButtons(); paintTally();
   const radio=document.querySelector(`.seg input[value="${g.seconds}"]`);
   if(radio) radio.checked=true;
+  if(focusStart===true) $('start-btn').focus();
 }
 function paintTally(){
   $('tally-1').textContent=g.score.p1;
@@ -927,24 +1329,29 @@ $('setup').addEventListener('submit',e=>{
   g.seconds = picked ? +picked.value : 0;
   save(); startGame();
 });
-$('clear-record').addEventListener('click',()=>{
+function clearRecord(){
   g.score={p1:0,p2:0,d:0};
   save(); paintTally();
   announce('Record cleared.');
+}
+$('clear-record').addEventListener('click',()=>{
+  if(g.score.p1 || g.score.p2 || g.score.d) askConfirm('clear'); else clearRecord();
 });
 
 /* ---------- controls ---------- */
 function newRound(){
+  clearTimeout(g.resultTimer);
   $('result').hidden=true; stopSpeech();
   resetBoard();
   g.cur=P1; g.live=true;
+  g.lastDrop=performance.now();   /* a double-click on Play again must not land on the board */
   paintScores(); paintTurn(); startTimer(); focusColumn(3);
   announce(`New round. ${nameOf(P1)} goes first.`);
 }
-$('to-menu').addEventListener('click',showMenu);
-$('restart').addEventListener('click',newRound);
+$('to-menu').addEventListener('click',askMenu);
+$('restart').addEventListener('click',askRestart);
 $('again').addEventListener('click',newRound);
-$('result-menu').addEventListener('click',()=>{ $('result').hidden=true; showMenu(); });
+$('result-menu').addEventListener('click',()=>{ $('result').hidden=true; showMenu(true); });
 
 /* ---------- rename ---------- */
 function openRename(p){
@@ -960,7 +1367,8 @@ $('label-2').addEventListener('click',()=>openRename(2));
 $('rename-save').addEventListener('click',()=>{
   const v=$('rename-input').value.trim() || (g.renaming===1?'Player 1':'Player 2');
   if(g.renaming===1) g.names.p1=v; else g.names.p2=v;
-  save(); paintScores(); paintTurn(); paintTally();
+  save(); paintScores(); paintTally();
+  if(g.live) paintTurn();
   closeDialog($('rename'));
   announce('Renamed to '+v+'.');
 });
@@ -968,7 +1376,7 @@ $('rename-cancel').addEventListener('click',()=>closeDialog($('rename')));
 $('rename-input').addEventListener('keydown',e=>{
   if(e.key==='Enter'){ e.preventDefault(); $('rename-save').click(); }
 });
-$('rename').addEventListener('click',e=>{ if(e.target===$('rename')) closeDialog($('rename')); });
+onScrim('rename');
 
 /* ---------- read aloud ---------- */
 function stopSpeech(){
@@ -1026,6 +1434,8 @@ function celebrate(tint){
 
 /* ---------- init ---------- */
 load();
+if(!CHARS[g.pickIdx.p1]) g.pickIdx.p1=0;
+if(!CHARS[g.pickIdx.p2]) g.pickIdx.p2=1;
 if(g.pickIdx.p1===g.pickIdx.p2) g.pickIdx.p2=(g.pickIdx.p1+1)%CHARS.length;
 buildBoard(); resetBoard(); showMenu();
 })();

@@ -28,8 +28,12 @@
   --line-strong:#cfcbc4;
   --ink:#17161a;
   --ink-2:#5e5b57;
-  --ink-3:#8a8680;
+  /* Darker than the other pages' #8a8680 so the small labels reach 4.5:1 */
+  --ink-3:#6f6b65;
   --focus:#2563c9;
+  /* A tile while it is pressed or opening */
+  --press:#eceae6;
+  --lift:0 8px 22px -10px rgba(23,22,26,.28);
 
   --wood:#96653f;
   --wood-deep:#6f4629;
@@ -53,8 +57,9 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
-    --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+    --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#35353b; --line-strong:#3d3d44;
+    --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#8c8983; --focus:#7fa8f0;
+    --press:#26262b; --lift:0 8px 22px -10px rgba(0,0,0,.7);
     --wood:#7a5334; --wood-deep:#553722; --wood-pale:#684a31; --sea:#3f7fb8;
     --navy:#a9c3e6; --gold:#dcab4f; --card:#1e1a15; --t1:#6ea5de; --t2:#dcab4f;
     --t1-soft:#15253a; --t2-soft:#2b2312; --ref:#d9a93c; --ref-edge:#e8c46a; --ref-ink:#14213a;
@@ -62,8 +67,9 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
-  --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+  --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#35353b; --line-strong:#3d3d44;
+  --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#8c8983; --focus:#7fa8f0;
+  --press:#26262b; --lift:0 8px 22px -10px rgba(0,0,0,.7);
   --wood:#7a5334; --wood-deep:#553722; --wood-pale:#684a31; --sea:#3f7fb8;
   --navy:#a9c3e6; --gold:#dcab4f; --card:#1e1a15; --t1:#6ea5de; --t2:#dcab4f;
   --t1-soft:#15253a; --t2-soft:#2b2312; --ref:#d9a93c; --ref-edge:#e8c46a; --ref-ink:#14213a;
@@ -111,10 +117,12 @@ body{
   padding:var(--s3) var(--s4) var(--s3) var(--s3);
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
   color:inherit;text-decoration:none;
-  transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease);
+  touch-action:manipulation;
+  transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease),
+             box-shadow var(--dur) var(--ease),background-color var(--dur) var(--ease);
 }
-.game:hover{border-color:var(--line-strong)}
-.game:active{transform:scale(.99)}
+/* Pressed, and held that way while the game opens, so a tap on a tablet clearly registers */
+.game:active,.game.is-going{background:var(--press);border-color:var(--ink-3);transform:scale(.985);box-shadow:none}
 .game:focus-visible{border-radius:var(--r3)}
 
 .art{width:64px;height:64px;flex:none;border-radius:14px;background:var(--sunken);overflow:hidden}
@@ -148,9 +156,28 @@ body{
   font-size:.625rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
 }
 .desc{font-size:.875rem;line-height:1.45;color:var(--ink-2)}
+.nw{white-space:nowrap}
 .meta{margin-top:2px;font-size:.75rem;font-weight:700;letter-spacing:.02em;color:var(--ink-3)}
-.go{width:20px;height:20px;flex:none;color:var(--ink-3);transition:transform var(--dur) var(--ease)}
-.game:hover .go{transform:translateX(2px);color:var(--ink-2)}
+.go{width:20px;height:20px;flex:none;color:var(--ink-3);transition:transform var(--dur) var(--ease),color var(--dur) var(--ease)}
+.game.is-going .go{transform:translateX(3px);color:var(--ink)}
+
+/* Mouse and trackpad only, so a tapped tile on a tablet doesn't stay lit */
+@media (hover:hover){
+  .game:hover{border-color:var(--ink-3);box-shadow:var(--lift);transform:translateY(-2px)}
+  .game:hover .go{transform:translateX(3px);color:var(--ink)}
+  .game:hover:active{transform:scale(.985);box-shadow:none}
+}
+
+/* Section heading, with the number-key tip beside it on computers */
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:var(--s4);margin-bottom:var(--s3)}
+.sec-head .label{margin-bottom:0}
+.kbd-hint{display:none;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
+.kbd-hint kbd{
+  display:inline-block;min-width:1.6em;padding:0 4px;border-radius:4px;text-align:center;
+  font-family:var(--ff);font-size:.75rem;font-weight:800;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line-strong);border-bottom-width:2px;
+}
+@media (hover:hover) and (pointer:fine){ .keys-on .kbd-hint{display:block} }
 
 .foot{border-top:1px solid var(--line);padding-top:var(--s4);font-size:.8125rem;font-weight:600;color:var(--ink-3)}
 
@@ -159,8 +186,62 @@ body{
   .game{gap:var(--s3)}
   .art{width:56px;height:56px}
 }
+
+/* ============================================================
+   TABLETS AND COMPUTERS
+   Every rule needs a tall enough screen too, so landscape phones
+   (844x390, 932x430) keep the phone layout above.
+   ============================================================ */
+/* Portrait tablets: a wider column and larger type */
+@media (min-width:700px) and (min-height:500px){
+  .page{padding:clamp(24px,5vh,56px) var(--s6) var(--s6)}
+  .wrap{max-width:720px}
+  .masthead h1{font-size:clamp(3rem,1.5rem + 4vw,4rem)}
+  .lede{font-size:1.125rem;max-width:46ch}
+  .opening{font-size:1.0625rem;max-width:52ch}
+  .opening cite{font-size:.875rem}
+  .label{font-size:.875rem}
+  .game{padding:14px 20px 14px 14px;gap:20px}
+  .art{width:76px;height:76px;border-radius:16px}
+  .name{font-size:1.25rem}
+  .new{font-size:.6875rem}
+  .desc{font-size:1rem;text-wrap:pretty}
+  .meta{font-size:.8125rem}
+  .go{width:24px;height:24px}
+  .foot{font-size:.875rem}
+}
+/* Landscape tablets and computers (from about 960x500): the heading in two parts and the
+   games in a two-column grid. Spacing and type follow the screen height, which decides how
+   many games fit without scrolling. */
+@media (min-width:960px) and (min-height:500px){
+  .page{padding:clamp(16px,3vh,48px) clamp(20px,2.6vw,48px) var(--s6)}
+  .wrap{max-width:1400px;gap:clamp(16px,2.6vh,32px)}
+  .masthead{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);column-gap:var(--s7);align-items:end}
+  .masthead h1{grid-column:1;font-size:clamp(2.875rem,.5rem + 5.6vh,4.25rem)}
+  .masthead .lede{grid-column:1;max-width:none;text-wrap:balance}
+  .masthead .opening{grid-column:2;grid-row:1 / span 2;align-self:end;margin-top:0;max-width:44ch}
+  .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vh,16px)}
+  .games>li{display:flex}
+  .game{flex:1;padding:clamp(10px,1.6vh,16px) 16px;padding-left:12px;gap:16px}
+  .name{font-size:clamp(1.25rem,.6rem + 1.4vh,1.5rem)}
+  .desc{font-size:clamp(1rem,.55rem + .9vh,1.125rem)}
+  /* The whole tile is plainly a button here; the arrow comes back when there is room */
+  .go{display:none}
+}
+@media (min-width:1280px) and (min-height:500px){
+  .game{padding-right:20px;gap:20px}
+  .go{display:block}
+}
+/* Tall screens: bigger pictures and labels for reading from the sofa */
+@media (min-width:960px) and (min-height:900px){
+  .art{width:84px;height:84px;border-radius:18px}
+  .meta{font-size:.875rem}
+  .label,.kbd-hint{font-size:.9375rem}
+}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{transition-duration:.01ms !important}
+  .game:active,.game.is-going,.game:hover,.game:hover:active{transform:none}
 }
 </style>
 </head>
@@ -169,7 +250,7 @@ body{
   <div class="wrap">
     <header class="masthead">
       <h1>Family Fun</h1>
-      <p class="lede">Games for the whole family, from 5 to 99. Pick one and pass the device around.</p>
+      <p class="lede">Games for the whole family, from 5&nbsp;to&nbsp;99. Pick one and pass the device around.</p>
       <blockquote class="opening">
         “Behold, how good and how pleasant it is for brethren to dwell together in unity!”
         <cite>Psalm 133:1</cite>
@@ -185,7 +266,10 @@ body{
     </svg>
 
     <section aria-labelledby="bible-games">
-      <h2 class="label" id="bible-games">Bible games</h2>
+      <div class="sec-head">
+        <h2 class="label" id="bible-games">Bible games</h2>
+        <p class="kbd-hint">Press <kbd>1</kbd> to <kbd class="kbd-last">7</kbd> to open a game</p>
+      </div>
       <ul class="games">
         <li>
           <a class="game" href="ark.html">
@@ -261,7 +345,7 @@ body{
             </span>
             <span class="body">
               <span class="name">Who Am I? Bible Characters <span class="new">New</span></span>
-              <span class="desc">Guess the Bible character from three clues, or hold a name to your forehead and ask yes-or-no questions.</span>
+              <span class="desc">Guess the Bible character from three clues, or hold a name to your forehead and ask <span class="nw">yes-or-no</span> questions.</span>
               <span class="meta">3 or more players · Ages 5 and up</span>
             </span>
             <svg class="go" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="#chev"/></svg>
@@ -348,7 +432,9 @@ body{
     </section>
 
     <section aria-labelledby="classics">
-      <h2 class="label" id="classics">Classics</h2>
+      <div class="sec-head">
+        <h2 class="label" id="classics">Classics</h2>
+      </div>
       <ul class="games">
         <li>
           <a class="game" href="connect4.html">
@@ -383,5 +469,75 @@ body{
     <p class="foot">Scores stay on this device. No accounts and no ads.</p>
   </div>
 </main>
+<script>
+(() => {
+  'use strict';
+  const tiles = [...document.querySelectorAll('.game')];
+  let going = false;
+  let goingTimer = 0;
+
+  // iOS Safari only shows the :active press on pages that listen for touches
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  // Keep the chosen tile pressed while its game opens, and ignore a second
+  // click or tap (or number key) in the meantime.
+  function clearGoing() {
+    going = false;
+    clearTimeout(goingTimer);
+    tiles.forEach(t => t.classList.remove('is-going'));
+  }
+  tiles.forEach((tile, i) => {
+    if (i < 9) tile.setAttribute('aria-keyshortcuts', String(i + 1));
+    tile.addEventListener('click', e => {
+      // New-tab and new-window clicks leave this page as it is
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (going) { e.preventDefault(); return; }
+      going = true;
+      tile.classList.add('is-going');
+      goingTimer = setTimeout(clearGoing, 2500);
+    });
+  });
+  // The Back button can bring this page back exactly as it was left
+  window.addEventListener('pageshow', clearGoing);
+
+  // Keyboard: 1-9 open a game; arrow keys move between the tiles as they sit on screen
+  document.documentElement.classList.add('keys-on');
+  document.querySelectorAll('.kbd-last').forEach(k => { k.textContent = String(Math.min(tiles.length, 9)); });
+  const centre = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  const DIRS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (/^[1-9]$/.test(e.key)) {
+      const tile = tiles[Number(e.key) - 1];
+      if (!tile || e.repeat || going) return;
+      e.preventDefault();
+      tile.focus({ preventScroll: true });
+      tile.click();
+      return;
+    }
+    const dir = DIRS[e.key];
+    const cur = document.activeElement;
+    if (!dir || !tiles.includes(cur)) return;
+    const a = centre(cur);
+    let best = null, bestScore = Infinity;
+    for (const tile of tiles) {
+      if (tile === cur) continue;
+      const b = centre(tile);
+      const along = dir[0] ? (b.x - a.x) * dir[0] : (b.y - a.y) * dir[1];
+      if (along < 1) continue;
+      const across = dir[0] ? Math.abs(b.y - a.y) : Math.abs(b.x - a.x);
+      const score = along + 2 * across;
+      if (score < bestScore) { bestScore = score; best = tile; }
+    }
+    if (!best) return;
+    e.preventDefault();
+    best.focus({ preventScroll: true });
+    best.scrollIntoView({ block: 'nearest' });
+  });
+})();
+</script>
 </body>
 </html>

@@ -123,20 +123,35 @@ button,input{font:inherit;color:inherit}
 .btn:active{transform:scale(.985)}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .btn-primary{background:var(--ink);color:var(--bg);width:100%}
-.btn-primary:hover:not(:disabled){background:var(--ink-2)}
 .btn-team{background:var(--tc-strong);color:var(--on-team);width:100%}
-.btn-team:hover:not(:disabled){filter:brightness(1.08)}
 .btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
-.btn-secondary:hover:not(:disabled){border-color:var(--line-strong)}
 .btn-quiet{
   background:none;color:var(--ink-2);border:0;font-size:.875rem;font-weight:700;
   padding:var(--s2) var(--s3);min-height:40px;border-radius:var(--r1);
 }
-.btn-quiet:hover:not(:disabled){color:var(--ink);background:var(--sunken)}
 .btn.big{min-height:68px;font-size:1.375rem;font-weight:800}
+/* Hover only for a real mouse, so a tapped button doesn't stay lit on a tablet */
+@media (hover:hover){
+  .btn-primary:hover:not(:disabled){background:var(--ink-2)}
+  .btn-team:hover:not(:disabled){filter:brightness(1.12)}
+  .btn-secondary:hover:not(:disabled){background:var(--sunken);border-color:var(--line-strong)}
+  .btn-quiet:hover:not(:disabled){color:var(--ink);background:var(--sunken)}
+}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .row{display:flex;gap:var(--s2)}
 .row .btn{flex:1;padding-left:var(--s3);padding-right:var(--s3)}
+
+/* Key hints: only where there is a mouse, so a keyboard is likely */
+.kb,h3.kb-only,ul.kb-only{display:none}
+@media (hover:hover) and (pointer:fine){
+  .kb{
+    display:inline-block;margin-left:.6em;min-width:1.8em;padding:0 .4em;border-radius:5px;
+    border:1px solid currentColor;font-family:var(--ff);font-size:max(.75rem,.6em);font-weight:800;
+    line-height:1.45;text-align:center;vertical-align:.1em;opacity:.8;
+  }
+  h3.kb-only{display:block}
+  ul.kb-only{display:flex}
+}
 
 /* ============================================================
    MENU
@@ -165,7 +180,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   padding:var(--s1) 0 var(--s1) var(--s3);border-left:2px solid var(--gold);
   font-size:.875rem;font-style:italic;font-weight:600;color:var(--ink-2);line-height:1.55;
 }
-.opening cite{display:block;margin-top:var(--s1);font-size:.8125rem;font-style:normal;font-weight:700;color:var(--ink-3)}
+.opening cite{display:block;margin-top:var(--s1);font-size:.8125rem;font-style:normal;font-weight:700;color:var(--ink-2)}
 
 /* A game left unfinished */
 .resume{
@@ -182,7 +197,7 @@ form{display:flex;flex-direction:column;gap:var(--s5)}
 fieldset{border:0;min-width:0}
 legend,.label{
   font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--ink-3);margin-bottom:var(--s2);padding:0;
+  color:var(--ink-2);margin-bottom:var(--s2);padding:0;
 }
 .hint{font-size:.8125rem;font-weight:600;color:var(--ink-2);margin-top:var(--s2)}
 
@@ -196,8 +211,8 @@ legend,.label{
   transition:border-color var(--dur) var(--ease);
 }
 .input::placeholder{color:var(--ink-3);font-weight:400}
-.input:hover{border-color:var(--line-strong)}
 .input:focus-visible{border-color:var(--focus);outline-offset:1px}
+@media (hover:hover){ .input:hover{border-color:var(--line-strong)} }
 
 /* Segmented control on real radios, so keyboard and AT work natively. */
 .seg{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:var(--s1);
@@ -210,7 +225,7 @@ legend,.label{
   border-radius:var(--r1);cursor:pointer;
   transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
 }
-.seg label:hover{color:var(--ink)}
+@media (hover:hover){ .seg label:hover{color:var(--ink)} }
 .seg input:checked + label{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(23,22,26,.08)}
 .seg input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
 
@@ -220,7 +235,7 @@ legend,.label{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
   transition:border-color var(--dur) var(--ease);
 }
-.switch:hover{border-color:var(--line-strong)}
+@media (hover:hover){ .switch:hover{border-color:var(--line-strong)} }
 .sw-text{flex:1;min-width:0}
 .sw-t{display:block;font-weight:700}
 .sw-d{display:block;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
@@ -238,6 +253,9 @@ legend,.label{
 .switch input:checked + .sw-track::after{background:var(--bg);transform:translateX(16px)}
 .switch input:focus-visible + .sw-track{outline:2px solid var(--focus);outline-offset:2px}
 
+/* The title side and the Start button. On phones they stack with the
+   settings in between; on wide screens they share the left column. */
+.menu-side,.menu-go{display:flex;flex-direction:column;gap:var(--s5)}
 .howto-btn{align-self:center;margin-top:calc(-1 * var(--s3))}
 
 .deck{border-top:1px solid var(--line);padding-top:var(--s4)}
@@ -273,6 +291,8 @@ legend,.label{
 
 .panel{width:100%;max-width:440px;flex:1;display:flex;flex-direction:column;justify-content:center}
 .step{display:flex;flex-direction:column;gap:var(--s4)}
+/* A 16-letter team name in big type still wraps inside its column */
+.step,.sheet{overflow-wrap:anywhere}
 .step h2{font-size:1.375rem;font-weight:800;line-height:1.25;text-wrap:balance}
 .lead{font-size:1rem;color:var(--ink-2)}
 .center{text-align:center}
@@ -293,7 +313,10 @@ legend,.label{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
 }
 .tip .label{display:block;margin-bottom:2px}
-.left{font-size:.8125rem;font-weight:700;color:var(--ink-3);text-align:center}
+.left{font-size:.8125rem;font-weight:700;color:var(--ink-2);text-align:center}
+/* The buttons beside the card or timer on wide screens; on phones they
+   just carry on down the column. */
+.side{display:contents}
 
 /* The story card, laid out like the printed one, dashed cut line and all */
 .story{
@@ -306,12 +329,12 @@ legend,.label{
   font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);
 }
 .stars{color:var(--gold);font-size:1.125rem;letter-spacing:.06em;line-height:1}
-.num{margin-left:auto;font-weight:700;letter-spacing:.02em;color:var(--ink-3)}
+.num{margin-left:auto;font-weight:700;letter-spacing:.02em;color:var(--ink-2)}
 .story-title{font-family:var(--serif);font-size:1.625rem;font-weight:700;line-height:1.2;color:var(--navy);text-wrap:balance}
 .story-act{font-size:1rem;line-height:1.5}
 .story-act b{font-weight:800}
 .story-verse{font-size:.9375rem;line-height:1.5;font-style:italic;color:var(--ink-2)}
-.story-verse cite{font-style:normal;font-weight:800;color:var(--gold);white-space:nowrap}
+.story-verse cite{font-style:normal;font-weight:800;color:var(--t2-strong);white-space:nowrap}
 .story.revealed .story-act{display:none}
 
 .signal{font-size:.875rem;font-weight:600;color:var(--ink-2);text-align:center}
@@ -323,7 +346,7 @@ legend,.label{
 .timer svg{display:block;width:100%;height:100%}
 .ring-track{fill:none;stroke:var(--sunken);stroke-width:10}
 .ring-fill{
-  fill:none;stroke:var(--tc);stroke-width:10;stroke-linecap:round;
+  fill:none;stroke:var(--tc);stroke-width:10;stroke-linecap:butt;
   stroke-dasharray:1;stroke-dashoffset:0;
   transform:rotate(-90deg);transform-box:fill-box;transform-origin:center;
   transition:stroke-dashoffset 120ms linear,stroke var(--dur) var(--ease);
@@ -380,7 +403,7 @@ legend,.label{
   padding-left:var(--s3);border-left:2px solid var(--gold);
   font-size:.9375rem;font-weight:700;font-style:italic;line-height:1.55;color:var(--ink-2);
 }
-.verse cite{display:block;margin-top:var(--s1);font-size:.875rem;font-style:normal;font-weight:800;color:var(--gold)}
+.verse cite{display:block;margin-top:var(--s1);font-size:.875rem;font-style:normal;font-weight:800;color:var(--t2-strong)}
 
 /* Scores */
 .srows{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s4)}
@@ -396,7 +419,7 @@ legend,.label{
   background:var(--surface);border:1px solid var(--line);
   font-size:1.25rem;font-weight:800;line-height:1;
 }
-.icon-btn:hover:not(:disabled){border-color:var(--line-strong)}
+@media (hover:hover){ .icon-btn:hover:not(:disabled){border-color:var(--line-strong);background:var(--sunken)} }
 .icon-btn:disabled{opacity:.4;cursor:not-allowed}
 
 /* Final scores */
@@ -413,7 +436,9 @@ legend,.label{
 
 /* How to play */
 .howto-body{margin-top:var(--s4)}
+.howto-col{display:flex;flex-direction:column;gap:var(--s4)}
 .howto-body h3{margin-top:var(--s2)}
+.tips b{color:var(--ink)}
 .steps{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s2)}
 .tips{padding-left:1.1em;display:flex;flex-direction:column;gap:var(--s1);color:var(--ink-2)}
 
@@ -427,6 +452,152 @@ legend,.label{
   .cover{padding:var(--s4)}
   .sheet{padding:var(--s4)}
   .clock{font-size:3rem}
+}
+
+/* Touch: no double-tap zoom on the play area, and finger-sized targets */
+#game,.scrim{touch-action:manipulation}
+@media (pointer:coarse){
+  .btn-quiet{position:relative}
+  .btn-quiet::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
+  .icon-btn{width:48px;height:48px}
+  .seg label{min-height:44px}
+}
+
+/* ============================================================
+   TABLETS AND COMPUTERS
+   Guarded by width and height, so phones (landscape too) keep
+   the layout above. The family reads these screens from the
+   sofa: type grows with the screen, the game fills the window
+   without scrolling, and the timer uses the space that is left.
+   ============================================================ */
+@media (min-width:700px) and (min-height:600px){
+  /* Menu: a wider single column on a portrait tablet */
+  #menu{padding:var(--s6) var(--s5)}
+  #menu .wrap{max-width:600px}
+  .crest{width:180px}
+  .masthead h1{font-size:2.75rem}
+  .lede{font-size:1.0625rem;max-width:40ch}
+  .opening{font-size:.9375rem}
+  .menu-go .btn-primary{min-height:60px;font-size:1.25rem;font-weight:800}
+
+  /* Game: exactly one window tall */
+  #game{height:100vh;height:100dvh;min-height:0;padding:var(--s4) var(--s5) var(--s5);gap:var(--s4)}
+  .topbar,.scoreboard,.panel{max-width:800px}
+  .topbar .btn-quiet{font-size:1rem;min-height:44px;padding:var(--s2) var(--s4)}
+  .topbar h1{font-size:1.125rem}
+  .scoreboard{gap:var(--s3)}
+  .team{gap:var(--s3);padding:var(--s2) var(--s4)}
+  .team .dot{width:14px;height:14px}
+  .team .t-name{font-size:clamp(1.0625rem,.25rem + 2vmin,1.625rem)}
+  .team .t-score{font-size:clamp(2rem,.75rem + 3.4vmin,3.25rem)}
+  .panel{min-height:0}
+  .step h2{font-size:clamp(1.625rem,3.75vmin + 3px,2.75rem)}
+  .lead{font-size:clamp(1.125rem,1.7vmin + 8px,1.625rem)}
+  .kicker{font-size:clamp(.9375rem,1vmin + 9px,1.375rem)}
+  #s-act .kicker{font-size:clamp(1rem,1.6vmin + 6px,1.75rem)}
+  .kicker .dot{width:14px;height:14px}
+  .cover{padding:var(--s6);gap:var(--s3)}
+  .tip{font-size:clamp(1rem,.7vmin + 11px,1.25rem);padding:var(--s3) var(--s5)}
+  .left{font-size:clamp(.9375rem,.5vmin + 12px,1.125rem)}
+  .signal{font-size:clamp(1rem,1vmin + 10px,1.375rem)}
+  #game .hint{font-size:clamp(.9375rem,.8vmin + 10px,1.25rem)}
+  .panel .btn{min-height:clamp(56px,6vmin,68px);font-size:clamp(1.125rem,.8vmin + 13px,1.375rem)}
+  .panel .btn.big{min-height:clamp(68px,10vmin,96px);font-size:clamp(1.5rem,2.6vmin + 8px,2.25rem)}
+  .story{padding:clamp(24px,2.6vmin,36px) clamp(32px,3.4vmin,44px) clamp(32px,3.4vmin,44px);gap:var(--s4)}
+  .story-top{font-size:clamp(.875rem,.6vmin + 10px,1.0625rem)}
+  .stars{font-size:clamp(1.5rem,2.2vmin + 10px,2rem)}
+  .story-title{font-size:clamp(1.875rem,6vmin - 5px,3.75rem)}
+  .story-act{font-size:clamp(1.0625rem,2.3vmin + 3px,1.75rem)}
+  .story-verse{font-size:clamp(1rem,2.1vmin + 3px,1.625rem)}
+  .story.revealed .story-verse{font-size:clamp(1.125rem,2.9vmin + 2px,2.125rem)}
+  .reveal-line{font-size:clamp(1.5rem,4.2vmin - 1px,2.75rem)}
+  .plus{font-size:clamp(3.5rem,1.5rem + 6vmin,6rem)}
+  .book-answer{font-size:clamp(1.75rem,1rem + 2.4vmin,2.75rem)}
+  .peek{padding:var(--s5)}
+  .peek-title{font-size:clamp(1.375rem,1rem + 1.4vmin,2.125rem)}
+  .peek-act{font-size:clamp(1rem,.75rem + .8vmin,1.25rem)}
+
+  /* The timer. Browsers without container queries size it from the window. */
+  #s-act{flex:1 1 auto;min-height:0}
+  .stage{width:clamp(220px,min(80vw - 48px,100vh - 540px),480px)}
+  .clock{font-size:calc(clamp(220px,min(80vw - 48px,100vh - 540px),480px) * .26)}
+
+  /* Dialogs */
+  .sheet{max-width:520px;padding:var(--s6)}
+  .sheet h2{font-size:1.75rem}
+  .sheet .sub{font-size:1.0625rem}
+  .srow .nm{font-size:1.125rem}
+  .srow .sc{font-size:1.875rem}
+  .srow .dot,.frows .dot{width:14px;height:14px}
+  .icon-btn{width:48px;height:48px}
+  #final .sheet{max-width:600px}
+  #final h2{font-size:clamp(1.75rem,1rem + 2.2vmin,2.5rem)}
+  .final-head .crest{width:150px}
+  .frows li{padding:var(--s3) var(--s5)}
+  .frows .nm{font-size:1.25rem}
+  .frows .sc{font-size:clamp(2rem,1rem + 2.6vmin,2.75rem)}
+  #howto .sheet{max-width:680px}
+  .howto-body{font-size:1rem}
+}
+/* The ring fills the space left under the scores, whatever the window */
+@supports (container-type:size){
+  @media (min-width:700px) and (min-height:600px){
+    #s-act .stage{
+      flex:1 1 0;min-height:160px;width:100%;aspect-ratio:auto;align-self:stretch;
+      container-type:size;--ring:min(100cqw,100cqh,760px);
+    }
+    #s-act .timer,#s-act .peek{inset:0;margin:auto;width:var(--ring);height:var(--ring)}
+    #s-act .clock{font-size:calc(var(--ring) * .26)}
+  }
+}
+
+/* Landscape tablets and laptops: the card, cover or timer on the left,
+   the words and buttons beside it on the right. */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .topbar,.scoreboard,.panel{max-width:1240px}
+  .step{
+    display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);grid-template-rows:1fr auto auto 1fr;
+    column-gap:clamp(32px,4vw,64px);row-gap:0;align-items:center;
+  }
+  .step > *{grid-column:2}
+  .step > .hero{grid-column:1;grid-row:1 / -1}
+  .step > .top{grid-row:2;margin-bottom:var(--s4)}
+  .step > .side{grid-row:3;display:flex;flex-direction:column;gap:var(--s4)}
+  .step > .hero:first-child + .side{grid-row:2 / 4}
+  #s-act{grid-template-columns:minmax(0,1fr) minmax(300px,min(480px,42%))}
+  #s-act > .top,#s-act .lead{text-align:center}
+  #s-act .row{flex-direction:column}
+  #s-act .stage{justify-self:center}
+  .stage{width:clamp(220px,min(46vw - 40px,100vh - 250px),560px)}
+  .clock{font-size:calc(clamp(220px,min(46vw - 40px,100vh - 250px),560px) * .26)}
+  #howto .sheet{max-width:880px}
+  #howto .howto-body{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s6);align-items:start}
+  .howto-col > h3:first-child{margin-top:0}
+}
+@supports (container-type:size){
+  @media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+    #s-act .stage{justify-self:stretch;min-height:0}
+  }
+}
+
+/* Menu on wide screens: title and Start on the left, settings on the right */
+@media (min-width:960px) and (min-height:600px){
+  #menu .wrap{
+    max-width:1040px;display:grid;justify-content:center;align-items:start;
+    grid-template-columns:minmax(0,420px) minmax(0,520px);grid-template-rows:auto 1fr auto;
+    column-gap:clamp(40px,6vw,96px);row-gap:var(--s5);
+  }
+  .menu-side{grid-column:1;grid-row:1}
+  .menu-go{grid-column:1;grid-row:2}
+  #setup{grid-column:2;grid-row:1 / 3}
+  .deck{grid-column:2;grid-row:3}
+  .crest{width:200px}
+  .masthead h1{font-size:clamp(2.375rem,1.2rem + 2.2vw,3.25rem)}
+  .menu-go .btn-primary{min-height:64px;font-size:1.375rem}
+}
+/* Short laptop windows: keep Start in view when a game is waiting */
+@media (min-width:960px) and (min-height:600px) and (max-height:760px){
+  .menu-side.has-resume .opening{display:none}
 }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{
@@ -447,45 +618,47 @@ legend,.label{
 <!-- ================= MENU ================= -->
 <main id="menu" class="view">
   <div class="wrap">
-    <a class="btn btn-quiet home" href="index.html">&larr; All games</a>
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="index.html">&larr; All games</a>
 
-    <header class="masthead">
-      <!-- Two teams' cards behind a story card, and the sand timer -->
-      <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
-        <rect class="k-t1" x="34" y="20" width="46" height="64" rx="7" transform="rotate(-14 57 84)"/>
-        <rect class="k-t2" x="74" y="20" width="46" height="64" rx="7" transform="rotate(12 97 84)"/>
-        <rect class="k-card" x="52" y="12" width="50" height="70" rx="7"/>
-        <use href="#k-star" x="63" y="24" class="k-gold"/>
-        <use href="#k-star" x="72.5" y="24" class="k-gold"/>
-        <use href="#k-star" x="82" y="24" class="k-dim"/>
-        <rect class="k-navy" x="60" y="33" width="34" height="5" rx="2.5"/>
-        <rect class="k-navy" x="60" y="41" width="24" height="5" rx="2.5"/>
-        <rect class="k-grey" x="60" y="53" width="34" height="3" rx="1.5"/>
-        <rect class="k-grey" x="60" y="59" width="30" height="3" rx="1.5"/>
-        <rect class="k-grey" x="60" y="65" width="25" height="3" rx="1.5"/>
-        <rect class="k-gold" x="60" y="72" width="16" height="3" rx="1.5"/>
-        <path class="k-bulb" d="M130 34.5h22c0 12-9 16-9 26.5s9 14.5 9 26.5h-22c0-12 9-16 9-26.5s-9-14.5-9-26.5z"/>
-        <path class="k-gold" d="M133.6 41h14.8c-1.4 6.2-7.4 9.6-7.4 9.6s-6-3.4-7.4-9.6z"/>
-        <path class="k-gold" d="M132.4 87.5h17.2c-.8-7.2-8.6-10.2-8.6-10.2s-7.8 3-8.6 10.2z"/>
-        <path class="k-stream" d="M141 52v24"/>
-        <rect class="k-cap" x="126" y="30" width="30" height="4.5" rx="2.25"/>
-        <rect class="k-cap" x="126" y="87.5" width="30" height="4.5" rx="2.25"/>
-      </svg>
-      <h1>Bible Story Charades</h1>
-      <p class="lede">Act out a Bible story with no words and no sounds. Your team guesses before the timer runs out.</p>
-      <blockquote class="opening">
-        “A merry heart doeth good like a medicine…”
-        <cite>Proverbs 17:22</cite>
-      </blockquote>
-    </header>
+      <header class="masthead">
+        <!-- Two teams' cards behind a story card, and the sand timer -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-t1" x="34" y="20" width="46" height="64" rx="7" transform="rotate(-14 57 84)"/>
+          <rect class="k-t2" x="74" y="20" width="46" height="64" rx="7" transform="rotate(12 97 84)"/>
+          <rect class="k-card" x="52" y="12" width="50" height="70" rx="7"/>
+          <use href="#k-star" x="63" y="24" class="k-gold"/>
+          <use href="#k-star" x="72.5" y="24" class="k-gold"/>
+          <use href="#k-star" x="82" y="24" class="k-dim"/>
+          <rect class="k-navy" x="60" y="33" width="34" height="5" rx="2.5"/>
+          <rect class="k-navy" x="60" y="41" width="24" height="5" rx="2.5"/>
+          <rect class="k-grey" x="60" y="53" width="34" height="3" rx="1.5"/>
+          <rect class="k-grey" x="60" y="59" width="30" height="3" rx="1.5"/>
+          <rect class="k-grey" x="60" y="65" width="25" height="3" rx="1.5"/>
+          <rect class="k-gold" x="60" y="72" width="16" height="3" rx="1.5"/>
+          <path class="k-bulb" d="M130 34.5h22c0 12-9 16-9 26.5s9 14.5 9 26.5h-22c0-12 9-16 9-26.5s-9-14.5-9-26.5z"/>
+          <path class="k-gold" d="M133.6 41h14.8c-1.4 6.2-7.4 9.6-7.4 9.6s-6-3.4-7.4-9.6z"/>
+          <path class="k-gold" d="M132.4 87.5h17.2c-.8-7.2-8.6-10.2-8.6-10.2s-7.8 3-8.6 10.2z"/>
+          <path class="k-stream" d="M141 52v24"/>
+          <rect class="k-cap" x="126" y="30" width="30" height="4.5" rx="2.25"/>
+          <rect class="k-cap" x="126" y="87.5" width="30" height="4.5" rx="2.25"/>
+        </svg>
+        <h1>Bible Story Charades</h1>
+        <p class="lede">Act out a Bible story with no words and no sounds. Your team guesses before the timer runs out.</p>
+        <blockquote class="opening">
+          “A merry heart doeth good like a medicine…”
+          <cite>Proverbs 17:22</cite>
+        </blockquote>
+      </header>
 
-    <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
-      <div>
-        <h2 class="label" id="resume-title">Game in progress</h2>
-        <p class="resume-score" id="resume-score"></p>
-      </div>
-      <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
-    </section>
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Game in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
 
     <form id="setup" novalidate>
       <fieldset>
@@ -535,10 +708,12 @@ legend,.label{
           <span class="sw-track" aria-hidden="true"></span>
         </label>
       </fieldset>
-
-      <button class="btn btn-primary" type="submit">Start game</button>
-      <button class="btn btn-quiet howto-btn" type="button" id="howto-open">How to play</button>
     </form>
+
+    <div class="menu-go">
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start game</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
 
     <section class="deck" aria-labelledby="deck-title">
       <div class="deck-head">
@@ -570,37 +745,41 @@ legend,.label{
   <div class="panel">
     <!-- Hand over: nobody sees the card yet -->
     <section class="step" id="s-pass" aria-labelledby="pass-heading" hidden>
-      <div class="cover">
+      <div class="cover hero">
         <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="pass-team"></span></p>
-        <h2 id="pass-heading">Choose someone to act, then pass them the phone.</h2>
+        <h2 id="pass-heading">Choose someone to act. Only they look at the next screen.</h2>
         <p class="lead">Everyone else, no peeking!</p>
       </div>
-      <button class="btn btn-team big" type="button" id="show-card">Show me the card</button>
-      <p class="tip"><span class="label">Tip</span><span id="pass-tip"></span></p>
-      <p class="left" id="pass-left"></p>
+      <div class="side">
+        <button class="btn btn-team big" type="button" id="show-card"><span class="bl">Show me the card</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <p class="tip"><span class="label">Tip</span><span id="pass-tip"></span></p>
+        <p class="left" id="pass-left"></p>
+      </div>
     </section>
 
     <!-- The actor reads the card -->
     <section class="step" id="s-card" aria-label="Your card" hidden>
-      <article class="story" id="card-story">
+      <article class="story hero" id="card-story">
         <div class="story-top"><span class="stars" role="img"></span><span class="testament"></span><span class="num"></span></div>
         <h3 class="story-title"></h3>
         <p class="story-act"><b>Act it out:</b> <span class="act-text"></span></p>
         <p class="story-verse"><span class="verse-text"></span> <cite></cite></p>
       </article>
-      <p class="signal"><span class="label">Signal</span><span id="signal-text"></span></p>
-      <button class="btn btn-team" type="button" id="start-timer">Start the timer</button>
-      <div class="row">
-        <button class="btn btn-secondary" type="button" id="whisper" data-label="Whisper it">Whisper it</button>
-        <button class="btn btn-secondary" type="button" id="swap">Swap card</button>
+      <div class="side">
+        <p class="signal"><span class="label">Signal</span><span id="signal-text"></span></p>
+        <button class="btn btn-team" type="button" id="start-timer"><span class="bl">Start the timer</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="whisper" data-label="Whisper it" aria-keyshortcuts="W"><span class="bl">Whisper it</span><kbd class="kb" aria-hidden="true">W</kbd></button>
+          <button class="btn btn-secondary" type="button" id="swap" aria-keyshortcuts="S"><span class="bl">Swap card</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+        </div>
+        <p class="hint center" id="whisper-hint">Whisper it reads the card quietly for non-readers. Lean in close to the speaker.</p>
       </div>
-      <p class="hint center" id="whisper-hint">Whisper it reads the card quietly for non-readers. Hold the phone to your ear.</p>
     </section>
 
     <!-- Acting: only the clock shows, so the guessers can't read the card -->
     <section class="step" id="s-act" aria-labelledby="act-team" hidden>
-      <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="act-team"></span></p>
-      <div class="stage">
+      <p class="kicker top"><span class="dot" aria-hidden="true"></span><span id="act-team"></span></p>
+      <div class="stage hero">
         <div class="timer" id="timer" data-low="false">
           <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
             <circle class="ring-track" cx="60" cy="60" r="52"/>
@@ -613,51 +792,59 @@ legend,.label{
           <p class="peek-act" id="peek-act"></p>
         </div>
       </div>
-      <p class="lead center">No words and no sounds!</p>
-      <button class="btn btn-team big" type="button" id="got-it">Got it!</button>
-      <div class="row">
-        <button class="btn btn-secondary" type="button" id="peek-btn" aria-controls="peek" aria-expanded="false">Peek at the card</button>
-        <button class="btn btn-secondary" type="button" id="give-up">Stop the timer</button>
+      <div class="side">
+        <p class="lead center">No words and no sounds!</p>
+        <button class="btn btn-team big" type="button" id="got-it" aria-keyshortcuts="G"><span class="bl">Got it!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="peek-btn" aria-controls="peek" aria-expanded="false" aria-keyshortcuts="P"><span class="bl">Peek at the card</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+          <button class="btn btn-secondary" type="button" id="give-up" aria-keyshortcuts="X"><span class="bl">Stop the timer</span><kbd class="kb" aria-hidden="true">X</kbd></button>
+        </div>
       </div>
     </section>
 
     <!-- Right answer: one point, and a chance at the bonus -->
     <section class="step" id="s-bonus" aria-labelledby="bonus-title" hidden>
-      <div class="cover">
+      <div class="cover hero">
         <p class="plus" aria-hidden="true">+1</p>
         <h2 id="bonus-title"></h2>
         <p class="lead" id="bonus-text"></p>
       </div>
-      <button class="btn btn-secondary" type="button" id="show-book" aria-controls="book-answer">Show the answer</button>
-      <p class="book-answer" id="book-answer" role="status" hidden></p>
-      <div class="row">
-        <button class="btn btn-team" type="button" id="bonus-yes">Yes, +1 bonus</button>
-        <button class="btn btn-secondary" type="button" id="bonus-no">No bonus</button>
+      <div class="side">
+        <button class="btn btn-secondary" type="button" id="show-book" aria-controls="book-answer" aria-keyshortcuts="B"><span class="bl">Show the answer</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+        <p class="book-answer" id="book-answer" role="status" hidden></p>
+        <div class="row">
+          <button class="btn btn-team" type="button" id="bonus-yes" aria-keyshortcuts="Y"><span class="bl">Yes, +1 bonus</span><kbd class="kb" aria-hidden="true">Y</kbd></button>
+          <button class="btn btn-secondary" type="button" id="bonus-no" aria-keyshortcuts="N"><span class="bl">No bonus</span><kbd class="kb" aria-hidden="true">N</kbd></button>
+        </div>
       </div>
     </section>
 
     <!-- Out of time: the other team may steal -->
     <section class="step" id="s-steal" aria-labelledby="steal-title" data-team="1" hidden>
-      <div class="cover">
+      <div class="cover hero">
         <h2 id="steal-title"></h2>
         <p class="lead" id="steal-text"></p>
       </div>
-      <button class="btn btn-team" type="button" id="steal-yes"></button>
-      <button class="btn btn-secondary" type="button" id="steal-no">No one got it</button>
+      <div class="side">
+        <button class="btn btn-team" type="button" id="steal-yes" aria-keyshortcuts="Y"><span class="bl"></span><kbd class="kb" aria-hidden="true">Y</kbd></button>
+        <button class="btn btn-secondary" type="button" id="steal-no" aria-keyshortcuts="N"><span class="bl">No one got it</span><kbd class="kb" aria-hidden="true">N</kbd></button>
+      </div>
     </section>
 
     <!-- The answer, and the verse to read together -->
     <section class="step" id="s-reveal" aria-labelledby="reveal-line" data-team="0" hidden>
-      <p class="reveal-line" id="reveal-line"></p>
-      <article class="story revealed" id="reveal-story">
+      <p class="reveal-line top" id="reveal-line"></p>
+      <article class="story revealed hero" id="reveal-story">
         <div class="story-top"><span class="stars" role="img"></span><span class="testament"></span><span class="num"></span></div>
         <h3 class="story-title"></h3>
         <p class="story-act"><b>Act it out:</b> <span class="act-text"></span></p>
         <p class="story-verse"><span class="verse-text"></span> <cite></cite></p>
       </article>
-      <p class="hint center">Read the verse out loud together. It’s a quick Bible lesson every round.</p>
-      <button class="btn btn-secondary" type="button" id="read-verse" data-label="Read the verse aloud">Read the verse aloud</button>
-      <button class="btn btn-primary" type="button" id="next"></button>
+      <div class="side">
+        <p class="hint center">Read the verse out loud together. It’s a quick Bible lesson every round.</p>
+        <button class="btn btn-secondary" type="button" id="read-verse" data-label="Read the verse aloud" aria-keyshortcuts="R"><span class="bl">Read the verse aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        <button class="btn btn-primary" type="button" id="next"><span class="bl"></span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
     </section>
   </div>
 </main>
@@ -700,31 +887,41 @@ legend,.label{
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
     <h2 id="howto-title">How to play</h2>
     <div class="scroll howto-body">
-      <ol class="steps">
-        <li>Split into two teams, and mix the ages so each team has little ones and grown-ups.</li>
-        <li>One player takes the phone and reads the card silently. For non-readers, tap Whisper it and hold the phone to your ear.</li>
-        <li>Start the timer. Act out the story with no words and no sounds. The “Act it out” line gives ideas.</li>
-        <li>Your team has until the timer runs out to name the Bible story.</li>
-      </ol>
-      <h3 class="label">Scoring</h3>
-      <ul class="tips">
-        <li>1 point for the right story. +1 bonus if anyone on the team can name the book of the Bible it comes from (it’s on the card).</li>
-        <li>If time runs out, the other team gets one guess to steal the point.</li>
-        <li>Take turns until the cards run out or everyone is ready for snacks!</li>
-      </ul>
-      <h3 class="label">Helpful signals</h3>
-      <ul class="tips">
-        <li>Old Testament: pretend to stroke a long beard.</li>
-        <li>New Testament: make a small cross with two fingers.</li>
-        <li>Number of words: hold up that many fingers. “Sounds like”: tug your ear.</li>
-        <li>Person / animal / place: point to yourself, flap your arms, or draw a big circle with your arm.</li>
-      </ul>
-      <h3 class="label">Tips for all ages</h3>
-      <ul class="tips">
-        <li>Buddy acting: a grown-up and a little one act a card together, which is great for shy players.</li>
-        <li>Grandparents can act from a chair. Many stories work sitting down (Abraham, David’s harp, Elijah and the ravens).</li>
-        <li>After each card, read the verse on it out loud. It’s a quick Bible lesson with every round.</li>
-      </ul>
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Split into two teams, and mix the ages so each team has little ones and grown-ups.</li>
+          <li>One player takes the phone or tablet (or goes to the computer) and reads the card silently. For non-readers, tap Whisper it and hold it to your ear, or lean in close to the speaker.</li>
+          <li>Start the timer. Act out the story with no words and no sounds. The “Act it out” line gives ideas.</li>
+          <li>Your team has until the timer runs out to name the Bible story.</li>
+        </ol>
+        <h3 class="label">Scoring</h3>
+        <ul class="tips">
+          <li>1 point for the right story. +1 bonus if anyone on the team can name the book of the Bible it comes from (it’s on the card).</li>
+          <li>If time runs out, the other team gets one guess to steal the point.</li>
+          <li>Take turns until the cards run out or everyone is ready for snacks!</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Helpful signals</h3>
+        <ul class="tips">
+          <li>Old Testament: pretend to stroke a long beard.</li>
+          <li>New Testament: make a small cross with two fingers.</li>
+          <li>Number of words: hold up that many fingers. “Sounds like”: tug your ear.</li>
+          <li>Person / animal / place: point to yourself, flap your arms, or draw a big circle with your arm.</li>
+        </ul>
+        <h3 class="label">Tips for all ages</h3>
+        <ul class="tips">
+          <li>Buddy acting: a grown-up and a little one act a card together, which is great for shy players.</li>
+          <li>Grandparents can act from a chair. Many stories work sitting down (Abraham, David’s harp, Elijah and the ravens).</li>
+          <li>After each card, read the verse on it out loud. It’s a quick Bible lesson with every round.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button on each screen.</li>
+          <li>Card: <b>S</b> swap, <b>W</b> whisper. Acting: <b>G</b> got it, <b>P</b> peek, <b>X</b> stop the timer.</li>
+          <li>Bonus and steal: <b>B</b> show the answer, <b>Y</b> yes, <b>N</b> no. Answer: <b>R</b> read the verse.</li>
+        </ul>
+      </div>
     </div>
     <div class="actions">
       <button class="btn btn-secondary" type="button" id="howto-close">Close</button>
@@ -882,8 +1079,11 @@ let saved=null;   // an unfinished game
 
 const g={
   live:false, state:'', teams:[], turn:0, order:[], pos:0, played:0, filter:'all', seconds:60,
-  card:null, outcome:null, endAt:0, tick:null, lastSec:0, peekTimer:null, tip:0, done:false, lastFocus:null
+  card:null, outcome:null, endAt:0, tick:null, lastSec:0, peekTimer:null, tip:0, done:false, lastFocus:null, armAt:0
 };
+
+/* A phone in the hand, or a screen the whole room can see (tablet or computer)? */
+const isPhone=()=>Math.min(screen.width,screen.height)<520 && window.matchMedia('(pointer:coarse)').matches;
 
 /* ---------- storage ---------- */
 function validGame(d){
@@ -927,6 +1127,9 @@ const cardOf=n=>CARDS[n-1];
 const book=ref=>ref.replace(/\s+\d+:\d+.*$/,'');
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const plural=(n,one,many)=>`${n} ${n===1?one:many}`;
+/* Buttons keep their words in a span, so the key hint beside them survives */
+function setLabel(btn,text){ (btn.querySelector('.bl')||btn).textContent=text; }
+const usable=b=>!!b && !b.hidden && !b.disabled && b.offsetParent!==null;
 
 /* The deck: stories nobody has played yet come first. */
 function pool(filter){ return CARDS.filter(FILTERS[filter].test).map(c=>c.n); }
@@ -957,7 +1160,7 @@ function forSpeech(s){
 function stopSpeech(){
   speakId++;
   if(canSpeak){ try{ window.speechSynthesis.cancel(); }catch(e){} }
-  if(readingBtn){ readingBtn.textContent=readingBtn.dataset.label; readingBtn=null; }
+  if(readingBtn){ setLabel(readingBtn,readingBtn.dataset.label); readingBtn=null; }
 }
 /* Sentence by sentence, because some voices stop after about 15 seconds. */
 function say(text,opts,onend){
@@ -975,8 +1178,8 @@ function say(text,opts,onend){
 }
 function readAloud(btn,text,opts){
   if(readingBtn===btn){ stopSpeech(); return; }
-  say(text,opts,()=>{ if(readingBtn===btn){ btn.textContent=btn.dataset.label; readingBtn=null; } });
-  readingBtn=btn; btn.textContent='Stop';
+  say(text,opts,()=>{ if(readingBtn===btn){ setLabel(btn,btn.dataset.label); readingBtn=null; } });
+  readingBtn=btn; setLabel(btn,'Stop');
 }
 
 /* ---------- sound ---------- */
@@ -1030,7 +1233,7 @@ function letSleep(){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible' && g.live) keepAwake();
-  if(g.state==='act') paintTimer();       // catch up if the phone was locked
+  if(g.state==='act') paintTimer();       // catch up if the screen was locked
 });
 
 /* ============================================================
@@ -1063,7 +1266,27 @@ function setState(name,focusEl){
   $('open-scores').disabled = !['pass','card','reveal'].includes(name);
   paintScoreboard();
   window.scrollTo(0,0);
+  arm();
   if(focusEl) focusEl.focus({preventScroll:true});
+}
+/* For a moment after a screen changes, a second click, tap or Enter is
+   ignored, so a double press can't show the next card or give a point. */
+function arm(){ g.armAt=performance.now()+400; }
+const armed=()=>performance.now()<g.armAt;
+
+/* The button that moves the game on from this screen */
+function mainButton(){
+  const id={pass:'show-card',card:'start-timer',act:'got-it',steal:'steal-yes',reveal:'next',
+    bonus:$('show-book').hidden?'bonus-yes':'show-book'}[g.state];
+  const b=id && $(id);
+  return usable(b) ? b : null;
+}
+/* After a mouse click or tap on a side button (peek, whisper, read aloud),
+   Enter goes back to meaning the main button. A keyboard press keeps focus. */
+function backToMain(e){
+  if(!e || !e.detail) return;
+  const b=mainButton();
+  if(b) b.focus({preventScroll:true});
 }
 
 /* ============================================================
@@ -1078,18 +1301,23 @@ function showPass(){
   $('pass-team').textContent=`${t.name} to play`;       // reads right for "Lions" as well as "Grandma"
   $('pass-tip').textContent=TIPS[g.tip%TIPS.length];
   $('pass-left').textContent=`${plural(g.order.length-g.pos,'card','cards')} left in this game`;
+  /* A phone is handed over; a tablet or computer stays put while the others look away */
+  $('pass-heading').textContent = isPhone() ? 'Choose someone to act, then pass them the phone.'
+                                            : 'Choose someone to act. Only they look at the next screen.';
   setState('pass',$('show-card'));
-  announce(`${t.name} to play. Choose someone to act, then pass them the phone.`);
+  announce(`${t.name} to play. ${$('pass-heading').textContent}`);
 }
 
 function showCard(){
   const c=g.card;
   renderStory($('card-story'),c);
   $('signal-text').textContent=SIGNALS[c.t];
-  $('start-timer').textContent=`Start the ${g.seconds}-second timer`;
+  setLabel($('start-timer'),`Start the ${g.seconds}-second timer`);
   $('swap').disabled = g.order.length-g.pos<2;
   $('whisper').hidden=!canSpeak;
   $('whisper-hint').hidden=!canSpeak;
+  $('whisper-hint').textContent='Whisper it reads the card quietly for non-readers. '+
+    (isPhone() ? 'Hold the phone to your ear.' : 'Lean in close to the speaker.');
   setState('card',$('start-timer'));
   announce(`Your story: ${c.title}.`);
 }
@@ -1138,7 +1366,7 @@ function togglePeek(){
   $('peek-title').textContent=g.card.title;
   $('peek-act').textContent=g.card.act;
   $('peek').hidden=false;
-  $('peek-btn').textContent='Hide the card';
+  setLabel($('peek-btn'),'Hide the card');
   $('peek-btn').setAttribute('aria-expanded','true');
   clearTimeout(g.peekTimer);
   g.peekTimer=setTimeout(hidePeek,4000);
@@ -1146,7 +1374,8 @@ function togglePeek(){
 function hidePeek(){
   clearTimeout(g.peekTimer);
   $('peek').hidden=true;
-  $('peek-btn').textContent='Peek at the card';
+  /* On a screen the room can see, the card covers the timer everyone is watching */
+  setLabel($('peek-btn'),isPhone() ? 'Peek at the card' : 'Peek (others look away)');
   $('peek-btn').setAttribute('aria-expanded','false');
 }
 
@@ -1166,9 +1395,11 @@ function gotIt(){
   announce(`${t.name} got it! One point. ${$('bonus-text').textContent}`);
 }
 function showBook(){
+  if(g.state!=='bonus' || $('show-book').hidden) return;
   $('book-answer').hidden=false;
   $('show-book').hidden=true;
-  $('bonus-yes').focus();
+  arm();                                     // a double press must not also give the bonus
+  $('bonus-yes').focus({preventScroll:true});
 }
 function bonusAnswer(yes){
   if(g.state!=='bonus') return;
@@ -1184,7 +1415,7 @@ function endActing(stopped){
   $('s-steal').dataset.team=k;
   $('steal-title').textContent = stopped ? 'Timer stopped' : 'Time’s up!';
   $('steal-text').textContent=`${other.name}, you get one guess to steal the point.`;
-  $('steal-yes').textContent=`${other.name} got it`;
+  setLabel($('steal-yes'),`${other.name} got it`);
   setState('steal',$('steal-yes'));
   announce(`${$('steal-title').textContent}. ${$('steal-text').textContent}`);
 }
@@ -1222,11 +1453,12 @@ function reveal(){
   renderStory($('reveal-story'),c);
   $('read-verse').hidden=!canSpeak;
   $('read-verse').dataset.text=`${c.title}. ${c.verse}. ${c.ref}.`;
-  $('next').textContent = g.done ? 'See the final scores' : `Pass to ${g.teams[g.turn].name}`;
+  setLabel($('next'), g.done ? 'See the final scores' : `Pass to ${g.teams[g.turn].name}`);
   setState('reveal',$('next'));
   announce(`${line} The story was ${c.title}.`);
 }
 function next(){
+  if(g.state!=='reveal') return;
   if(g.done) finish(true);
   else showPass();
 }
@@ -1267,7 +1499,7 @@ function leaveGame(){
   }else if(g.live && !g.done) saveGame();   // a finished game (menu from its last answer) stays finished
   g.live=false;
   letSleep();
-  showMenu();
+  showMenu(true);
 }
 function finish(deckDone){
   stopTimer(); hidePeek(); stopSpeech();
@@ -1381,32 +1613,83 @@ function celebrate(vars){
 function openDialog(scrim,focusEl){
   if(!g.lastFocus || !document.contains(g.lastFocus)) g.lastFocus=document.activeElement;
   scrim.hidden=false;
+  arm();
   (focusEl||scrim.querySelector('button')).focus();
 }
 function closeDialog(scrim){
   scrim.hidden=true;
-  if(g.lastFocus && document.contains(g.lastFocus) && g.lastFocus!==document.body && g.lastFocus.offsetParent!==null) g.lastFocus.focus();
+  arm();                                     // the second click of a double click lands on the game
+  /* Back in a game, Enter should mean the main button again, not Scores */
+  const main = scrim.id==='scores' && g.live && !$('game').hidden ? mainButton() : null;
+  if(main) main.focus({preventScroll:true});
+  else if(g.lastFocus && document.contains(g.lastFocus) && g.lastFocus!==document.body && g.lastFocus.offsetParent!==null) g.lastFocus.focus();
   g.lastFocus=null;
 }
 function closeAll(){
   ['scores','final','howto'].forEach(id=>{ $(id).hidden=true; });
   g.lastFocus=null;
 }
+const openScrim=()=>[...document.querySelectorAll('.scrim')].find(s=>!s.hidden);
+
+/* ---------- keys on a computer ----------
+   Enter or Space presses the main button of each screen, and letters
+   press the others. A focused button keeps its own Enter and Space. */
+const KEYS={
+  pass:  {enter:'show-card'},
+  card:  {enter:'start-timer', s:'swap', w:'whisper'},
+  act:   {enter:'got-it', g:'got-it', p:'peek-btn', x:'give-up'},
+  bonus: {enter:'show-book', b:'show-book', y:'bonus-yes', n:'bonus-no'},
+  steal: {y:'steal-yes', n:'steal-no'},
+  reveal:{enter:'next', r:'read-verse'}
+};
+const typing=el=>!!el && (el.isContentEditable || el.tagName==='TEXTAREA' || el.tagName==='SELECT' ||
+  (el.tagName==='INPUT' && !['radio','checkbox','button','submit','reset'].includes(el.type)));
 document.addEventListener('keydown',e=>{
-  const scrim=[...document.querySelectorAll('.scrim')].find(s=>!s.hidden);
-  if(!scrim) return;
-  if(e.key==='Escape'){
-    e.preventDefault();
-    if(scrim.id!=='final') closeDialog(scrim);
+  const t=e.target, go=e.key==='Enter' || e.key===' ', scrim=openScrim();
+  /* A held or doubled Enter or Space never skips a screen */
+  if(go && !typing(t) && (!$('game').hidden || scrim) && (e.repeat || armed())){ e.preventDefault(); return; }
+  if(scrim){
+    if(e.key==='Escape'){
+      e.preventDefault();
+      if(scrim.id!=='final') closeDialog(scrim);
+      return;
+    }
+    if(e.key!=='Tab') return;
+    const focusables=[...scrim.querySelectorAll('button,input,a[href]')].filter(el=>!el.disabled && el.offsetParent!==null);
+    if(!focusables.length) return;
+    const first=focusables[0], last=focusables[focusables.length-1];
+    if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
     return;
   }
-  if(e.key!=='Tab') return;
-  const focusables=[...scrim.querySelectorAll('button,input,a[href]')].filter(el=>!el.disabled && el.offsetParent!==null);
-  if(!focusables.length) return;
-  const first=focusables[0], last=focusables[focusables.length-1];
-  if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
-  else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+  if(e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || typing(t)) return;
+  const k = go ? 'enter' : e.key.length===1 ? e.key.toLowerCase() : '';
+  if(!k) return;
+  if(!$('menu').hidden){
+    if(k==='?' || (k==='h' && !e.shiftKey)){
+      e.preventDefault();
+      if(e.repeat) return;
+      $('howto-open').focus({preventScroll:true});   // so closing it comes back here
+      $('howto-open').click();
+    }
+    return;
+  }
+  if($('game').hidden || !g.live || e.shiftKey) return;
+  const id=(KEYS[g.state]||{})[k];
+  if(!id) return;
+  if(go && t && t.closest && t.closest('button,a[href]')) return;
+  e.preventDefault();
+  if(e.repeat || armed()) return;
+  const b=$(id);
+  if(usable(b)) b.click();
 });
+/* The same guard for the mouse and touch: a double click or a quick double
+   tap is one press, however the next screen's buttons line up. */
+document.addEventListener('click',e=>{
+  if(e.isTrusted && armed() && e.target.closest && e.target.closest('#game .panel button, .scrim button')){
+    e.preventDefault(); e.stopPropagation();
+  }
+},true);
 
 /* ============================================================
    MENU
@@ -1426,6 +1709,7 @@ function paintDeck(){
 }
 function paintResume(){
   $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
   if(!saved) return;
   const [a,b]=saved.teams;
   $('resume-score').textContent=`${a.name} ${a.score} · ${b.name} ${b.score} · ${plural(saved.played,'story','stories')} acted out`;
@@ -1437,11 +1721,13 @@ function paintMenu(){
   $('sw-sound').checked=settings.sound;
   paintFilterHint(); paintDeck(); paintResume();
 }
-function showMenu(){
+function showMenu(focus){
   closeAll();
   $('game').hidden=true; $('menu').hidden=false;
   paintMenu();
   window.scrollTo(0,0);
+  /* Coming back from a game, keyboard users land on Continue or Start */
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
 }
 
 [0,1].forEach(k=>$('team-name-'+k).addEventListener('input',e=>{ settings.teams[k]=e.target.value; store(); }));
@@ -1455,7 +1741,7 @@ $('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; st
 $('deck-reset').addEventListener('click',()=>{
   seen=[]; store(); paintDeck();
   announce('All the stories are shuffled back in.');
-  $('setup').querySelector('button[type=submit]').focus();   // the button just hid itself
+  $('start-btn').focus();   // the button just hid itself
 });
 $('resume-btn').addEventListener('click',resumeGame);
 $('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
@@ -1466,27 +1752,28 @@ $('howto').addEventListener('click',e=>{ if(e.target===$('howto')) closeDialog($
 /* ---------- game controls ---------- */
 $('to-menu').addEventListener('click',leaveGame);
 $('open-scores').addEventListener('click',openScores);
-$('show-card').addEventListener('click',showCard);
+$('show-card').addEventListener('click',()=>{ if(g.state==='pass') showCard(); });
 $('start-timer').addEventListener('click',startActing);
-$('whisper').addEventListener('click',function(){
+$('whisper').addEventListener('click',function(e){
   readAloud(this,`Your story is ${g.card.title}. Act it out. ${g.card.act}`,{volume:.35,rate:.9});
+  backToMain(e);
 });
 $('swap').addEventListener('click',swapCard);
 $('got-it').addEventListener('click',gotIt);
-$('peek-btn').addEventListener('click',togglePeek);
+$('peek-btn').addEventListener('click',e=>{ togglePeek(); backToMain(e); });
 $('give-up').addEventListener('click',()=>endActing(true));
 $('show-book').addEventListener('click',showBook);
 $('bonus-yes').addEventListener('click',()=>bonusAnswer(true));
 $('bonus-no').addEventListener('click',()=>bonusAnswer(false));
 $('steal-yes').addEventListener('click',()=>stealAnswer(true));
 $('steal-no').addEventListener('click',()=>stealAnswer(false));
-$('read-verse').addEventListener('click',function(){ readAloud(this,this.dataset.text); });
+$('read-verse').addEventListener('click',function(e){ readAloud(this,this.dataset.text); backToMain(e); });
 $('next').addEventListener('click',next);
 $('scores-keep').addEventListener('click',()=>closeDialog($('scores')));
 $('scores').addEventListener('click',e=>{ if(e.target===$('scores')) closeDialog($('scores')); });
 $('scores-end').addEventListener('click',()=>{ closeDialog($('scores')); finish(false); });
 $('again').addEventListener('click',()=>{ closeAll(); newGame(); });
-$('final-menu').addEventListener('click',showMenu);
+$('final-menu').addEventListener('click',()=>showMenu(true));
 
 /* ---------- init ---------- */
 $('final-crest').innerHTML=$('crest').innerHTML;

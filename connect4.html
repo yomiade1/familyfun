@@ -31,6 +31,8 @@
   --ink-2:#5e5b57;
   --ink-3:#8a8680;
   --focus:#2563c9;
+  --scrim:rgba(23,22,26,.45);
+  --scrim-soft:rgba(23,22,26,.3);     /* the result sheet: the board shows through */
 
   /* Player colours: blue / amber is legible under every common form of
      colour blindness, and the two differ in lightness as well as hue. */
@@ -51,12 +53,15 @@
     --ink-2:#a5a29c;
     --ink-3:#76736e;
     --focus:#7fa8f0;
+    --scrim:rgba(0,0,0,.6);
+    --scrim-soft:rgba(0,0,0,.45);
     --p1:#d98b2b; --p1-edge:#b06d17; --p1-soft:#3a2c17;
     --p2:#4b8fd4; --p2-edge:#3670ad; --p2-soft:#182739;
   }
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
 
 html,body{height:100%}
 body{
@@ -87,7 +92,6 @@ body{
   padding:var(--s5) var(--s4) var(--s6);
   gap:var(--s5);
 }
-.view[hidden]{display:none}
 .wrap{width:100%;max-width:420px;display:flex;flex-direction:column;gap:var(--s5)}
 
 /* ============================================================
@@ -100,10 +104,10 @@ body{
 }
 .masthead p{color:var(--ink-2);margin-top:var(--s2);font-size:.9375rem}
 
-fieldset{border:0}
+fieldset{border:0;min-width:0}
 legend,.label{
   font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--ink-3);margin-bottom:var(--s2);
+  color:var(--ink-2);margin-bottom:var(--s2);
 }
 
 .field{display:flex;flex-direction:column;gap:var(--s2)}
@@ -117,7 +121,6 @@ legend,.label{
   transition:border-color var(--dur) var(--ease);
 }
 .input::placeholder{color:var(--ink-3);font-weight:400}
-.input:hover{border-color:var(--line-strong)}
 .input:focus-visible{border-color:var(--focus);outline-offset:1px}
 
 /* Marker on each name field, tying the player to their disc colour. */
@@ -131,12 +134,12 @@ legend,.label{
   background:var(--sunken);border-radius:var(--r2);padding:var(--s1)}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg label{
-  display:block;text-align:center;padding:var(--s2) var(--s1);
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:var(--s2) var(--s1);
   font-size:.875rem;font-weight:700;color:var(--ink-2);
   border-radius:var(--r1);cursor:pointer;
   transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
 }
-.seg label:hover{color:var(--ink)}
 .seg input:checked + label{background:var(--surface);color:var(--ink)}
 .seg input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
 
@@ -151,14 +154,19 @@ legend,.label{
 }
 .btn:active{transform:scale(.985)}
 .btn-primary{background:var(--ink);color:var(--bg);width:100%}
-.btn-primary:hover{background:var(--ink-2)}
 .btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
-.btn-secondary:hover{border-color:var(--line-strong)}
 .btn-quiet{
   background:none;color:var(--ink-2);border:0;font-size:.875rem;font-weight:700;
   padding:var(--s2) var(--s3);min-height:40px;border-radius:var(--r1);
 }
-.btn-quiet:hover{color:var(--ink);background:var(--sunken)}
+/* Hover only for real pointers, so colours don't stick after a tap. */
+@media (hover:hover){
+  .input:hover{border-color:var(--line-strong)}
+  .seg label:hover{color:var(--ink)}
+  .btn-primary:hover{background:var(--ink-2)}
+  .btn-secondary:hover{border-color:var(--line-strong)}
+  .btn-quiet:hover{color:var(--ink);background:var(--sunken)}
+}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 /* Back to the Family Fun home page */
 .home{align-self:flex-start;margin:calc(-1 * var(--s2)) 0 0 calc(-1 * var(--s3))}
@@ -168,7 +176,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .record-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:var(--s3)}
 .tally{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);text-align:center}
 .tally dt{
-  font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--ink-3);
+  font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--ink-2);
   margin-top:var(--s1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .tally dd{font-size:1.75rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
@@ -177,78 +185,114 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 
 /* ============================================================
    GAME
+   Phones: one column (top bar, players, status, board).
+   Wide screens: the top bar, players and status move into a
+   side column so the board can use the full height.
    ============================================================ */
-#game{gap:var(--s4);justify-content:flex-start}
-.topbar{
-  width:100%;max-width:560px;
-  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
-}
+#game{gap:var(--s4);justify-content:flex-start;touch-action:manipulation}
+.topbar,.panel{width:100%;max-width:var(--row-max,560px)}
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .topbar h1{font-size:.9375rem;font-weight:800;letter-spacing:-.01em;text-align:center}
 .topbar .btn-quiet:last-child{justify-self:end}
 .topbar .btn-quiet:first-child{justify-self:start}
+.panel{display:flex;flex-direction:column;gap:var(--s4)}
 
-.players{width:100%;max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 .player{
   display:flex;align-items:center;gap:var(--s3);
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
   padding:var(--s3) var(--s4);
-  transition:border-color var(--dur) var(--ease);
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
 }
-.player[data-active="true"]{border-color:currentColor}
+/* Whose turn: the card takes the player's tint and a 2px ring in their colour. */
+.player[data-active="true"]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.player.a[data-active="true"]{background:var(--p1-soft)}
+.player.b[data-active="true"]{background:var(--p2-soft)}
 .player.a{color:var(--p1)}
 .player.b{color:var(--p2);flex-direction:row-reverse;text-align:right}
 .player-disc{width:14px;height:14px;border-radius:var(--rf);background:currentColor;flex:none}
-.player-body{min-width:0;flex:1}
+.player-body{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.player.b .player-body{align-items:flex-end}
 .player .name{
-  display:block;max-width:100%;
+  position:relative;display:inline-flex;align-items:center;gap:5px;max-width:100%;
   font-family:inherit;font-size:.75rem;font-weight:700;letter-spacing:.04em;
-  text-transform:uppercase;color:var(--ink-3);
+  text-transform:uppercase;color:var(--ink-2);line-height:1.5;
   background:none;border:0;padding:0;cursor:pointer;text-align:inherit;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   transition:color var(--dur) var(--ease);
 }
-.player .name:hover{color:var(--ink-2);text-decoration:underline}
+.name-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pencil{flex:none;width:1em;height:1em}
+@media (hover:hover){
+  .player .name:hover{color:var(--ink)}
+  .player .name:hover .name-text{text-decoration:underline}
+}
 .player .wins{font-size:1.5rem;font-weight:800;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
 
 /* Status + timer --------------------------------------------- */
 .status{
-  width:100%;max-width:560px;
   display:flex;align-items:center;gap:var(--s2);
   font-size:.9375rem;font-weight:700;
 }
 .status .dot{width:9px;height:9px;border-radius:var(--rf);flex:none;background:var(--p1)}
 .status.b .dot{background:var(--p2)}
-.status .clock{margin-left:auto;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.status .clock[data-low="true"]{color:var(--ink)}
+.status.draw .dot{visibility:hidden}
+#turn-text{min-width:0;overflow-wrap:anywhere}
+.status .clock{margin-left:auto;flex:none;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.status .clock[data-low="true"]{color:var(--ink);font-weight:800}
 
-.meter{width:100%;max-width:560px;height:2px;background:var(--line);border-radius:var(--rf);overflow:hidden}
+.meter{height:2px;background:var(--line);border-radius:var(--rf);overflow:hidden}
 .meter i{display:block;height:100%;width:100%;background:var(--p1);transform-origin:left center}
 .status.b ~ .meter i{background:var(--p2)}
-.meter[hidden]{display:none}
 .meter.run i{animation:drain linear forwards;animation-duration:var(--turn,30s)}
 @keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 
+/* Keyboard hints: only where there is a real keyboard and mouse */
+.keyhint{
+  display:none;flex-wrap:wrap;justify-content:center;gap:var(--s1) var(--s3);
+  width:100%;max-width:var(--row-max,560px);
+  font-size:.8125rem;font-weight:700;line-height:1.6;color:var(--ink-2);
+}
+.keyhint span{white-space:nowrap}
+.keyhint kbd{
+  display:inline-block;min-width:1.7em;padding:0 5px;margin:0 1px;border-radius:5px;text-align:center;
+  font-family:var(--ff);font-size:.75rem;font-weight:800;line-height:1.5;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line-strong);border-bottom-width:2px;
+}
+@media (hover:hover) and (pointer:fine) and (min-height:600px){ .keyhint{display:flex} }
+
 /* Board ------------------------------------------------------ */
+.board-area{width:100%;flex:1 0 auto;display:flex;flex-direction:column;align-items:center}
 .board{
-  display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s1);
+  --g:4px; --p:8px;                /* gap between discs, padding round them */
+  display:grid;grid-template-columns:repeat(7,1fr);gap:var(--g);
   margin-block:auto;               /* centre in leftover space on tall screens */
+  width:min(560px,100%,calc((100vh - 320px) * 1.1667));
   width:min(560px,100%,calc((100dvh - 320px) * 1.1667));
   background:var(--surface);
   border:1px solid var(--line);border-radius:var(--r3);
-  padding:var(--s2);
+  padding:var(--p);
 }
 .col{
-  display:flex;flex-direction:column;gap:var(--s1);
+  display:flex;flex-direction:column;gap:var(--g);
   background:none;border:0;padding:0;border-radius:var(--r2);
   cursor:pointer;
+  transition:background var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
 }
-.col:disabled{cursor:not-allowed}
+.col:disabled,.board.over .col{cursor:default}
 .col:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+/* Mouse: the column under the pointer lights up (the ghost disc shows where it lands). */
+@media (hover:hover) and (pointer:fine){
+  .board:not(.over) .col:not(:disabled):hover{background:var(--line);box-shadow:0 0 0 calc(var(--g) / 2) var(--line)}
+}
+/* Touch: a visible press */
+@media (pointer:coarse){
+  .board:not(.over) .col:not(:disabled):active{background:var(--line);box-shadow:0 0 0 calc(var(--g) / 2) var(--line)}
+}
 .slot{
   aspect-ratio:1;border-radius:var(--rf);
   background:var(--sunken);
   box-shadow:inset 0 0 0 1px var(--line);
-  transition:background var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+  transition:background var(--dur) var(--ease),box-shadow var(--dur) var(--ease),opacity var(--dur) var(--ease);
 }
 .slot.p1{background:var(--p1);box-shadow:inset 0 0 0 2px var(--p1-edge)}
 .slot.p2{background:var(--p2);box-shadow:inset 0 0 0 2px var(--p2-edge)}
@@ -260,16 +304,26 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .slot.drop{animation:drop 300ms var(--ease) backwards}
 @keyframes drop{from{transform:translateY(-420%)}to{transform:translateY(0)}}
 
+/* The winning four: a ring in the text colour (clear in both themes),
+   and every other disc steps back. */
+.board.won .slot.p1:not(.win),.board.won .slot.p2:not(.win){opacity:.4}
+.slot.win.p1{box-shadow:inset 0 0 0 2px var(--p1-edge),0 0 0 var(--g) var(--ink)}
+.slot.win.p2{box-shadow:inset 0 0 0 2px var(--p2-edge),0 0 0 var(--g) var(--ink)}
 .slot.win{animation:win 900ms var(--ease) infinite alternate}
 @keyframes win{
-  from{box-shadow:inset 0 0 0 2px var(--p1-edge),0 0 0 0 transparent}
-  to{box-shadow:inset 0 0 0 2px var(--p1-edge),0 0 0 4px var(--p1-soft)}
+  from{box-shadow:inset 0 0 0 2px var(--p1-edge),0 0 0 calc(var(--g) / 2) var(--ink)}
+  to{box-shadow:inset 0 0 0 2px var(--p1-edge),0 0 0 var(--g) var(--ink)}
 }
 .slot.win.p2{animation-name:win2}
 @keyframes win2{
-  from{box-shadow:inset 0 0 0 2px var(--p2-edge),0 0 0 0 transparent}
-  to{box-shadow:inset 0 0 0 2px var(--p2-edge),0 0 0 4px var(--p2-soft)}
+  from{box-shadow:inset 0 0 0 2px var(--p2-edge),0 0 0 calc(var(--g) / 2) var(--ink)}
+  to{box-shadow:inset 0 0 0 2px var(--p2-edge),0 0 0 var(--g) var(--ink)}
 }
+/* The disc that makes four still falls into place first */
+.slot.drop.win{animation:drop 300ms var(--ease) backwards,win 900ms var(--ease) 300ms infinite alternate}
+.slot.drop.win.p2{animation-name:drop,win2}
+
+.again-inline{flex:none}
 
 /* ============================================================
    DIALOGS
@@ -277,23 +331,24 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .scrim{
   position:fixed;inset:0;z-index:50;
   display:flex;align-items:center;justify-content:center;padding:var(--s4);
-  background:rgba(23,22,26,.45);
+  background:var(--scrim);
 }
-.scrim[hidden]{display:none}
-@media (prefers-color-scheme: dark){.scrim{background:rgba(0,0,0,.6)}}
+#result{background:var(--scrim-soft)}
 
 .sheet{
   width:100%;max-width:360px;
+  max-height:calc(100vh - 2 * var(--s4));max-height:calc(100dvh - 2 * var(--s4));overflow:auto;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
   padding:var(--s5);
   box-shadow:0 12px 32px rgba(23,22,26,.16);
   animation:rise 200ms var(--ease);
 }
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
-.sheet h2{font-size:1.375rem;font-weight:800;letter-spacing:-.01em}
+.sheet h2{font-size:1.375rem;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
 .sheet .sub{color:var(--ink-2);margin-top:var(--s1);font-size:.9375rem}
 .sheet .actions{display:flex;gap:var(--s2);margin-top:var(--s5)}
 .sheet .actions .btn{flex:1}
+.see-board{display:block;margin:var(--s3) auto 0}
 
 .result-mark{
   width:36px;height:36px;border-radius:var(--rf);margin-bottom:var(--s4);
@@ -305,21 +360,153 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 
 /* ============================================================
+   SIZING THE BOARD FROM THE SPACE LEFT
+   The game fills the window exactly and the board takes whatever
+   the header leaves, measured with a size container. Browsers
+   without container queries keep the layout above.
+   ============================================================ */
+@supports (container-type:size){
+  #game{height:100vh;height:100dvh}
+  .board-area{flex:1 1 0;min-height:120px;container-type:size;display:grid;place-items:center}
+  .board{
+    --g:clamp(4px,.9cqmin,10px); --p:clamp(8px,1.4cqmin,16px);
+    margin:0;
+    /* Board height = 6 discs + 5 gaps + padding + border; width = 7 discs + 6 gaps + padding + border */
+    width:min(100cqw, calc((100cqh - 5 * var(--g) - 2 * var(--p) - 4px) * 7 / 6 + 6 * var(--g) + 2 * var(--p) + 2px), var(--board-max,560px));
+    border-radius:clamp(18px,2.2cqmin,28px);
+  }
+}
+
+/* ============================================================
    RESPONSIVE + MOTION
    ============================================================ */
+/* Touch: comfortable targets */
+@media (pointer:coarse){
+  .btn-quiet{min-height:44px}
+  .seg label{min-height:44px}
+  .player .name::after{content:"";position:absolute;inset:-12px -8px}
+  /* Keep the name field above the on-screen keyboard */
+  #rename{align-items:flex-start;padding-top:max(var(--s4),8vh)}
+}
+
+/* Tablets and computers: bigger type for the whole family to read */
+@media (min-width:700px) and (min-height:600px){
+  .view{padding:var(--s5) var(--s5) var(--s6)}
+  #menu .wrap{max-width:500px;margin-block:auto}
+  .masthead h1{font-size:clamp(2.75rem,4.4vw,3.5rem)}
+  .masthead p{font-size:1.0625rem}
+  legend,.label{font-size:.8125rem}
+  .field label{font-size:.9375rem}
+  .input{font-size:1.0625rem;padding:14px var(--s4)}
+  .seg label{min-height:46px;font-size:.9375rem}
+  #start-btn{min-height:56px;font-size:1.125rem}
+  .tally dd{font-size:2.25rem}
+  .tally dt{font-size:.875rem}
+
+  #game{--row-max:1000px;--board-max:1000px}
+  .topbar h1{font-size:clamp(1.0625rem,1.4vmax,1.5rem)}
+  #game .btn-quiet{font-size:1rem;min-height:48px;padding:var(--s2) var(--s4)}
+  .players{gap:var(--s4)}
+  .player{padding:14px 18px;gap:var(--s4)}
+  .player-disc{width:clamp(20px,1.8vmax,28px);height:clamp(20px,1.8vmax,28px)}
+  .player .name{font-size:clamp(.875rem,1.15vmax,1.125rem)}
+  .player .wins{font-size:clamp(2rem,3vmax,3.25rem)}
+  .status{font-size:clamp(1.125rem,1.8vmax,1.875rem);gap:var(--s3)}
+  .status .dot{width:clamp(14px,1.2vmax,20px);height:clamp(14px,1.2vmax,20px)}
+  .status .clock{font-size:clamp(1.25rem,2.4vmax,2.5rem);font-weight:800;line-height:1.2}
+  .meter{height:6px}
+  .keyhint{font-size:.875rem}
+  .again-inline{min-height:56px;font-size:1.125rem}
+
+  .sheet{max-width:460px;padding:var(--s6)}
+  .sheet h2{font-size:clamp(1.625rem,2.4vmax,2.25rem);line-height:1.2}
+  .sheet .sub{font-size:1.0625rem}
+  .sheet .actions .btn{min-height:56px;font-size:1.125rem}
+  .result-mark{width:44px;height:44px}
+}
+@media (prefers-reduced-motion: no-preference){
+  .status .clock[data-low="true"]{animation:beat 1s var(--ease) infinite}
+  @keyframes beat{from{transform:scale(1.2)}to{transform:none}}
+}
+
+/* Upright tablets: widen the rows and keep the board with them,
+   the whole group centred under the top bar. */
+@supports (container-type:size){
+  @media (min-width:700px) and (min-height:600px){
+    #game .panel{margin-top:auto}
+    #game .board-area{
+      flex:0 1 auto;margin-bottom:auto;
+      height:calc(min(100vw - 2 * var(--s5), var(--board-max)) * 6 / 7 + 8px);
+    }
+  }
+
+  /* Landscape: players and status move into a side column and the board
+     uses the full height. Big screens get the big type from above;
+     landscape phones keep phone-sized type and tighter spacing. */
+  @media (min-aspect-ratio:6/5) and (min-width:560px){
+    #game:not([hidden]){
+      --board-max:1200px;
+      display:grid;align-items:stretch;justify-content:center;
+      /* The board column is as wide as a full-height board, so the side
+         column and the board sit together in the middle of the screen. */
+      grid-template-columns:220px minmax(0,min(1200px,calc((100vh - 24px) * 7 / 6)));
+      grid-template-columns:220px minmax(0,min(1200px,calc((100dvh - 24px) * 7 / 6)));
+      grid-template-rows:auto minmax(0,1fr) auto;
+      column-gap:var(--s4);row-gap:var(--s2);
+      padding:12px;
+    }
+    #game .topbar{
+      grid-column:1;grid-row:1;max-width:none;
+      grid-template-columns:1fr 1fr;grid-template-areas:"t t" "m r";
+    }
+    #game .topbar h1{grid-area:t}
+    #to-menu{grid-area:m}
+    #restart{grid-area:r}
+    #game .panel{grid-column:1;grid-row:2;align-self:center;max-width:none;margin:0;gap:var(--s3)}
+    #game .keyhint{grid-column:1;grid-row:3;justify-content:flex-start;max-width:none}
+    #game .board-area{grid-column:2;grid-row:1 / -1;height:auto;margin:0}
+    .players{grid-template-columns:1fr;gap:var(--s2)}
+    .player.b{flex-direction:row;text-align:left}
+    .player.b .player-body{align-items:flex-start}
+  }
+  @media (min-aspect-ratio:6/5) and (min-width:700px) and (min-height:600px){
+    #game:not([hidden]){
+      grid-template-columns:clamp(260px,26vw,340px) minmax(0,min(1200px,calc((100vh - 48px) * 7 / 6)));
+      grid-template-columns:clamp(260px,26vw,340px) minmax(0,min(1200px,calc((100dvh - 48px) * 7 / 6)));
+      column-gap:clamp(24px,3vw,48px);row-gap:var(--s3);
+      padding:var(--s5);
+    }
+    #game .panel{gap:var(--s4)}
+    .players{gap:var(--s3)}
+  }
+}
+
+/* Menu on wide screens: title and Start on the left, settings on the right */
+@media (min-width:960px) and (min-height:600px){
+  #menu .wrap{
+    max-width:940px;display:grid;align-items:start;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;
+    column-gap:clamp(48px,6vw,96px);row-gap:var(--s5);
+  }
+  #menu .home{grid-column:1;grid-row:1;justify-self:start}
+  #menu .masthead{grid-column:1;grid-row:2}
+  #start-btn{grid-column:1;grid-row:3}
+  #menu .record{grid-column:1;grid-row:4}
+  #setup{grid-column:2;grid-row:1 / 5;align-self:center}
+}
+
 @media (max-width:380px){
   .view{padding:var(--s4) var(--s3) var(--s5)}
   .players{gap:var(--s2)}
   .player{padding:var(--s2) var(--s3);gap:var(--s2)}
-  .board{gap:3px;padding:var(--s1)}
-  .col{gap:3px}
+  .board{--g:3px;--p:var(--s1)}
 }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{
     animation-duration:.01ms !important;animation-iteration-count:1 !important;
     transition-duration:.01ms !important;
   }
-  .slot.win{box-shadow:inset 0 0 0 3px var(--ink)}
+  .slot.win.p1,.slot.win.p2{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 var(--g) var(--ink)}
 }
 </style>
 </head>
@@ -362,9 +549,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
           <input type="radio" name="timer" id="t0"  value="0"/><label for="t0">Off</label>
         </div>
       </fieldset>
-
-      <button class="btn btn-primary" type="submit" style="margin-top:var(--s5)">Start game</button>
     </form>
+
+    <!-- Outside the form so it can sit beside the title on wide screens; form="setup" keeps it the submit button -->
+    <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start game</button>
 
     <section class="record">
       <div class="record-head">
@@ -388,31 +576,42 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <button class="btn btn-quiet" type="button" id="restart">Restart</button>
   </div>
 
-  <div class="players">
-    <div class="player a" id="player-1">
-      <span class="player-disc" aria-hidden="true"></span>
-      <span class="player-body">
-        <button class="name" type="button" id="label-1">Player 1</button>
-        <span class="wins" id="wins-1">0</span>
-      </span>
+  <div class="panel">
+    <div class="players">
+      <div class="player a" id="player-1">
+        <span class="player-disc" aria-hidden="true"></span>
+        <span class="player-body">
+          <button class="name" type="button" id="label-1"><span class="name-text" id="label-text-1">Player 1</span><svg class="pencil" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10.9 2.6a1.6 1.6 0 0 1 2.3 0l.2.2a1.6 1.6 0 0 1 0 2.3L5.8 12.7 2.6 13.4l.7-3.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+          <span class="wins" id="wins-1">0</span>
+        </span>
+      </div>
+      <div class="player b" id="player-2">
+        <span class="player-disc" aria-hidden="true"></span>
+        <span class="player-body">
+          <button class="name" type="button" id="label-2"><span class="name-text" id="label-text-2">Player 2</span><svg class="pencil" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10.9 2.6a1.6 1.6 0 0 1 2.3 0l.2.2a1.6 1.6 0 0 1 0 2.3L5.8 12.7 2.6 13.4l.7-3.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+          <span class="wins" id="wins-2">0</span>
+        </span>
+      </div>
     </div>
-    <div class="player b" id="player-2">
-      <span class="player-disc" aria-hidden="true"></span>
-      <span class="player-body">
-        <button class="name" type="button" id="label-2">Player 2</button>
-        <span class="wins" id="wins-2">0</span>
-      </span>
-    </div>
+
+    <p class="status" id="status">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="turn-text">Player 1&rsquo;s turn</span>
+      <span class="clock" id="clock" aria-hidden="true"></span>
+    </p>
+    <div class="meter" id="meter" hidden><i></i></div>
+    <button class="btn btn-primary again-inline" type="button" id="again-inline" hidden>Play again</button>
   </div>
 
-  <p class="status" id="status">
-    <span class="dot" aria-hidden="true"></span>
-    <span id="turn-text">Player 1&rsquo;s turn</span>
-    <span class="clock" id="clock" aria-hidden="true"></span>
-  </p>
-  <div class="meter" id="meter" hidden><i></i></div>
+  <div class="board-area">
+    <div class="board" id="board" role="group" aria-label="Connect Four board, 6 rows by 7 columns"></div>
+  </div>
 
-  <div class="board" id="board" role="group" aria-label="Connect Four board, 6 rows by 7 columns"></div>
+  <p class="keyhint">
+    <span><kbd>1</kbd>&ndash;<kbd>7</kbd> drop a disc</span>
+    <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> then <kbd>Enter</kbd></span>
+    <span><kbd>N</kbd> next round</span>
+  </p>
 </main>
 
 <!-- ================= RESULT ================= -->
@@ -425,6 +624,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       <button class="btn btn-primary" type="button" id="again">Play again</button>
       <button class="btn btn-secondary" type="button" id="result-menu">Menu</button>
     </div>
+    <button class="btn btn-quiet see-board" type="button" id="see-board">See the board</button>
   </div>
 </div>
 
@@ -451,14 +651,19 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 'use strict';
 
 const ROWS=6, COLS=7, EMPTY=0, P1=1, P2=2;
+/* A second drop this soon after the last one is a double-click, a double-tap
+   or a bounce, not the next player: ignore it. */
+const LOCK_MS=350;
 const $ = id => document.getElementById(id);
+const now = () => performance.now();
 
 const g = {
   board:[], cur:P1, live:false,
-  seconds:30, left:30, tick:null,
+  seconds:30, left:30, tick:null, tickAt:0, paused:null,
   score:{p1:0,p2:0,d:0},
   names:{p1:'Player 1',p2:'Player 2'},
-  renaming:0, lastFocus:null
+  renaming:0, lastFocus:null,
+  outcome:null, resultTimer:null, lockUntil:0, tapLockUntil:0
 };
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -504,6 +709,10 @@ function buildBoard(){
 
 function resetBoard(){
   g.board=Array.from({length:ROWS},()=>Array(COLS).fill(EMPTY));
+  g.outcome=null;
+  g.lockUntil=0;
+  g.tapLockUntil=now()+LOCK_MS;   /* the second click of a double-click on Start or Play again must not land on the board */
+  $('board').classList.remove('over','won');
   document.querySelectorAll('.slot').forEach(s=>{ s.className='slot'; });
   document.querySelectorAll('.col').forEach(col=>{ col.disabled=false; });
   labelColumns();
@@ -519,16 +728,26 @@ function labelColumns(){
       free===0 ? `Column ${c+1}, full` : `Column ${c+1}, ${free} ${free===1?'slot':'slots'} free`);
   });
 }
+const colBtn = c => document.querySelector('.col[data-c="'+c+'"]');
 
 /* ---------- gameplay ---------- */
 function startGame(){
+  cancelResult(); stopConfetti();
   $('menu').hidden=true; $('game').hidden=false;
-  $('result').hidden=true;
+  $('result').hidden=true; $('rename').hidden=true; $('again-inline').hidden=true;
+  g.lastFocus=null;
   buildBoard(); resetBoard();
   g.cur=P1; g.live=true;
   paintScores(); paintTurn(); startTimer();
   focusColumn(3);
   announce(`Game started. ${nameOf(P1)} goes first.`);
+}
+
+/* Taps, clicks and keys come through here; the turn timer calls drop() directly. */
+function userDrop(col,byPointer){
+  if(!g.live || now()<g.lockUntil) return;
+  if(byPointer && now()<g.tapLockUntil) return;
+  drop(col);
 }
 
 function drop(col){
@@ -537,6 +756,7 @@ function drop(col){
   for(let r=ROWS-1;r>=0;r--){ if(g.board[r][col]===EMPTY){ row=r; break; } }
   if(row<0) return;
 
+  g.lockUntil=now()+LOCK_MS;
   g.board[row][col]=g.cur;
   const slot=$('s'+row+'-'+col);
   clearPreview();
@@ -545,7 +765,12 @@ function drop(col){
     slot.classList.add('drop');
     slot.addEventListener('animationend',()=>slot.classList.remove('drop'),{once:true});
   }
+  /* If this column is now full, the keyboard selection moves to the nearest open one
+     (and focus with it), so Tab and the arrow keys can always reach the board. */
+  const btn=colBtn(col);
+  const hadFocus=document.activeElement===btn;
   labelColumns();
+  if(btn.disabled && (hadFocus || btn.tabIndex===0)) focusColumn(col,0,hadFocus);
 
   const played=nameOf(g.cur);
   const line=findLine(row,col);
@@ -577,15 +802,17 @@ function findLine(row,col){
 function finish(kind,line,played,col){
   g.live=false; stopTimer(); clearPreview();
   const winnerClass = g.cur===P1?'a':'b';
+  $('board').classList.add('over');
 
   /* The status line resolves to the outcome rather than a turn that will never come. */
   $('clock').textContent='';
   $('meter').hidden=true;
 
   if(kind==='win'){
+    g.outcome={kind:'win',p:g.cur};
+    $('board').classList.add('won');
     line.forEach(([r,c])=>$('s'+r+'-'+c).classList.add('win'));
     if(g.cur===P1) g.score.p1++; else g.score.p2++;
-    $('turn-text').textContent = `${played} wins`;
     $('result-title').textContent = `${played} wins`;
     $('result-sub').textContent = 'Four in a row.';
     $('result-mark').className = 'result-mark '+winnerClass;
@@ -593,22 +820,42 @@ function finish(kind,line,played,col){
     announce(`${played} played column ${col+1} and wins with four in a row.`);
     celebrate(g.cur===P1?'--p1':'--p2');
   }else{
+    g.outcome={kind:'draw'};
     g.score.d++;
-    $('turn-text').textContent = 'Draw';
     $('result-title').textContent = 'Draw';
     $('result-sub').textContent = 'The board is full. Well played, both of you.';
     $('result-mark').hidden = true;
     announce('The board is full. The game is a draw.');
   }
+  paintOutcome();
 
   save(); paintScores();
-  setTimeout(()=>openDialog($('result'), $('again')), reduced.matches?150:650);
+  /* Opens after a moment so the winning four can be seen first. Restart, Menu or
+     N in the meantime cancel it, so it never appears over a new round or the menu. */
+  cancelResult();
+  g.resultTimer=setTimeout(()=>{
+    g.resultTimer=null;
+    if(g.live || $('game').hidden || !$('rename').hidden) return;
+    openDialog($('result'), $('again'));
+  }, reduced.matches?150:650);
+}
+function cancelResult(){ clearTimeout(g.resultTimer); g.resultTimer=null; }
+
+/* Close the result sheet and look at the finished board; Play again waits in the panel. */
+function seeBoard(){
+  $('result').hidden=true;
+  g.lastFocus=null;
+  $('again-inline').hidden=false;
+  $('again-inline').focus({preventScroll:true});
 }
 
 /* ---------- turn timer ---------- */
+const meterBar = () => $('meter').firstElementChild;
 function startTimer(){
   stopTimer();
+  g.paused=null;
   const meter=$('meter');
+  meterBar().style.animationPlayState='';
   if(g.seconds===0){
     $('clock').textContent=''; meter.hidden=true;
     return;
@@ -620,25 +867,48 @@ function startTimer(){
   meter.style.setProperty('--turn', g.seconds+'s');
   void meter.offsetWidth;            /* restart the drain animation */
   meter.classList.add('run');
-
-  g.tick=setInterval(()=>{
-    g.left--;
-    paintClock();
-    if(g.left===10||g.left===5) announce(`${g.left} seconds left.`);
-    if(g.left<=0){
-      stopTimer();
-      if(!g.live) return;
-      const open=[];
-      for(let c=0;c<COLS;c++) if(g.board[0][c]===EMPTY) open.push(c);
-      if(open.length){
-        const pick=open[Math.floor(Math.random()*open.length)];
-        announce(`Time up. Column ${pick+1} played automatically.`);
-        drop(pick);
-      }
-    }
-  },1000);
+  schedule(1000);
 }
-function stopTimer(){ clearInterval(g.tick); g.tick=null; }
+function schedule(ms){
+  g.tickAt=now()+ms;
+  g.tick=setTimeout(tick,ms);
+}
+function tick(){
+  g.tick=null;
+  g.left--;
+  paintClock();
+  if(g.left===10||g.left===5) announce(`${g.left} seconds left.`);
+  if(g.left<=0){
+    if(!g.live) return;
+    const open=[];
+    for(let c=0;c<COLS;c++) if(g.board[0][c]===EMPTY) open.push(c);
+    if(open.length){
+      const pick=open[Math.floor(Math.random()*open.length)];
+      announce(`Time up. Column ${pick+1} played automatically.`);
+      drop(pick);
+    }
+    return;
+  }
+  /* Keep to whole seconds from the start of the turn, so the clock and the bar agree */
+  const due=g.tickAt+1000;
+  g.tickAt=due;
+  g.tick=setTimeout(tick,Math.max(0,due-now()));
+}
+function stopTimer(){ clearTimeout(g.tick); g.tick=null; }
+/* While someone is renaming a player, the clock and the bar stand still. */
+function pauseTimer(){
+  if(!g.tick || !g.live) return;
+  g.paused=Math.max(0,g.tickAt-now());
+  stopTimer();
+  meterBar().style.animationPlayState='paused';
+}
+function resumeTimer(){
+  if(g.paused===null) return;
+  const ms=g.paused;
+  g.paused=null;
+  meterBar().style.animationPlayState='';
+  if(g.live && !g.tick) schedule(ms);
+}
 function paintClock(){
   const c=$('clock');
   c.textContent=g.left+'s';
@@ -649,8 +919,8 @@ function paintClock(){
 function paintScores(){
   $('wins-1').textContent=g.score.p1;
   $('wins-2').textContent=g.score.p2;
-  $('label-1').textContent=g.names.p1;
-  $('label-2').textContent=g.names.p2;
+  $('label-text-1').textContent=g.names.p1;
+  $('label-text-2').textContent=g.names.p2;
   $('label-1').setAttribute('aria-label','Rename '+g.names.p1);
   $('label-2').setAttribute('aria-label','Rename '+g.names.p2);
   $('player-1').setAttribute('aria-label',`${g.names.p1}, ${g.score.p1} wins`);
@@ -659,9 +929,21 @@ function paintScores(){
 function paintTurn(){
   const first = g.cur===P1;
   $('status').classList.toggle('b',!first);
+  $('status').classList.remove('draw');
   $('turn-text').textContent = nameOf(g.cur)+'’s turn';
   $('player-1').dataset.active=String(first);
   $('player-2').dataset.active=String(!first);
+}
+/* After the last disc: the winner's card stays lit; a draw lights neither. */
+function paintOutcome(){
+  const o=g.outcome;
+  if(!o) return;
+  const win=o.kind==='win';
+  $('status').classList.toggle('b',win && o.p===P2);
+  $('status').classList.toggle('draw',!win);
+  $('turn-text').textContent = win ? `${nameOf(o.p)} wins` : 'Draw';
+  $('player-1').dataset.active=String(win && o.p===P1);
+  $('player-2').dataset.active=String(win && o.p===P2);
 }
 
 /* ---------- landing-spot preview ---------- */
@@ -683,17 +965,35 @@ function clearPreview(){
 }
 
 /* ---------- board interaction ---------- */
-function focusColumn(c){
+/* One column is the board's tab stop. It never rests on a full column: with a
+   direction the search goes that way only; without one it takes the nearest open. */
+function focusColumn(c,dir=0,move=true){
   const cols=[...document.querySelectorAll('.col')];
-  if(!cols.length) return;
+  if(!cols.length) return false;
+  c=Math.max(0,Math.min(COLS-1,c));
+  const order=[];
+  if(dir){ for(let i=c;i>=0&&i<COLS;i+=dir) order.push(i); }
+  else{ order.push(c); for(let d=1;d<COLS;d++){ if(c+d<COLS) order.push(c+d); if(c-d>=0) order.push(c-d); } }
+  const target=order.map(i=>cols[i]).find(x=>!x.disabled);
+  if(!target) return false;
   cols.forEach(x=>x.tabIndex=-1);
-  const target=cols[Math.max(0,Math.min(COLS-1,c))];
-  target.tabIndex=0; target.focus();
+  target.tabIndex=0;
+  if(move) target.focus({preventScroll:true});
+  return true;
+}
+function stopColumn(){
+  const b=document.querySelector('.col[tabindex="0"]');
+  return b ? +b.dataset.c : 3;
 }
 
 $('board').addEventListener('click',e=>{
   const col=e.target.closest('.col');
-  if(col && !col.disabled) drop(+col.dataset.c);
+  if(!col || col.disabled) return;
+  if(e.detail>1) return;                 /* the second click of a double-click */
+  const c=+col.dataset.c;
+  if(!g.live) return;
+  focusColumn(c,0,false);                /* keyboard selection follows the mouse */
+  userDrop(c,true);
 });
 $('board').addEventListener('pointerover',e=>{
   const col=e.target.closest('.col');
@@ -704,27 +1004,8 @@ $('board').addEventListener('focusin',e=>{
   const col=e.target.closest('.col');
   if(col && !col.disabled) showPreview(+col.dataset.c);
 });
-
-/* Arrow keys move between columns; Enter, Space or Down drops. Digits are a shortcut. */
-$('board').addEventListener('keydown',e=>{
-  const col=e.target.closest('.col');
-  if(!col) return;
-  const c=+col.dataset.c;
-  const keys={ArrowLeft:c-1,ArrowRight:c+1,Home:0,End:COLS-1};
-  if(e.key in keys){ e.preventDefault(); focusColumn(keys[e.key]); return; }
-  if(e.key==='ArrowDown'||e.key===' '||e.key==='Enter'){
-    e.preventDefault();
-    if(!col.disabled) drop(c);
-    return;
-  }
-  if(/^[1-7]$/.test(e.key)){
-    e.preventDefault();
-    const target=+e.key-1;
-    focusColumn(target);
-    const btn=document.querySelector('.col[data-c="'+target+'"]');
-    if(btn && !btn.disabled) drop(target);
-  }
-});
+/* Lets :active show a press on iOS */
+document.addEventListener('touchstart',()=>{},{passive:true});
 
 /* ---------- dialogs ---------- */
 function openDialog(scrim,focusEl){
@@ -734,17 +1015,73 @@ function openDialog(scrim,focusEl){
 }
 function closeDialog(scrim){
   scrim.hidden=true;
-  if(g.lastFocus && document.contains(g.lastFocus)) g.lastFocus.focus();
+  if(scrim.id==='rename') resumeTimer();
+  if(g.lastFocus && document.contains(g.lastFocus) && g.lastFocus!==document.body && g.lastFocus.offsetParent!==null) g.lastFocus.focus();
+  else if(!$('game').hidden) focusColumn(stopColumn());
   g.lastFocus=null;
 }
-/* Keep Tab inside an open sheet, and let Escape dismiss it. */
+const openScrim = () => [...document.querySelectorAll('.scrim')].find(s=>!s.hidden);
+
+/* ---------- keyboard ----------
+   One handler for the whole page. With a dialog open: Tab stays inside it and
+   Escape closes it (on the result, Escape shows the board). In the game:
+   1-7 drop, arrows choose a column, Enter / Space / Down drop in the chosen
+   column, N starts the next round once this one is over. */
 document.addEventListener('keydown',e=>{
-  const scrim=[...document.querySelectorAll('.scrim')].find(s=>!s.hidden);
-  if(!scrim) return;
+  const scrim=openScrim();
+  if(scrim){ dialogKey(e,scrim); return; }
+  if($('game').hidden) return;
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const t=e.target instanceof Element ? e.target : document.body;
+  if(t.closest('input,textarea,select,[contenteditable]')) return;
+  const onCol=t.closest('.col');
+  const onOther=!onCol && t!==document.body && t.closest('button,a');
+  const k=e.key;
+
+  if(/^[1-7]$/.test(k)){
+    e.preventDefault();
+    if(e.repeat || !g.live) return;
+    const c=+k-1;
+    if(colBtn(c).disabled){ announce(`Column ${c+1} is full.`); return; }
+    focusColumn(c);
+    userDrop(c);
+    return;
+  }
+  if(k==='ArrowLeft'||k==='ArrowRight'||k==='Home'||k==='End'){
+    e.preventDefault();
+    /* From outside the board, the first press shows where the selection is */
+    if(!onCol){ focusColumn(stopColumn()); return; }
+    const c=+onCol.dataset.c;
+    if(k==='ArrowLeft') focusColumn(c-1,-1);
+    else if(k==='ArrowRight') focusColumn(c+1,1);
+    else if(k==='Home') focusColumn(0,1);
+    else focusColumn(COLS-1,-1);
+    return;
+  }
+  if(k==='Enter'||k===' '||k==='ArrowDown'){
+    if(onOther) return;                   /* a focused button keeps its own Enter and Space */
+    e.preventDefault();
+    if(e.repeat || !g.live) return;
+    if(onCol){ if(!onCol.disabled) userDrop(+onCol.dataset.c); return; }
+    focusColumn(stopColumn());            /* show the selection before anything drops */
+    return;
+  }
+  if((k==='n'||k==='N') && !g.live && !e.repeat){
+    e.preventDefault();
+    newRound();
+  }
+});
+function dialogKey(e,scrim){
   if(e.key==='Escape'){
     e.preventDefault();
     if(scrim.id==='rename') closeDialog(scrim);
+    else if(scrim.id==='result') seeBoard();
     return;
+  }
+  /* A key held down from the last move must not also press Play again */
+  if(e.repeat && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); return; }
+  if(scrim.id==='result' && (e.key==='n'||e.key==='N') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey){
+    e.preventDefault(); newRound(); return;
   }
   if(e.key!=='Tab') return;
   const focusables=[...scrim.querySelectorAll('button,input')].filter(el=>!el.disabled);
@@ -752,13 +1089,14 @@ document.addEventListener('keydown',e=>{
   const first=focusables[0], last=focusables[focusables.length-1];
   if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
   else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
-});
+}
 
 /* ---------- menu ---------- */
-function showMenu(){
-  stopTimer(); g.live=false;
+function showMenu(fromGame){
+  stopTimer(); g.live=false; g.paused=null; cancelResult(); stopConfetti();
   $('menu').hidden=false; $('game').hidden=true;
-  $('result').hidden=true; $('rename').hidden=true;
+  $('result').hidden=true; $('rename').hidden=true; $('again-inline').hidden=true;
+  g.lastFocus=null;
   /* Leave the field empty while the name is still the default, so the
      placeholder carries it and nobody has to clear text before typing. */
   $('name-1').value = g.names.p1==='Player 1' ? '' : g.names.p1;
@@ -766,6 +1104,7 @@ function showMenu(){
   paintTally();
   const radio=document.querySelector(`.seg input[value="${g.seconds}"]`);
   if(radio) radio.checked=true;
+  if(fromGame===true) $('start-btn').focus({preventScroll:true});
 }
 function paintTally(){
   $('tally-1').textContent=g.score.p1;
@@ -792,23 +1131,30 @@ $('clear-record').addEventListener('click',()=>{
 
 /* ---------- controls ---------- */
 function newRound(){
-  $('result').hidden=true;
+  if($('game').hidden) return;
+  cancelResult(); stopConfetti();
+  $('result').hidden=true; $('again-inline').hidden=true;
+  g.lastFocus=null;
   resetBoard();
   g.cur=P1; g.live=true;
   paintTurn(); startTimer(); focusColumn(3);
   announce(`New round. ${nameOf(P1)} goes first.`);
 }
-$('to-menu').addEventListener('click',showMenu);
+$('to-menu').addEventListener('click',()=>showMenu(true));
 $('restart').addEventListener('click',newRound);
 $('again').addEventListener('click',newRound);
-$('result-menu').addEventListener('click',()=>{ $('result').hidden=true; showMenu(); });
+$('again-inline').addEventListener('click',newRound);
+$('result-menu').addEventListener('click',()=>showMenu(true));
+$('see-board').addEventListener('click',seeBoard);
 
 /* ---------- rename ---------- */
 function openRename(p){
+  if(g.resultTimer) return;          /* the result is about to open */
   g.renaming=p;
   const current = p===1?g.names.p1:g.names.p2;
   $('rename-title').textContent='Rename '+current;
   $('rename-input').value=current;
+  pauseTimer();
   openDialog($('rename'), $('rename-input'));
   $('rename-input').select();
 }
@@ -817,19 +1163,27 @@ $('label-2').addEventListener('click',()=>openRename(2));
 $('rename-save').addEventListener('click',()=>{
   const v=$('rename-input').value.trim() || (g.renaming===1?'Player 1':'Player 2');
   if(g.renaming===1) g.names.p1=v; else g.names.p2=v;
-  save(); paintScores(); paintTurn(); paintTally();
+  save(); paintScores(); paintTally();
+  if(g.live) paintTurn(); else paintOutcome();
   closeDialog($('rename'));
   announce('Renamed to '+v+'.');
 });
 $('rename-cancel').addEventListener('click',()=>closeDialog($('rename')));
 $('rename-input').addEventListener('keydown',e=>{
-  if(e.key==='Enter'){ e.preventDefault(); $('rename-save').click(); }
+  if(e.key==='Enter'){ e.preventDefault(); if(!e.repeat) $('rename-save').click(); }
 });
 $('rename').addEventListener('click',e=>{ if(e.target===$('rename')) closeDialog($('rename')); });
 
 /* ---------- celebration ---------- */
+let confettiRun=0;
+function stopConfetti(){
+  confettiRun++;
+  const cv=$('confetti');
+  cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+}
 function celebrate(colorVar){
   if(reduced.matches) return;
+  const run=++confettiRun;
   const cv=$('confetti');
   const ctx=cv.getContext('2d');
   const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -852,6 +1206,7 @@ function celebrate(colorVar){
 
   let frame=0;
   (function paint(){
+    if(run!==confettiRun) return;      /* a new round or the menu cleared it */
     ctx.clearRect(0,0,innerWidth,innerHeight);
     const fade=Math.max(0,1-frame/150);
     bits.forEach(b=>{

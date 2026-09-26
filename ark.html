@@ -117,15 +117,23 @@ button,input{font:inherit;color:inherit}
 }
 .btn:active{transform:scale(.985)}
 .btn-primary{background:var(--ink);color:var(--bg);width:100%}
-.btn-primary:hover{background:var(--ink-2)}
 .btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
-.btn-secondary:hover{border-color:var(--line-strong)}
 .btn-quiet{
   background:none;color:var(--ink-2);border:0;font-size:.875rem;font-weight:700;
   padding:var(--s2) var(--s3);min-height:40px;border-radius:var(--r1);
 }
-.btn-quiet:hover{color:var(--ink);background:var(--sunken)}
+/* Hover only where there is a real pointer, so it doesn't stick after a tap */
+@media (hover:hover){
+  .btn-primary:hover{background:var(--ink-2)}
+  .btn-secondary:hover:not(:disabled){border-color:var(--line-strong)}
+  .btn-quiet:hover{color:var(--ink);background:var(--sunken)}
+}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+kbd{
+  display:inline-block;min-width:1.7em;padding:0 5px;border-radius:5px;text-align:center;
+  font-family:var(--ff);font-size:.75em;font-weight:800;line-height:1.5;color:var(--ink-2);
+  background:var(--sunken);border:1px solid var(--line-strong);border-bottom-width:2px;
+}
 
 /* ============================================================
    MENU
@@ -152,11 +160,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 }
 .opening cite{display:block;margin-top:var(--s1);font-size:.8125rem}
 
-form{display:flex;flex-direction:column;gap:var(--s5)}
+form,.settings{display:flex;flex-direction:column;gap:var(--s5)}
 fieldset{border:0;min-width:0}
 legend,.label{
   font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--ink-3);margin-bottom:var(--s2);padding:0;
+  color:var(--ink-2);margin-bottom:var(--s2);padding:0;
 }
 .hint{font-size:.8125rem;font-weight:600;color:var(--ink-2);margin-top:var(--s2)}
 
@@ -171,7 +179,7 @@ legend,.label{
   border-radius:var(--r1);cursor:pointer;
   transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
 }
-.seg label:hover{color:var(--ink)}
+@media (hover:hover){ .seg label:hover{color:var(--ink)} }
 .seg input:checked + label{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(23,22,26,.08)}
 .seg input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
 
@@ -186,13 +194,15 @@ legend,.label{
   transition:border-color var(--dur) var(--ease);
 }
 .input::placeholder{color:var(--ink-3);font-weight:400}
-.input:hover{border-color:var(--line-strong)}
 .input:focus-visible{border-color:var(--focus);outline-offset:1px}
 .icon-btn{
   flex:none;width:40px;height:40px;border:0;border-radius:var(--r1);
   background:none;color:var(--ink-3);font-size:1.25rem;font-weight:700;line-height:1;cursor:pointer;
 }
-.icon-btn:hover{background:var(--sunken);color:var(--ink)}
+@media (hover:hover){
+  .input:hover{border-color:var(--line-strong)}
+  .icon-btn:hover{background:var(--sunken);color:var(--ink)}
+}
 .add{margin-top:var(--s2);margin-left:calc(-1 * var(--s3))}
 
 /* Switches --------------------------------------------------- */
@@ -203,7 +213,7 @@ legend,.label{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
   transition:border-color var(--dur) var(--ease);
 }
-.switch:hover{border-color:var(--line-strong)}
+@media (hover:hover){ .switch:hover{border-color:var(--line-strong)} }
 .sw-text{flex:1;min-width:0}
 .sw-t{display:block;font-weight:700}
 .sw-d{display:block;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
@@ -231,16 +241,16 @@ legend,.label{
 .record-head .label{margin:0}
 .records{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
 .records th,.records td{padding:var(--s2) var(--s1);text-align:left;border-bottom:1px solid var(--line)}
-.records thead th{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--ink-3)}
+.records thead th{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--ink-2)}
 .records tbody th{font-weight:800}
 .records td{font-weight:700}
-.records td.none{color:var(--ink-3);font-weight:600}
+.records td.none{color:var(--ink-2);font-weight:600}
 .records tbody tr:last-child > *{border-bottom:0}
 
 /* ============================================================
    GAME
    ============================================================ */
-#game{gap:var(--s3);padding-top:var(--s4)}
+#game{gap:var(--s3);padding-top:var(--s4);touch-action:manipulation}
 .topbar{width:100%;max-width:560px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .topbar h1{font-size:.9375rem;font-weight:800;letter-spacing:-.01em;text-align:center}
 .topbar .btn-quiet:first-child{justify-self:start}
@@ -264,7 +274,11 @@ legend,.label{
 .chip .sc-row{display:flex;align-items:center;gap:6px}
 .chip .dot{width:8px;height:8px;border-radius:var(--rf);background:var(--pc);flex:none}
 .chip .sc{font-size:1.125rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.chip[data-active="true"]{border-color:var(--pc);box-shadow:inset 0 0 0 1px var(--pc)}
+/* Whose turn it is has to read from across the table */
+.chip[data-active="true"]{
+  border-color:var(--pc);box-shadow:inset 0 0 0 2px var(--pc);
+  background:color-mix(in srgb,var(--pc) 12%,var(--surface));
+}
 .chip[data-active="true"] .nm{color:var(--ink)}
 
 /* Rain clock (Beat the rain) --------------------------------- */
@@ -316,7 +330,16 @@ legend,.label{
   letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);
 }
 @container (max-width:64px){ .front .n{display:none} }
-.card:not(.up):not(.gone):hover .back{filter:brightness(1.05)}
+@media (hover:hover){ .card:not(.up):not(.gone):hover .back{filter:brightness(1.05)} }
+/* A mouse gets a clear lift on the card it is over */
+@media (hover:hover) and (pointer:fine){
+  .card{transition:transform var(--dur) var(--ease)}
+  .card:not(.up):not(.gone):hover{transform:translateY(-3px)}
+  .card:not(.up):not(.gone):hover .back{
+    filter:brightness(1.08);
+    box-shadow:inset 0 0 0 2px var(--wood-mark),0 6px 14px rgba(23,22,26,.16);
+  }
+}
 .card.matched .front{box-shadow:inset 0 0 0 3px var(--tint,var(--ink))}
 .card.nope{animation:nope 320ms var(--ease)}
 @keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -363,9 +386,16 @@ legend,.label{
   font-size:.625rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;vertical-align:2px;
 }
 .st-verse{margin-top:var(--s2);font-size:.8125rem;line-height:1.45;font-style:italic;color:var(--ink-2)}
-cite{font-style:normal;font-weight:700;color:var(--ink-3)}
+cite{font-style:normal;font-weight:700;color:var(--ink-2)}
 .st-verse cite{white-space:nowrap}
 .st-say{flex:none;align-self:flex-start;margin:-6px -10px 0 0}
+
+/* Key hints, only for a mouse and keyboard on a big screen */
+.keys{
+  display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;
+  font-size:.8125rem;font-weight:700;color:var(--ink-2);
+}
+.keys kbd{margin-right:2px}
 
 /* The ark ---------------------------------------------------- */
 .ark{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center}
@@ -373,7 +403,7 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
   width:84%;min-height:30px;padding-bottom:2px;
   display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:2px 8px;
 }
-.deck-empty{align-self:center;font-size:.8125rem;font-weight:700;color:var(--ink-3)}
+.deck-empty{align-self:center;font-size:.8125rem;font-weight:700;color:var(--ink-2)}
 .pair{display:inline-flex;font-size:22px;line-height:1.15}
 .pair .flip{transform:scaleX(-1);margin-left:-5px}
 .pair.pending{visibility:hidden}
@@ -427,6 +457,9 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
 }
 .verse cite{display:block;margin-top:var(--s1);font-size:.875rem}
 
+/* Two groups that sit side by side on big screens */
+.res-col,.howto-col{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
+
 /* Result ----------------------------------------------------- */
 .res-head{text-align:center}
 .rainbow{display:block;width:176px;height:auto;margin:0 auto var(--s3)}
@@ -463,6 +496,10 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
 .bonus-head .label{margin-bottom:0}
 .choices{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s4)}
 .choice{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);width:100%;text-align:left}
+.choice .cref{flex:1;min-width:0}
+.choice .ckey{display:none;flex:none;margin-right:var(--s1)}
+@media (hover:hover) and (pointer:fine){ .choice .ckey{display:inline-block} }
+@media (hover:hover){ .choice:not(:disabled):hover{background:var(--sunken)} }
 .choice:disabled{cursor:default}
 .choice:disabled:not([data-mark]){opacity:.5}
 .choice[data-mark="right"]{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
@@ -479,6 +516,133 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
 .ways dt{font-weight:800}
 .ways dd{color:var(--ink-2);margin-top:-2px}
 .tips{padding-left:1.1em;display:flex;flex-direction:column;gap:var(--s1);color:var(--ink-2)}
+
+/* ============================================================
+   TABLETS AND COMPUTERS
+   Phones keep the column above. From 700x600 the game widens and
+   fit() sizes the board from the width AND height that are left,
+   keeping room for the tallest the stage and the ark will get this
+   round. On landscape screens from 900x600 the players, stage and
+   ark move into a column beside the board.
+   ============================================================ */
+@media (min-width:700px) and (min-height:600px){
+  #game{padding:var(--s4) var(--s5) var(--s5)}
+  #game .topbar,#game .players,#game .rainbar,#game .stage,#game .ark,#game .keys{max-width:none;width:var(--col-w,100%)}
+  #game .board,#game .board[data-cols="6"]{width:var(--board-w,min(560px,100%));gap:var(--gap,8px)}
+  .topbar h1{font-size:1.1875rem}
+  .topbar .btn-quiet{min-height:44px;font-size:.9375rem;padding:var(--s2) var(--s4)}
+
+  .chip{padding:var(--s2) var(--s3);gap:4px}
+  .chip .nm{font-size:1rem}
+  .chip .sc{font-size:1.625rem}
+  .chip .dot{width:10px;height:10px}
+
+  .rainbar{font-size:1rem}
+  .cloud{width:28px;height:19px}
+  .meter{height:12px}
+  .clock{font-size:clamp(1.25rem,.5rem + 1.5vmin,2rem)}
+
+  .stage{padding:var(--s4) var(--s5);gap:var(--s4)}
+  .badge{width:56px;height:56px;font-size:2rem}
+  .st-title{font-size:clamp(1.125rem,.5rem + 1.3vmin,1.625rem)}
+  .st-act{margin-top:var(--s1);font-size:clamp(1.0625rem,.5rem + 1.15vmin,1.5rem)}
+  .tag{font-size:.75rem;padding:1px 8px;vertical-align:.15em}
+  .st-verse{font-size:clamp(.9375rem,.45rem + .95vmin,1.25rem)}
+
+  .deck{width:92%;align-content:flex-end;gap:2px 10px}
+  .pair{font-size:clamp(22px,.85rem + 1.1vmin,32px)}
+  .pair .flip{margin-left:-.22em}
+  .deck-empty{font-size:.9375rem}
+  .hull{height:48px}
+  .hull-text{inset:7px var(--s5) 0;font-size:clamp(.875rem,.45rem + .8vmin,1.25rem)}
+  .sea{height:12px}
+
+  .front .n{font-size:clamp(10px,12.5cqw,22px)}
+  .card:focus-visible{outline-width:3px}
+}
+@media (min-width:700px) and (min-height:600px) and (hover:hover) and (pointer:fine){
+  .keys{display:flex}
+}
+@media (min-width:900px) and (min-height:600px) and (min-aspect-ratio:21/20){
+  #game{
+    display:grid;align-items:start;justify-content:center;
+    grid-template-columns:var(--board-w,minmax(0,1fr)) var(--side-w,320px);
+    grid-template-rows:auto auto auto auto auto 1fr auto;
+    grid-template-areas:"top top" "board players" "board rain" "board stage" "board keys" "board ." "board ark";
+    column-gap:var(--s6);row-gap:0;
+    min-height:100vh;min-height:100dvh;
+  }
+  #game .topbar{grid-area:top;width:auto;margin-bottom:var(--s3)}
+  #game .players{grid-area:players;width:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:var(--s3)}
+  #game .rainbar{grid-area:rain;width:auto;margin-bottom:var(--s3)}
+  #game .stage{grid-area:stage;width:auto}
+  #game .keys{grid-area:keys;width:auto;margin-top:var(--s3)}
+  #game .ark{grid-area:ark;width:auto;margin-top:var(--s3)}
+  #game .board{grid-area:board;align-self:center}
+}
+
+/* Menu: title and Start on the left, settings on the right */
+@media (min-width:740px) and (min-height:600px){
+  #menu{padding:var(--s6) var(--s5)}
+  #menu .wrap{
+    max-width:1000px;display:grid;align-items:start;justify-content:center;
+    grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto auto auto auto 1fr;
+    column-gap:clamp(32px,5vw,80px);row-gap:var(--s5);
+  }
+  #setup{display:contents}
+  #menu .home{grid-column:1;grid-row:1;justify-self:start}
+  #menu .masthead{grid-column:1;grid-row:2}
+  #setup .btn-primary{grid-column:1;grid-row:3;min-height:56px;font-size:1.125rem}
+  #setup .howto-btn{grid-column:1;grid-row:4;justify-self:center}
+  #menu .record{grid-column:1;grid-row:5}
+  #setup .settings{grid-column:2;grid-row:1 / span 5}
+  .crest{width:170px}
+  .seg label{font-size:.9375rem}
+}
+
+/* Dialogs: wider and easier to read together */
+@media (min-width:700px) and (min-height:600px){
+  .sheet{max-width:520px}
+  .sheet h2{font-size:1.625rem}
+  .sheet .sub{font-size:1.0625rem}
+  .sheet .label{font-size:.8125rem}
+  .verse{font-size:1.0625rem}
+  .verse cite{font-size:.9375rem}
+  #bonus .sheet{max-width:560px}
+  .bonus-head .badge{width:56px;height:56px;font-size:2rem}
+  .choice{min-height:56px;font-size:1.125rem}
+  .fb{font-size:1.125rem}
+  .last-lead,.ask{font-size:1.0625rem}
+  .last-row .pair{font-size:36px}
+  .rank .nm{font-size:1.0625rem}
+  .rank .sc{font-size:1.5rem}
+  #result .sheet,#howto .sheet{max-width:640px}
+  .howto-body{font-size:1rem}
+}
+@media (min-width:900px) and (min-height:600px){
+  #result .sheet{max-width:880px}
+  #result .scroll{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:var(--s6);align-items:start}
+  #result .res-col:first-child{align-self:center}
+  #howto .sheet{max-width:780px}
+  #howto .howto-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s6);row-gap:var(--s5);align-items:start}
+  #howto .steps{grid-column:1 / -1}
+}
+
+/* Touch: comfortable targets. The game's top bar keeps its height on
+   phones (the board is sized around it) and gets a bigger hit area. */
+@media (pointer:coarse){
+  .btn-quiet{min-height:44px}
+  .seg label{min-height:44px}
+  .icon-btn{width:44px;height:44px}
+  .topbar .btn-quiet,.st-say{position:relative;min-height:40px}
+  .topbar .btn-quiet::after,.st-say::after{content:"";position:absolute;inset:-2px -2px}
+}
+@media (pointer:coarse) and (min-width:700px) and (min-height:600px){
+  .topbar .btn-quiet{min-height:48px}
+  .btn-quiet{min-height:48px}
+  .seg label{min-height:48px}
+  .icon-btn{width:48px;height:48px}
+}
 
 /* ============================================================
    RESPONSIVE + MOTION
@@ -535,6 +699,7 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
     </header>
 
     <form id="setup" novalidate>
+      <div class="settings">
       <fieldset>
         <legend>Who’s playing</legend>
         <div class="seg" style="--n:3">
@@ -591,8 +756,9 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
           </label>
         </div>
       </fieldset>
+      </div>
 
-      <button class="btn btn-primary" type="submit">Start</button>
+      <button class="btn btn-primary" type="submit" id="start-btn">Start</button>
       <button class="btn btn-quiet howto-btn" type="button" id="howto-open">How to play</button>
     </form>
 
@@ -638,8 +804,14 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
       <p class="st-act" id="st-act" hidden><span class="tag">Do it</span><span id="st-act-text"></span></p>
       <p class="st-verse" id="st-verse" hidden><span id="st-verse-text"></span> <cite id="st-ref"></cite></p>
     </div>
-    <button class="btn btn-quiet st-say" type="button" id="st-say" data-label="Read" hidden>Read</button>
+    <button class="btn btn-quiet st-say" type="button" id="st-say" data-label="Read" aria-keyshortcuts="R" hidden>Read</button>
   </section>
+
+  <p class="keys" id="keys">
+    <span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> choose a card</span>
+    <span><kbd>Enter</kbd> turn it over</span>
+    <span id="keys-read"><kbd>R</kbd> read the verse</span>
+  </p>
 
   <div class="ark" id="ark">
     <div class="deck" id="deck" aria-hidden="true"><span class="deck-empty" id="deck-empty">Pairs you find sail here</span></div>
@@ -683,6 +855,7 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
 <div class="scrim" id="result" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="res-title" aria-describedby="res-sub">
     <div class="scroll">
+      <div class="res-col">
       <div class="res-head">
         <svg class="rainbow" id="rainbow" viewBox="0 0 200 106" aria-hidden="true" focusable="false">
           <path pathLength="1" d="M10 100A90 90 0 0 1 190 100" stroke="#e5484d"/>
@@ -697,7 +870,9 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
       </div>
 
       <ol class="rank" id="rank" hidden></ol>
+      </div>
 
+      <div class="res-col">
       <section class="block" aria-labelledby="last-label">
         <h3 class="label" id="last-label">Last into the ark</h3>
         <div class="last-row">
@@ -713,7 +888,8 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
         <p class="ask" id="ask">Ask: <span>What promise did God make to Noah?</span> <span>What promises has God kept for our family?</span></p>
       </section>
 
-      <button class="btn btn-secondary" type="button" id="read-all" data-label="Read aloud">Read aloud</button>
+      <button class="btn btn-secondary" type="button" id="read-all" data-label="Read aloud" aria-keyshortcuts="R">Read aloud</button>
+      </div>
     </div>
     <div class="actions">
       <button class="btn btn-primary" type="button" id="again">Play again</button>
@@ -732,6 +908,7 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
         <li>If they don’t match, they turn back over. Try to remember where each animal is.</li>
         <li>Each time a pair is found, everyone does that animal’s action together.</li>
       </ol>
+      <div class="howto-col">
       <h3 class="label">Ways to play</h3>
       <dl class="ways">
         <dt>Just me</dt><dd>Play at your own pace and try to finish in as few turns as you can.</dd>
@@ -739,12 +916,15 @@ cite{font-style:normal;font-weight:700;color:var(--ink-3)}
         <dt>Beat the rain</dt><dd>Get every pair into the ark before the rain comes. Play alone or as one family team.</dd>
         <dt>Scripture Bonus</dt><dd>After each pair, pick where that animal is found in the Bible for an extra point.</dd>
       </dl>
+      </div>
+      <div class="howto-col">
       <h3 class="label">Tips for all ages</h3>
       <ul class="tips">
         <li>For ages 5–6, choose 4 pairs and turn on Say animal names.</li>
-        <li>A grandparent can hold the tablet while little ones point to the cards.</li>
-        <li>On a keyboard, use the arrow keys to move and Enter to turn a card.</li>
+        <li>A grandparent can hold the tablet, or work the mouse, while little ones point to the cards.</li>
+        <li>On a keyboard, use the arrow keys to move and Enter to turn a card. R reads the verse, and 1, 2 or 3 answers the Scripture Bonus.</li>
       </ul>
+      </div>
     </div>
     <div class="actions">
       <button class="btn btn-secondary" type="button" id="howto-close">Close</button>
@@ -823,6 +1003,10 @@ const DONKEY_SVG='<svg class="svg-glyph" viewBox="0 0 64 64" aria-hidden="true" 
 
 const $=id=>document.getElementById(id);
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+/* The same size guards as the CSS: width AND height, so landscape phones keep the phone layout */
+const BIG=window.matchMedia('(min-width:700px) and (min-height:600px)');
+const SIDE=window.matchMedia('(min-width:900px) and (min-height:600px) and (min-aspect-ratio:21/20)');
+const FINE=window.matchMedia('(hover:hover) and (pointer:fine)');
 const canSpeak=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
 
 const settings={mode:'solo',size:8,players:2,names:['','','',''],say:canSpeak,sound:true,bonus:false};
@@ -831,7 +1015,7 @@ let records={rain:{},solo:{}};
 const g={
   round:0, deck:[], cols:4, open:[], found:0, total:0, turns:0, turn:0, players:[],
   live:false, busy:false, back:null, start:0, tick:null, tickSec:0, rained:false,
-  endMs:0, last:null, lastBy:0, bonus:0, ended:false, lastFocus:null, anims:[]
+  endMs:0, last:null, lastBy:0, bonus:0, ended:false, lastFocus:null, anims:[], missAt:0
 };
 
 /* ---------- storage ---------- */
@@ -1015,13 +1199,126 @@ function focusCard(i){
 }
 
 /* ============================================================
+   FITTING THE BOARD TO THE SCREEN
+   Phones keep the CSS sizing (CHROME, above). On tablets and
+   computers the board is sized from the width AND the height
+   that are really left, after keeping room for the tallest the
+   stage and the ark will get this round, so nothing moves or
+   scrolls as the pairs go in.
+   ============================================================ */
+const CARD_MAX=240, COL_MAX=920, SIDE_MIN=300, SIDE_MAX=460;
+const num=(el,prop)=>parseFloat(getComputedStyle(el)[prop])||0;
+const outerH=el=>el.getBoundingClientRect().height+num(el,'marginTop')+num(el,'marginBottom');
+const roundAnimals=()=>[...new Set(g.deck.map(c=>c.a))];
+
+/* An invisible copy of part of the game, to measure it at a given width */
+function probe(el,width){
+  const p=el.cloneNode(true), parts={};
+  [p,...p.querySelectorAll('[id]')].forEach(x=>{ parts[x.id]=x; x.removeAttribute('id'); });
+  p.setAttribute('aria-hidden','true');
+  p.style.cssText=`position:absolute;left:0;top:0;margin:0;min-height:0;visibility:hidden;pointer-events:none;width:${width}px`;
+  $('game').appendChild(p);
+  return {p,parts};
+}
+/* The tallest the stage gets this round: every callout, and the longest messages */
+function stageRoom(width){
+  const {p,parts}=probe($('stage'),width);
+  const who = settings.mode==='turns' ? g.players.reduce((x,pl)=>pl.name.length>x.length?pl.name:x,'') : '';
+  const an=roundAnimals();
+  const long=an.slice().sort((x,y)=>y.name.length-x.name.length);
+  const a1=long[0], a2=long[1]||long[0];
+  const texts=[intro(), `${a1.name} and ${lower(a2.name)}. Not a pair.`+(who?` ${who}’s turn.`:'')];
+  if(settings.mode==='rain') texts.push('The rain is here! Keep going and get them all in.');
+  const kind=k=>{
+    const c=k==='callout';
+    p.dataset.kind=k;
+    parts['st-badge'].hidden=!c; parts['st-act'].hidden=!c; parts['st-verse'].hidden=!c;
+    parts['st-say'].hidden=!c || !canSpeak;
+  };
+  let max=0;
+  const measure=()=>{ max=Math.max(max,p.getBoundingClientRect().height); };
+  kind('text');
+  texts.forEach(t=>{ parts['st-title'].textContent=t; measure(); });
+  kind('callout');
+  an.forEach(a=>{
+    parts['st-badge'].innerHTML=glyph(a);
+    parts['st-title'].textContent = who ? `${who} found two ${a.many}! Go again.` : `Two ${a.many}!`;
+    parts['st-act-text'].textContent=a.act;
+    parts['st-verse-text'].textContent=`“${a.verse}”`;
+    parts['st-ref'].textContent=a.ref;
+    measure();
+  });
+  p.remove();
+  return Math.ceil(max);
+}
+/* The deck with every pair of the round aboard */
+function deckRoom(width){
+  const {p,parts}=probe($('ark'),width);
+  const d=parts.deck;
+  d.style.minHeight='';
+  d.innerHTML=roundAnimals().map(a=>'<span class="pair">'+pairHTML(a)+'</span>').join('');
+  const h=d.getBoundingClientRect().height;
+  p.remove();
+  return Math.ceil(h);
+}
+function cardSize(cols,rows,w,h){
+  const size=gap=>Math.floor(Math.min((w-(cols-1)*gap)/cols,(h-(rows-1)*gap)/rows,CARD_MAX));
+  const gap=Math.round(Math.min(14,Math.max(6,size(8)*.085)));
+  const card=Math.max(40,size(gap));
+  return {card,gap,w:card*cols+gap*(cols-1)};
+}
+function fit(){
+  const game=$('game'), st=$('stage'), deck=$('deck');
+  if(game.hidden || !g.deck.length) return;
+  ['--board-w','--side-w','--col-w','--gap'].forEach(v=>game.style.removeProperty(v));
+  st.style.minHeight=''; deck.style.minHeight='';
+  if(!BIG.matches) return;                          // phones: the CSS sizing
+  const cols=g.cols, rows=Math.ceil(g.deck.length/cols);
+  const vh=window.innerHeight;
+  const W=document.documentElement.clientWidth-num(game,'paddingLeft')-num(game,'paddingRight');
+  let s;
+  if(SIDE.matches){
+    /* Board on the left, everything else in a column beside it */
+    const gapX=num(game,'columnGap');
+    const H=vh-num(game,'paddingTop')-num(game,'paddingBottom')-outerH(game.querySelector('.topbar'));
+    s=cardSize(cols,rows,W-SIDE_MIN-gapX,H);
+    const side=Math.floor(Math.min(SIDE_MAX,Math.max(SIDE_MIN,W-s.w-gapX)));
+    game.style.setProperty('--side-w',side+'px');
+    st.style.minHeight=stageRoom(side)+'px';
+    deck.style.minHeight=deckRoom(side)+'px';
+  }else{
+    /* One wider column: the board gets the height the rest leaves */
+    const col=Math.floor(Math.min(W,COL_MAX));
+    game.style.setProperty('--col-w',col+'px');
+    st.style.minHeight=stageRoom(col)+'px';
+    deck.style.minHeight=deckRoom(col)+'px';
+    const rest=[...game.children].filter(el=>el!==$('board') && getComputedStyle(el).display!=='none');
+    let used=num(game,'paddingTop')+num(game,'paddingBottom')+num(game,'rowGap')*rest.length;
+    rest.forEach(el=>{ used+=outerH(el); });
+    s=cardSize(cols,rows,col,vh-used);
+  }
+  game.style.setProperty('--board-w',s.w+'px');
+  game.style.setProperty('--gap',s.gap+'px');
+}
+let fitFrame=0;
+function scheduleFit(){
+  cancelAnimationFrame(fitFrame);
+  fitFrame=requestAnimationFrame(()=>{ fitFrame=0; fit(); });
+}
+
+/* ============================================================
    PLAY
    ============================================================ */
 function flip(i){
   if(!g.live || g.busy) return;
   const c=g.deck[i];
   if(!c || c.gone) return;
-  if(g.open.length===2) turnBack();        // tapping on skips the wait
+  if(g.open.length===2){
+    /* The second half of a double-click must not start the next turn,
+       which in Take turns belongs to someone else */
+    if(performance.now()-g.missAt<450) return;
+    turnBack();                            // tapping on skips the wait
+  }
   if(c.up) return;
   if(settings.mode==='rain' && !g.start) startClock();
 
@@ -1081,6 +1378,7 @@ function match(i1,i2){
 
 function miss(i1,i2){
   const a=g.deck[i1].a, b=g.deck[i2].a;
+  g.missAt=performance.now();
   sfx('miss');
   if(settings.say) say(b.name);
   [i1,i2].forEach(i=>g.deck[i].el.classList.add('nope'));
@@ -1115,6 +1413,7 @@ function march(i1,i2,a,done){
     land(); return;
   }
   const to=chip.getBoundingClientRect();
+  const landPx=parseFloat(getComputedStyle(chip).fontSize)||22;   // the pair's size in the ark
   let left=els.length;
   els.forEach((el,k)=>{
     const from=el.getBoundingClientRect();
@@ -1129,7 +1428,7 @@ function march(i1,i2,a,done){
 
     const tx=to.left+to.width*(k?.72:.28)-(from.left+from.width/2);
     const ty=to.top+to.height/2-(from.top+from.height/2);
-    const s=Math.max(.2,Math.min(1,22/(from.width*.46)));
+    const s=Math.max(.2,Math.min(1,landPx/(from.width*.46)));
     const hop=Math.min(64,Math.abs(ty)*.22+24);
     const anim=ghost.animate([
       {transform:'translate(0,0) scale(1)'},
@@ -1301,10 +1600,13 @@ function askBonus(a,who,done){
   $('bonus-title').textContent=`Two ${a.many}!`;
   $('bonus-q').textContent=`Where in the Bible do we read about the ${lower(a.name)}?`;
   const box=$('choices'); box.innerHTML='';
-  options.forEach(x=>{
+  options.forEach((x,k)=>{
     const b=document.createElement('button');
     b.type='button'; b.className='btn btn-secondary choice';
-    b.textContent=x.ref;
+    b.dataset.ref=x.ref;
+    b.setAttribute('aria-keyshortcuts',String(k+1));
+    b.innerHTML='<kbd class="ckey" aria-hidden="true">'+(k+1)+'</kbd><span class="cref"></span>';
+    b.querySelector('.cref').textContent=x.ref;
     b.addEventListener('click',()=>answerBonus(x,b));
     box.appendChild(b);
   });
@@ -1319,7 +1621,7 @@ function answerBonus(x,btn){
   const right = x===st.a;
   [...$('choices').children].forEach(b=>{
     b.disabled=true;
-    if(b.textContent===st.a.ref) b.dataset.mark='right';
+    if(b.dataset.ref===st.a.ref) b.dataset.mark='right';
   });
   if(!right) btn.dataset.mark='wrong';
   if(right){
@@ -1349,7 +1651,7 @@ function bonusContinue(){
 function intro(){
   if(settings.mode==='turns') return `${g.players[0].name} goes first. Find a pair!`;
   if(settings.mode==='rain') return `The rain is coming! Get every pair into the ark in ${fmtWords(SIZES[settings.size].rain)}. The clock starts with your first card.`;
-  return 'Tap a card to turn it over, then find its partner.';
+  return `${FINE.matches?'Click':'Tap'} a card to turn it over, then find its partner.`;
 }
 function clearRound(){
   g.round++;
@@ -1365,7 +1667,7 @@ function clearRound(){
 function newRound(){
   clearRound();
   Object.assign(g,{deck:newDeck(settings.size),open:[],found:0,total:settings.size,turns:0,turn:0,
-    busy:false,start:0,tickSec:0,rained:false,endMs:0,last:null,lastBy:0,bonus:0,ended:false});
+    busy:false,start:0,tickSec:0,rained:false,endMs:0,last:null,lastBy:0,bonus:0,ended:false,missAt:0});
   g.players = settings.mode==='turns'
     ? Array.from({length:settings.players},(_,k)=>({name:settings.names[k].trim()||`Player ${k+1}`,pairs:0,bonus:0}))
     : [];
@@ -1376,6 +1678,7 @@ function newRound(){
   paintClock();
   const msg=intro();
   stageText(msg);
+  fit();
   announce(msg);
   focusCard(0);
 }
@@ -1473,26 +1776,63 @@ function closeDialog(scrim){
   if(g.lastFocus && document.contains(g.lastFocus) && g.lastFocus!==document.body) g.lastFocus.focus();
   g.lastFocus=null;
 }
+/* One handler for the keyboard. Buttons keep their own Enter and Space;
+   a held key never repeats an action, and letters never fire while
+   someone types a name or holds Ctrl, Alt or Cmd. */
+const PRESS=['Enter',' ','Spacebar'];
+const NAV=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'];
+const isField=el=>!!el && (el.tagName==='INPUT' || el.tagName==='TEXTAREA' || el.tagName==='SELECT' || el.isContentEditable);
+const nothingFocused=()=>{ const a=document.activeElement; return !a || a===document.body || a===document.documentElement; };
 document.addEventListener('keydown',e=>{
+  const key=e.key||'';
+  const mods=e.ctrlKey || e.metaKey || e.altKey;
   const scrim=[...document.querySelectorAll('.scrim')].find(s=>!s.hidden);
-  if(!scrim) return;
-  if(e.key==='Escape'){
-    e.preventDefault();
-    if(scrim.id==='howto') closeDialog(scrim);
-    else if(scrim.id==='bonus') bonusContinue();
+  if(scrim){
+    if(key==='Escape'){
+      e.preventDefault();
+      if(scrim.id==='howto') closeDialog(scrim);
+      else if(scrim.id==='bonus') bonusContinue();
+      return;
+    }
+    if(key==='Tab'){
+      const focusables=[...scrim.querySelectorAll('button,input,a[href]')].filter(el=>!el.disabled && el.offsetParent!==null);
+      if(!focusables.length) return;
+      const first=focusables[0], last=focusables[focusables.length-1];
+      if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+      else if(!scrim.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+      return;
+    }
+    /* A key still held from the board must not answer or skip a dialog */
+    if(e.repeat){ if(PRESS.includes(key) || /^[1-9]$/.test(key)) e.preventDefault(); return; }
+    if(mods) return;
+    if(scrim.id==='bonus' && /^[1-9]$/.test(key)){
+      const b=$('choices').children[+key-1];
+      if(b && !b.disabled){ e.preventDefault(); b.click(); }
+    }else if(scrim.id==='result' && key.toLowerCase()==='r' && !$('read-all').hidden){
+      e.preventDefault(); $('read-all').click();
+    }
     return;
   }
-  if(e.key!=='Tab') return;
-  const focusables=[...scrim.querySelectorAll('button,input,a[href]')].filter(el=>!el.disabled && el.offsetParent!==null);
-  if(!focusables.length) return;
-  const first=focusables[0], last=focusables[focusables.length-1];
-  if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
-  else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+  if(!$('game').hidden){
+    if(e.repeat && PRESS.includes(key)){ e.preventDefault(); return; }
+    if(mods || isField(e.target)) return;
+    /* After a click on the page, the keys go back to the board */
+    if(nothingFocused() && (NAV.includes(key) || PRESS.includes(key))){
+      const c=g.deck.find(x=>x.el.tabIndex===0) || g.deck[0];
+      if(c){ e.preventDefault(); c.el.focus(); }
+      return;
+    }
+    if(!e.repeat && key.toLowerCase()==='r' && !$('st-say').hidden){ e.preventDefault(); $('st-say').click(); }
+    return;
+  }
+  /* Menu: Enter with nothing focused starts the game */
+  if(key==='Enter' && !mods && !e.repeat && nothingFocused()){ e.preventDefault(); $('start-btn').click(); }
 });
 
 $('bonus-go').addEventListener('click',bonusContinue);
 $('again').addEventListener('click',()=>{ g.lastFocus=null; newRound(); });
-$('res-menu').addEventListener('click',()=>{ g.lastFocus=null; showMenu(); });
+$('res-menu').addEventListener('click',()=>{ g.lastFocus=null; showMenu(true); });
 $('read-all').addEventListener('click',function(){ readAloud(this,this.dataset.text); });
 $('st-say').addEventListener('click',function(){ readAloud(this,this.dataset.text); });
 $('howto-open').addEventListener('click',()=>openDialog($('howto'),$('howto-close')));
@@ -1589,11 +1929,13 @@ function paintMenu(){
   $('sw-bonus').checked=settings.bonus;
   paintPlayerFields(); paintHints(); paintRecords();
 }
-function showMenu(){
+function showMenu(fromGame){
   clearRound();
   $('menu').hidden=false; $('game').hidden=true;
   paintMenu();
   window.scrollTo(0,0);
+  /* Focus never falls to the page: Start is ready for Enter */
+  if(fromGame===true) $('start-btn').focus({preventScroll:true});
 }
 
 document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener('change',()=>{
@@ -1623,10 +1965,21 @@ $('setup').addEventListener('submit',e=>{
   newRound();
 });
 
-$('to-menu').addEventListener('click',showMenu);
+$('to-menu').addEventListener('click',()=>showMenu(true));
 $('restart').addEventListener('click',newRound);
 
+/* Refit when the window, the fonts or the pointer change */
+window.addEventListener('resize',scheduleFit);
+[BIG,SIDE,FINE].forEach(mq=>{
+  try{ mq.addEventListener('change',scheduleFit); }catch(e){ try{ mq.addListener(scheduleFit); }catch(e2){} }
+});
+try{
+  document.fonts.ready.then(scheduleFit);
+  document.fonts.addEventListener('loadingdone',scheduleFit);
+}catch(e){}
+
 /* ---------- init ---------- */
+$('keys-read').hidden=!canSpeak;
 load();
 showMenu();
 })();
