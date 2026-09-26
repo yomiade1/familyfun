@@ -1,0 +1,2763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Scripture Scramble Relay</title>
+<meta name="description" content="Two teams race to put a Bible verse back in order, word by word. Built for tablets and computers, for ages 5 to 99. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack below renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<style>
+/* ============================================================
+   TOKENS
+   The same neutral system as the other games in the collection.
+   Colour comes from the printed cards: Team A's pale blue cards,
+   Team B's pale yellow cards, the gold reference card, navy words.
+   ============================================================ */
+:root{
+  --ff: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Word cards are set in Georgia, as on the printed cards */
+  --serif: Georgia, "Iowan Old Style", "Noto Serif", "Times New Roman", serif;
+
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r1:8px; --r2:12px; --r3:18px; --rf:999px;
+
+  --bg:#f4f3f1;
+  --surface:#ffffff;
+  --sunken:#eceae6;
+  --line:#e2dfda;
+  --line-strong:#cfcbc4;
+  --ink:#17161a;
+  --ink-2:#5e5b57;
+  --ink-3:#8a8680;
+  --focus:#2563c9;
+  --scrim:rgba(23,22,26,.45);
+  --veil:rgba(244,243,241,.72);
+  --shadow:0 12px 32px rgba(23,22,26,.16);
+
+  --navy:#1f3a5f;
+  --gold:#a8741a;
+  --card:#fbf5e8;
+  --card-line:#d9c496;
+
+  /* Team A blue and Team B yellow, as printed */
+  --t1:#2d6ca8; --t1-soft:#e3eef9; --t1-strong:#2d6ca8; --t1-edge:#a9c7e6;
+  --t2:#a8741a; --t2-soft:#fcf1d2; --t2-strong:#8a5f12; --t2-edge:#e2c77f;
+  --on-team:#ffffff;
+  /* The gold reference card: its own colour, not Team B's */
+  --ref-a:#f2c14e; --ref-b:#e4ae3f; --ref-edge:#b8862b; --ref-ink:#1f3a5f;
+  --ok:#2f7d4f;
+
+  --dur:160ms;
+  --ease:cubic-bezier(.2,0,0,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
+    --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+    --scrim:rgba(0,0,0,.6); --veil:rgba(18,18,20,.72); --shadow:0 12px 32px rgba(0,0,0,.5);
+    --navy:#a9c3e6; --gold:#dcab4f; --card:#1e1a15; --card-line:#4d412b;
+    --t1:#6ea5de; --t1-soft:#15253a; --t1-strong:#6ea5de; --t1-edge:#2f4c70;
+    --t2:#dcab4f; --t2-soft:#2b2312; --t2-strong:#dcab4f; --t2-edge:#5e4a22;
+    --on-team:#121214;
+    --ref-a:#d9a93c; --ref-b:#c9982e; --ref-edge:#e8c46a; --ref-ink:#14213a;
+    --ok:#6cc08f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
+  --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+  --scrim:rgba(0,0,0,.6); --veil:rgba(18,18,20,.72); --shadow:0 12px 32px rgba(0,0,0,.5);
+  --navy:#a9c3e6; --gold:#dcab4f; --card:#1e1a15; --card-line:#4d412b;
+  --t1:#6ea5de; --t1-soft:#15253a; --t1-strong:#6ea5de; --t1-edge:#2f4c70;
+  --t2:#dcab4f; --t2-soft:#2b2312; --t2-strong:#dcab4f; --t2-edge:#5e4a22;
+  --on-team:#121214;
+  --ref-a:#d9a93c; --ref-b:#c9982e; --ref-edge:#e8c46a; --ref-ink:#14213a;
+  --ok:#6cc08f;
+  color-scheme:dark;
+}
+/* Anything tagged with a team picks up that team's colours. */
+[data-team="0"]{--tc:var(--t1);--tc-soft:var(--t1-soft);--tc-strong:var(--t1-strong);--tc-edge:var(--t1-edge)}
+[data-team="1"]{--tc:var(--t2);--tc-soft:var(--t2-soft);--tc-strong:var(--t2-strong);--tc-edge:var(--t2-edge)}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+
+html,body{height:100%}
+body{
+  font-family:var(--ff);
+  background:var(--bg);
+  color:var(--ink);
+  font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+button,input{font:inherit;color:inherit}
+
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r1)}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+/* Buttons ---------------------------------------------------- */
+.btn{
+  font-family:inherit;font-size:1rem;font-weight:700;
+  padding:var(--s3) var(--s5);min-height:48px;
+  border-radius:var(--r2);border:1px solid transparent;cursor:pointer;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),
+             color var(--dur) var(--ease),transform var(--dur) var(--ease),filter var(--dur) var(--ease);
+}
+.btn:active{transform:scale(.985)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--ink);color:var(--bg);width:100%}
+.btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn-team{background:var(--tc-strong);color:var(--on-team)}
+.btn-quiet{
+  background:none;color:var(--ink-2);border:0;font-size:.875rem;font-weight:700;
+  padding:var(--s2) var(--s3);min-height:40px;border-radius:var(--r1);
+}
+.btn.big{min-height:64px;font-size:1.375rem;font-weight:800}
+.btn-mini{min-height:34px;padding:4px 12px;font-size:.8125rem;font-weight:800;border-radius:var(--rf)}
+@media (hover:hover){
+  .btn-primary:hover:not(:disabled){background:var(--ink-2)}
+  .btn-secondary:hover:not(:disabled){border-color:var(--line-strong)}
+  .btn-team:hover:not(:disabled){filter:brightness(1.08)}
+  .btn-quiet:hover:not(:disabled){color:var(--ink);background:var(--sunken)}
+}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.row{display:flex;gap:var(--s2)}
+.row .btn{flex:1;padding-left:var(--s3);padding-right:var(--s3)}
+
+/* ============================================================
+   MENU
+   One column on phones and small tablets; from 960px the title
+   and Start sit on the left and the settings on the right, so
+   Start is always in view on a laptop.
+   ============================================================ */
+.view{
+  min-height:100%;
+  display:flex;flex-direction:column;align-items:center;
+  padding:var(--s5) var(--s4) var(--s6);
+}
+.menu-grid{width:100%;max-width:440px;display:flex;flex-direction:column;gap:var(--s5)}
+.menu-side{display:flex;flex-direction:column;gap:var(--s4)}
+.home{align-self:flex-start;margin:calc(-1 * var(--s2)) 0 0 calc(-1 * var(--s3))}
+.masthead{display:flex;flex-direction:column;align-items:center;gap:var(--s2);text-align:center}
+.crest{display:block;width:170px;height:auto}
+.crest .k-a{fill:var(--t1-soft);stroke:var(--t1);stroke-width:1.5}
+.crest .k-b{fill:var(--t2-soft);stroke:var(--t2);stroke-width:1.5}
+.crest .k-ref{fill:var(--ref-a);stroke:var(--ref-edge);stroke-width:1.5}
+.crest .k-ink{fill:var(--navy)}
+.crest .k-refink{fill:var(--ref-ink)}
+.crest .k-dim{fill:var(--navy);opacity:.35}
+.masthead h1{
+  font-size:clamp(1.75rem,6.4vw,2.375rem);font-weight:800;
+  letter-spacing:-.02em;line-height:1.1;text-wrap:balance;
+}
+.lede{color:var(--ink-2);font-size:.9375rem;max-width:34ch}
+.opening{
+  margin-top:var(--s2);max-width:36ch;text-align:left;
+  padding:var(--s1) 0 var(--s1) var(--s3);border-left:2px solid var(--gold);
+  font-size:.875rem;font-style:italic;font-weight:600;color:var(--ink-2);line-height:1.55;
+}
+.opening cite{display:block;margin-top:var(--s1);font-size:.8125rem;font-style:normal;font-weight:700;color:var(--ink-3)}
+.side-links{display:flex;justify-content:center;flex-wrap:wrap;gap:var(--s1)}
+.device-note{font-size:.8125rem;font-weight:700;color:var(--ink-2);text-align:center}
+
+.resume{
+  display:flex;align-items:center;gap:var(--s3);
+  padding:var(--s3) var(--s3) var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r2);
+}
+.resume > div{flex:1;min-width:0}
+.resume .label{margin:0 0 2px}
+.resume-score{font-size:.9375rem;font-weight:700}
+.resume .btn{flex:none}
+
+form{display:flex;flex-direction:column;gap:var(--s5)}
+fieldset{border:0;min-width:0}
+legend,.label{
+  font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-3);margin-bottom:var(--s2);padding:0;
+}
+.hint{font-size:.8125rem;font-weight:600;color:var(--ink-2);margin-top:var(--s2)}
+
+.tlist{display:flex;flex-direction:column;gap:var(--s2)}
+.trow{display:flex;align-items:center;gap:var(--s2)}
+.trow .tag{
+  flex:none;width:30px;height:30px;border-radius:var(--r1);display:grid;place-items:center;
+  background:var(--tc-soft);color:var(--tc-strong);border:1.5px solid var(--tc);
+  font-size:.8125rem;font-weight:800;
+}
+.input{
+  flex:1;min-width:0;width:100%;padding:var(--s3) var(--s4);
+  font-size:1rem;font-weight:600;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease);
+}
+.input::placeholder{color:var(--ink-3);font-weight:400}
+.input:focus-visible{border-color:var(--focus);outline-offset:1px}
+@media (hover:hover){ .input:hover{border-color:var(--line-strong)} }
+
+/* Segmented control on real radios, so keyboard and AT work natively. */
+.seg{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:var(--s1);
+  background:var(--sunken);border-radius:var(--r2);padding:var(--s1)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:42px;padding:var(--s2) var(--s1);line-height:1.2;
+  font-size:.875rem;font-weight:700;color:var(--ink-2);
+  border-radius:var(--r1);cursor:pointer;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.seg input:checked + label{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(23,22,26,.08)}
+.seg input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
+.seg input:disabled + label{opacity:.4;cursor:not-allowed}
+@media (hover:hover){ .seg label:hover{color:var(--ink)} }
+
+.opts{display:flex;flex-direction:column;gap:var(--s2)}
+.switch{
+  position:relative;display:flex;align-items:center;gap:var(--s3);
+  padding:var(--s3) var(--s4);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease);
+}
+.sw-text{flex:1;min-width:0}
+.sw-t{display:block;font-weight:700}
+.sw-d{display:block;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
+.switch input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.sw-track{
+  flex:none;position:relative;width:42px;height:26px;border-radius:var(--rf);
+  background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line-strong);
+  transition:background var(--dur) var(--ease);
+}
+.sw-track::after{
+  content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:var(--rf);
+  background:var(--ink-3);transition:transform var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.switch input:checked + .sw-track{background:var(--ink);box-shadow:none}
+.switch input:checked + .sw-track::after{background:var(--bg);transform:translateX(16px)}
+.switch input:focus-visible + .sw-track{outline:2px solid var(--focus);outline-offset:2px}
+@media (hover:hover){ .switch:hover{border-color:var(--line-strong)} }
+
+@media (min-width:960px){
+  .view{padding:var(--s6) var(--s5)}
+  .menu-grid{
+    max-width:1040px;display:grid;align-items:start;justify-content:center;
+    grid-template-columns:minmax(0,400px) minmax(0,520px);column-gap:clamp(40px,6vw,96px);
+  }
+  .menu-side{position:sticky;top:var(--s6)}
+  .crest{width:200px}
+}
+
+/* ============================================================
+   GAME
+   A full-window app: a slim top bar and two boards that share
+   the rest of the screen. Card text is sized to fit each verse.
+   ============================================================ */
+html,body{overscroll-behavior:none}
+#game{
+  position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+.bar{
+  flex:none;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:var(--s2);
+  min-height:52px;padding:4px var(--s2);
+}
+.bar-l,.bar-r{display:flex;align-items:center;gap:2px;min-width:0}
+.bar-r{justify-content:flex-end}
+.bar-c{display:flex;align-items:center;justify-content:center;gap:var(--s2);min-width:0}
+.bar-verse{font-weight:800;font-size:1rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar-verse .clock{color:var(--ink-2)}
+.bar .btn-quiet{white-space:nowrap}
+.next-btn{min-height:44px;padding:8px 20px;width:auto}
+
+.arena{
+  flex:1;min-height:0;position:relative;
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px 10px;
+}
+#game .play,#game .ov,#game .call{touch-action:pan-x pan-y}
+#game[data-layout="stack"] .arena{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+.arena:focus{outline:none}
+
+.board{
+  position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;
+  background:var(--surface);border:2px solid var(--tc-edge);border-radius:var(--r3);
+  transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.board.won{border-color:var(--ref-edge);box-shadow:0 0 0 3px var(--ref-a)}
+.board.paused .play{opacity:.72}
+/* Across a table: Team B's half is turned to face them, and each pile sits by the middle */
+#game[data-stand="across"][data-layout="stack"] #board-1{transform:rotate(180deg);grid-row:1}
+#game[data-stand="across"][data-layout="stack"] #board-0{grid-row:2}
+#game[data-stand="across"][data-layout="stack"] .board{flex-direction:column-reverse}
+#game[data-stand="across"][data-layout="stack"] .play{grid-template-areas:"pile" "div" "line";grid-template-rows:auto auto auto}
+
+.bhead{
+  flex:none;display:flex;align-items:center;gap:var(--s2);min-height:44px;
+  padding:6px 8px 6px 10px;border-bottom:1px solid var(--line);
+}
+#game[data-stand="across"][data-layout="stack"] .bhead{border-bottom:0;border-top:1px solid var(--line)}
+.btag{
+  flex:none;width:28px;height:28px;border-radius:var(--r1);display:grid;place-items:center;
+  background:var(--tc-strong);color:var(--on-team);font-size:.875rem;font-weight:800;
+}
+.bname{min-width:0;max-width:40%;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bscore{
+  flex:none;min-width:2em;padding:1px 8px;border-radius:var(--rf);text-align:center;
+  background:var(--tc-soft);color:var(--tc-strong);font-weight:800;font-variant-numeric:tabular-nums;
+}
+.bmsg{flex:1;min-width:0;font-size:.875rem;font-weight:700;line-height:1.15;color:var(--ink-2);text-align:right;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.bmsg[data-tone="good"]{color:var(--ok)}
+.bmsg[data-tone="win"]{color:var(--tc-strong)}
+.bhead .btn-mini{flex:none}
+.stuck-btn{background:var(--surface);border:1px solid var(--tc-edge);color:var(--tc-strong)}
+.rest{
+  flex:none;width:28px;height:28px;border-radius:var(--rf);
+  background:conic-gradient(var(--tc) calc(var(--p,0) * 1turn),var(--sunken) 0);
+}
+
+.play{
+  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
+  display:grid;grid-template-areas:"line" "div" "pile";grid-template-rows:auto auto auto;align-content:start;
+  padding:10px;
+}
+.line,.pile{
+  font-size:var(--fs,20px);
+  display:flex;flex-wrap:wrap;align-content:flex-start;gap:.3em .32em;
+}
+.line{grid-area:line}
+.pile{grid-area:pile;position:relative}
+.divider{grid-area:div;height:14px;margin:0 2px;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+
+/* A word card */
+.card{
+  --floor:44px;--h:max(2.15em,var(--floor));
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  min-height:var(--h);min-width:1.9em;padding:.2em .55em;
+  font-family:var(--serif);font-size:1em;font-weight:700;line-height:1.15;color:var(--navy);
+  background:var(--tc-soft);border:1.5px solid var(--tc-edge);border-radius:.32em;
+  white-space:nowrap;cursor:pointer;touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  transition:transform 150ms var(--ease),box-shadow var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+@media (hover:hover) and (pointer:fine){ .card{--floor:36px} }
+.pile .card:nth-child(4n+1){transform:rotate(-1.2deg)}
+.pile .card:nth-child(4n+3){transform:rotate(1deg)}
+.card::before{  /* the team's corner notch, as printed */
+  content:"";position:absolute;top:3px;left:3px;width:.3em;height:.3em;min-width:5px;min-height:5px;
+  border-radius:2px;background:var(--tc);opacity:.8;
+}
+.card.gone{visibility:hidden}
+.card.ref{
+  font-size:.85em;min-height:max(calc(2.15em / .85),var(--floor));white-space:normal;text-align:center;max-width:12.5em;
+  color:var(--ref-ink);background:linear-gradient(160deg,var(--ref-a),var(--ref-b));border-color:var(--ref-edge);
+  gap:.35em;
+}
+.card.ref::before{display:none}
+.card.ref svg{flex:none;width:1em;height:1em}
+.card.q{background:var(--surface);border-style:dashed;border-color:var(--tc)}
+/* Face down: the same size as face up, so nothing moves when it turns over */
+.card.down{color:transparent;background:var(--tc);border-color:var(--tc)}
+.card.down::before{display:none}
+.card.down::after{
+  content:attr(data-tag);position:absolute;top:.25em;left:.35em;
+  font-family:var(--ff);font-size:.5em;font-weight:800;color:var(--card);letter-spacing:.04em;
+}
+.card.down.ref{background:var(--tc);border-color:var(--tc)}
+.card.down svg{visibility:hidden}
+.card.kb{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--tc-strong);z-index:1}
+.card.kb .keycap{display:block}
+.keycap{
+  display:none;position:absolute;top:-.8em;right:-.5em;padding:1px 5px;border-radius:5px;
+  font-family:var(--ff);font-size:max(.42em,10px);font-weight:800;line-height:1.3;
+  background:var(--tc-strong);color:var(--on-team);white-space:nowrap;
+}
+.card.glow{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--ref-a),0 0 20px 4px var(--ref-a)}
+.card.holding::after{
+  content:"";position:absolute;inset:-5px;border-radius:.45em;border:3px solid var(--tc-strong);
+  animation:hold 600ms linear forwards;
+}
+@keyframes hold{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.card.wobble{animation:wobble 360ms var(--ease)}
+@keyframes wobble{0%,100%{translate:0}20%{translate:-6px}40%{translate:6px}60%{translate:-4px}80%{translate:3px}}
+.card.pop{animation:pop 150ms var(--ease)}
+@keyframes pop{from{transform:scale(.8);opacity:.4}to{transform:none;opacity:1}}
+.card.flip{animation:flip 280ms var(--ease) both}
+@keyframes flip{0%{transform:rotateY(90deg)}100%{transform:none}}
+.card.sing{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--ref-a)}
+@media (hover:hover) and (pointer:fine){
+  .arena.mouse-ok .pile .card:not(.gone):not(.down):hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(23,22,26,.12)}
+}
+
+/* A space in the verse line: all the same width, so they give nothing away */
+.slot{
+  position:relative;display:inline-flex;min-width:2.6em;min-height:max(2.15em,44px);
+  border:2px dashed var(--ink-3);border-radius:.32em;
+}
+@media (hover:hover) and (pointer:fine){ .slot{min-height:max(2.15em,36px)} }
+.slot.full{border:0;min-width:0}
+.slot .card{flex:1}
+.slot.locked::after{
+  content:"✓";position:absolute;right:-.35em;top:-.45em;width:1.1em;height:1.1em;border-radius:50%;
+  display:grid;place-items:center;font-family:var(--ff);font-size:.55em;font-weight:800;
+  background:var(--ok);color:#fff;
+}
+.slot.ref-slot{border-color:var(--ref-edge);min-width:3.2em;align-items:center;justify-content:center;color:var(--ref-edge)}
+.slot.ref-slot svg{width:.9em;height:.9em}
+.slot.ref-slot.full{border:0}
+.slot.held{border-style:solid;border-color:var(--ref-edge);background:var(--ref-a);color:var(--ref-ink);
+  font-family:var(--serif);font-weight:700;opacity:.85}
+.slot.bad .card{box-shadow:0 0 0 3px var(--tc-strong)}
+
+/* The finished board: the empty pile becomes a message */
+.bwin{
+  grid-area:pile;align-self:start;position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;gap:var(--s2);
+  padding:var(--s3);text-align:center;border-radius:var(--r2);background:var(--tc-soft);
+}
+/* Stacked boards have short piles: title and button side by side */
+#game[data-layout="stack"] .bwin{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;text-align:left;padding:8px 12px}
+#game[data-layout="stack"] .bwin .btn{grid-column:2;grid-row:1 / span 2}
+.bwin-t{font-size:clamp(1.0625rem,1.6vw,1.5rem);font-weight:800;line-height:1.25;color:var(--tc-strong);text-wrap:balance}
+.bwin-s{font-size:clamp(.875rem,1.1vw,1.0625rem);font-weight:700;color:var(--ink-2);text-wrap:balance}
+.bwin .btn{min-height:42px;padding:8px 18px}
+
+.bkeys{
+  display:none;flex:none;flex-wrap:wrap;gap:4px 10px;padding:4px 10px 6px;
+  font-size:.75rem;font-weight:700;color:var(--ink-3);border-top:1px solid var(--line);
+}
+.bkeys kbd{
+  display:inline-block;min-width:1.6em;padding:0 4px;margin-right:2px;border-radius:4px;text-align:center;
+  font-family:var(--ff);font-size:.6875rem;font-weight:800;color:var(--ink-2);
+  background:var(--sunken);border:1px solid var(--line-strong);border-bottom-width:2px;
+}
+@media (hover:hover) and (pointer:fine){ #game:not([data-compact="true"]) .bkeys{display:flex} }
+
+/* Compact: small windows and phones */
+#game[data-compact="true"] .bhead{min-height:34px;padding:3px 6px}
+#game[data-compact="true"] .btag{width:22px;height:22px;font-size:.75rem}
+#game[data-compact="true"] .bname{font-size:.875rem}
+#game[data-compact="true"] .play{padding:6px}
+#game[data-compact="true"] .arena{gap:6px;padding:0 6px 6px}
+#game[data-compact="true"] .divider{height:10px}
+#game[data-compact="true"] .bhead{flex-wrap:wrap}
+#game[data-compact="true"] .bmsg{order:1;flex-basis:100%;min-height:1.15em;text-align:left;-webkit-line-clamp:1}
+#game[data-compact="true"] .call{padding:12px;gap:8px}
+#game[data-compact="true"] .call-keys{display:none}
+/* Bigger tap areas on touch screens without making the buttons bigger */
+@media (pointer:coarse){
+  .btn-mini{position:relative}
+  .btn-mini::after{content:"";position:absolute;inset:-6px -4px}
+  .bar .btn-quiet,.bwin .btn{min-height:44px}
+}
+
+/* The call screen sits over the face-down boards */
+.call{
+  position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:5;
+  width:min(600px,calc(100% - 24px));max-height:calc(100% - 16px);overflow:auto;
+  display:flex;flex-direction:column;gap:var(--s4);
+  padding:var(--s5);background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);box-shadow:var(--shadow);
+}
+.call h2{font-size:1.25rem;font-weight:800;text-align:center}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--s2)}
+.tile{
+  position:relative;min-height:56px;border-radius:var(--r2);cursor:pointer;
+  font-family:var(--serif);font-size:1.375rem;font-weight:700;color:var(--navy);
+  background:var(--card);border:1.5px solid var(--card-line);
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.tile.short{background:var(--sunken)}
+.tile[aria-pressed="true"]{border-color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
+.tile:disabled{cursor:default;opacity:.55}
+.tile .dots{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px}
+.tile .dot{width:8px;height:8px;border-radius:50%;background:var(--tc)}
+@media (hover:hover){ .tile:hover:not(:disabled){border-color:var(--navy)} }
+.call-info{text-align:center;font-weight:800;font-size:1.0625rem}
+.call-note{text-align:center;font-size:.875rem;font-weight:600;color:var(--ink-2)}
+.call-keys{font-size:.8125rem;color:var(--ink-2);text-align:center}
+.call-keys b{color:var(--ink)}
+
+.countdown{
+  position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;
+  background:var(--veil);
+  font-size:clamp(5rem,22vmin,13rem);font-weight:800;line-height:1;color:var(--navy);font-variant-numeric:tabular-nums;
+}
+.countdown span{animation:beat 900ms var(--ease)}
+@keyframes beat{from{transform:scale(1.35);opacity:.3}to{transform:none;opacity:1}}
+
+.toast{
+  position:absolute;left:50%;bottom:18px;translate:-50% 0;z-index:7;max-width:calc(100% - 32px);
+  padding:10px 18px;border-radius:var(--rf);background:var(--ink);color:var(--bg);
+  font-weight:700;font-size:.9375rem;text-align:center;box-shadow:var(--shadow);pointer-events:none;
+}
+
+/* ============================================================
+   AFTER THE RACE: challenge, everyone together, from memory
+   ============================================================ */
+.ov{
+  position:absolute;inset:0;z-index:8;display:grid;grid-template-rows:1fr;
+  background:var(--bg);overflow:auto;
+}
+.ov.across{grid-template-rows:1fr 1fr}
+.ov-half{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:var(--s4);overflow:auto;
+  padding:var(--s4) var(--s4) var(--s5);min-height:0}
+.ov-mirror{transform:rotate(180deg);border-bottom:1px dashed var(--line-strong)}
+.ov-inner{width:100%;max-width:960px;display:flex;flex-direction:column;align-items:center;gap:var(--s4);text-align:center}
+.ov h2{font-size:clamp(1.375rem,2.6vw,2.125rem);font-weight:800;line-height:1.2;text-wrap:balance}
+.ov .lead{font-size:clamp(1rem,1.5vw,1.25rem);font-weight:600;color:var(--ink-2);text-wrap:balance;max-width:48ch}
+.saycount{font-size:clamp(2.5rem,7vmin,4.5rem);font-weight:800;color:var(--navy);min-height:1.2em;font-variant-numeric:tabular-nums}
+.answer{
+  display:inline-flex;align-items:center;gap:.4em;padding:.3em .8em;border-radius:.4em;
+  font-family:var(--serif);font-size:clamp(1.75rem,4vw,3rem);font-weight:700;color:var(--navy);
+  background:var(--card);border:1.5px solid var(--card-line);
+}
+.answer.ref{color:var(--ref-ink);background:linear-gradient(160deg,var(--ref-a),var(--ref-b));border-color:var(--ref-edge)}
+.verse-cards{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:.3em .32em;
+  font-size:clamp(20px,3.1vw,48px);
+}
+.ov.across .verse-cards{font-size:clamp(16px,2.4vw,34px)}
+.vcard{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:2.1em;padding:.15em .5em;
+  font-family:var(--serif);font-weight:700;color:var(--navy);background:var(--card);
+  border:1.5px solid var(--card-line);border-radius:.32em;cursor:pointer;white-space:nowrap;
+  transition:background var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.vcard.ref{font-size:.85em;min-height:calc(2.1em / .85);gap:.35em;color:var(--ref-ink);
+  background:linear-gradient(160deg,var(--ref-a),var(--ref-b));border-color:var(--ref-edge)}
+.vcard.ref svg{width:1em;height:1em}
+.vcard.sing{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ref-a)}
+.vcard.down{color:transparent;background:var(--navy);border-color:var(--navy)}
+.vcard.down svg{visibility:hidden}
+.vcard.down.ref{background:var(--navy);border-color:var(--navy)}
+.ov-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2);width:100%;max-width:640px}
+.ov-actions .btn{flex:1 1 200px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);width:100%;max-width:640px}
+.check{
+  display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:var(--s2) var(--s4);cursor:pointer;
+  background:var(--surface);border:2px solid var(--tc-edge);border-radius:var(--r2);text-align:left;font-weight:800;
+}
+.check input{width:22px;height:22px;accent-color:var(--tc-strong);flex:none}
+.check span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.check:has(input:checked){background:var(--tc-soft);border-color:var(--tc)}
+
+@media (forced-colors:active){ .card.down,.vcard.down{forced-color-adjust:none} }
+
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+/* ============================================================
+   DIALOGS
+   ============================================================ */
+.scrim{
+  position:fixed;inset:0;z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:var(--s4);
+  background:var(--scrim);
+}
+.sheet{
+  width:100%;max-width:420px;
+  max-height:calc(100vh - 2 * var(--s4));max-height:calc(100dvh - 2 * var(--s4));
+  display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
+  padding:var(--s5);box-shadow:var(--shadow);
+  animation:rise 200ms var(--ease);
+}
+.sheet.wide{max-width:640px}
+@keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.sheet h2{font-size:1.375rem;font-weight:800;letter-spacing:-.01em;line-height:1.2;text-wrap:balance}
+.sheet .sub{color:var(--ink-2);margin-top:var(--s1);font-size:.9375rem;font-weight:600}
+.sheet .actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s5);flex:none}
+.sheet .actions .btn{flex:1 1 140px;padding-left:var(--s3);padding-right:var(--s3)}
+.sheet .stack{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s4)}
+.sheet .stack .btn{width:100%;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.sheet .stack .btn small{font-size:.8125rem;font-weight:600;color:var(--ink-2)}
+/* The scrollbar sits in the sheet's padding instead of against the content. */
+.scroll{
+  overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:var(--s4);
+  margin-right:calc(-1 * var(--s4));padding-right:var(--s4);
+}
+.verse{
+  padding-left:var(--s3);border-left:2px solid var(--gold);
+  font-size:.9375rem;font-weight:700;font-style:italic;line-height:1.55;color:var(--ink-2);
+}
+.verse cite{display:block;margin-top:var(--s1);font-size:.875rem;font-style:normal;font-weight:800;color:var(--t2-strong)}
+
+.srows{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s4)}
+.srow{
+  display:flex;align-items:center;gap:var(--s2);min-height:56px;
+  padding:var(--s2) var(--s2) var(--s2) var(--s4);background:var(--sunken);border-radius:var(--r2);
+}
+.srow .tagdot,.frows .tagdot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.srow .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .sc{min-width:2.2ch;text-align:center;font-size:1.375rem;font-weight:800;font-variant-numeric:tabular-nums}
+.icon-btn{
+  flex:none;width:40px;height:40px;border-radius:var(--r1);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);
+  font-size:1.25rem;font-weight:800;line-height:1;
+}
+.icon-btn:disabled{opacity:.4;cursor:not-allowed}
+
+.final-head{text-align:center}
+.final-head .crest{margin:0 auto var(--s3);width:140px}
+.frows{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.frows li{
+  display:flex;align-items:center;gap:var(--s3);min-height:56px;
+  padding:var(--s2) var(--s4);border-radius:var(--r2);background:var(--sunken);
+}
+.frows .nm{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frows .stars{font-size:.875rem;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.frows .sc{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.frows li.win{background:var(--tc-soft);box-shadow:inset 0 0 0 2px var(--tc)}
+.vlist{list-style:none;display:flex;flex-direction:column;gap:2px;font-size:.875rem}
+.vlist li{display:flex;align-items:center;gap:var(--s2);padding:6px 0;border-bottom:1px solid var(--line)}
+.vlist .vn{width:1.8em;flex:none;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.vlist .vr{flex:1;min-width:0;font-weight:700}
+.vlist .vw{display:flex;gap:3px;align-items:center;flex:none;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.vlist .tagdot{width:10px;height:10px}
+
+/* Leader's answer sheet */
+.answers{width:100%;border-collapse:collapse;font-size:.875rem}
+.answers th{font-size:.6875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line-strong)}
+.answers td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.answers tr.short td{background:var(--sunken)}
+.answers .num{font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.answers .v{font-family:var(--serif);font-weight:700;color:var(--navy)}
+.answers .r{font-weight:700;white-space:nowrap}
+.answers .t{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+@media (max-width:560px){
+  .answers th:nth-child(4),.answers td:nth-child(4){display:none}
+  .answers .r{white-space:normal}
+  .answers th,.answers td{padding-left:4px;padding-right:4px}
+}
+.table-wrap{overflow-x:auto}
+
+.howto-body{margin-top:var(--s4)}
+.howto-body > p{font-size:.9375rem}
+.howto-body h3{margin-top:var(--s2)}
+.steps{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s2)}
+.tips{padding-left:1.1em;display:flex;flex-direction:column;gap:var(--s1);color:var(--ink-2)}
+.tips b{color:var(--ink)}
+.keys-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.keys-table th,.keys-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.keys-table th{font-size:.6875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.keys-table kbd{font-family:var(--ff);font-weight:800;font-size:.8125rem;padding:0 5px;border-radius:4px;background:var(--sunken);border:1px solid var(--line-strong)}
+
+/* ============================================================
+   RESPONSIVE + MOTION
+   ============================================================ */
+@media (max-height:520px){ .crest,.opening{display:none} }
+@media (max-height:700px){ .menu-side.has-resume .opening{display:none} }
+@media (max-width:360px){ .bar.has-next .bar-verse{display:none} }
+@media (max-width:560px){
+  #fs-btn{display:none}
+  .bar .btn-quiet{padding:6px 8px}
+  .bar-verse{font-size:.9375rem}
+}
+@media (max-width:380px){
+  .view{padding-top:var(--s4);padding-bottom:var(--s5)}
+  .sheet{padding:var(--s4)}
+  .call{padding:var(--s4)}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+  .pile .card{transform:none !important}
+  .card.wobble{outline:3px solid var(--tc-strong);outline-offset:2px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="book" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5c2.6-.9 5.5-.6 8 .9v13c-2.5-1.5-5.4-1.8-8-.9zm18 0c-2.6-.9-5.5-.6-8 .9v13c2.5-1.5 5.4-1.8 8-.9z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="menu-grid">
+    <div class="menu-side">
+      <a class="btn btn-quiet home" href="index.html">&larr; All games</a>
+
+      <header class="masthead">
+        <!-- Scrambled word cards from both teams around the gold reference card -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-a" x="14" y="16" width="52" height="24" rx="5" transform="rotate(-9 40 28)"/>
+          <rect class="k-ink" x="22" y="25" width="28" height="5" rx="2.5" transform="rotate(-9 40 28)"/>
+          <rect class="k-b" x="104" y="14" width="50" height="24" rx="5" transform="rotate(8 129 26)"/>
+          <rect class="k-ink" x="112" y="23" width="22" height="5" rx="2.5" transform="rotate(8 129 26)"/>
+          <rect class="k-b" x="10" y="62" width="48" height="24" rx="5" transform="rotate(7 34 74)"/>
+          <rect class="k-ink" x="18" y="71" width="30" height="5" rx="2.5" transform="rotate(7 34 74)"/>
+          <rect class="k-a" x="110" y="60" width="48" height="24" rx="5" transform="rotate(-6 134 72)"/>
+          <rect class="k-ink" x="118" y="69" width="18" height="5" rx="2.5" transform="rotate(-6 134 72)"/>
+          <rect class="k-ref" x="56" y="30" width="56" height="40" rx="7"/>
+          <path class="k-refink" d="M66 41c4-1.5 8.5-1 12.5 1.4v17c-4-2.4-8.5-2.9-12.5-1.4zm36 0c-4-1.5-8.5-1-12.5 1.4v17c4-2.4 8.5-2.9 12.5-1.4z"/>
+        </svg>
+        <h1>Scripture Scramble Relay</h1>
+        <p class="lede">Two teams race to put a Bible verse back in order, word by word.</p>
+        <blockquote class="opening">
+          “Thy word have I hid in mine heart, that I might not sin against thee.”
+          <cite>Psalm 119:11</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Game in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+
+      <button class="btn btn-primary big" type="submit" form="setup" id="start-btn">Start game</button>
+      <p class="device-note" id="device-note" hidden>Best on a tablet or computer. On a phone, play the short verses.</p>
+      <p class="device-note" id="awake-tip" hidden>Tip: turn off Auto-Lock while you play, so the screen stays on.</p>
+      <div class="side-links">
+        <button class="btn btn-quiet" type="button" id="howto-open">How to play</button>
+        <button class="btn btn-quiet" type="button" id="sheet-open">Leader’s answer sheet</button>
+      </div>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Teams</legend>
+        <div class="tlist">
+          <div class="trow" data-team="0">
+            <span class="tag" aria-hidden="true">A</span>
+            <label class="sr-only" for="team-name-0">Team A name</label>
+            <input class="input" id="team-name-0" type="text" maxlength="16" placeholder="Team A" autocomplete="off" spellcheck="false"/>
+          </div>
+          <div class="trow" data-team="1">
+            <span class="tag" aria-hidden="true">B</span>
+            <label class="sr-only" for="team-name-1">Team B name</label>
+            <input class="input" id="team-name-1" type="text" maxlength="16" placeholder="Team B" autocomplete="off" spellcheck="false"/>
+          </div>
+        </div>
+        <p class="hint">Split into two teams, and mix the ages.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Verses</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="set" id="set-short" value="short"/><label for="set-short">Short 1–6</label>
+          <input type="radio" name="set" id="set-long" value="long"/><label for="set-long">Longer 7–12</label>
+          <input type="radio" name="set" id="set-all" value="all"/><label for="set-all">All 12</label>
+        </div>
+        <p class="hint" id="set-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Checking</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="check" id="chk-little" value="little"/><label for="chk-little">Little ones</label>
+          <input type="radio" name="check" id="chk-standard" value="standard"/><label for="chk-standard">Standard</label>
+          <input type="radio" name="check" id="chk-tricky" value="tricky"/><label for="chk-tricky">Tricky</label>
+        </div>
+        <p class="hint" id="check-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Where teams stand</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="stand" id="st-side" value="side"/><label for="st-side">Side by side</label>
+          <input type="radio" name="stand" id="st-across" value="across"/><label for="st-across">Across a table</label>
+        </div>
+        <p class="hint" id="stand-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <div class="opts">
+          <label class="switch" for="sw-relay">
+            <span class="sw-text">
+              <span class="sw-t">Make it a relay</span>
+              <span class="sw-d">Put the screen at one end of the room. Runners turn over one card at a time. Best with short verses.</span>
+            </span>
+            <input type="checkbox" id="sw-relay" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch" for="sw-read">
+            <span class="sw-text">
+              <span class="sw-t">Read the verse before Go</span>
+              <span class="sw-d">For children who can’t read yet. It never reads where the verse is found.</span>
+            </span>
+            <input type="checkbox" id="sw-read" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch" for="sw-mouse" id="row-mouse">
+            <span class="sw-text">
+              <span class="sw-t">Mouse can move cards in a race</span>
+              <span class="sw-d">Leave this off on a computer, so each team uses its own keys.</span>
+            </span>
+            <input type="checkbox" id="sw-mouse" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch" for="sw-sound">
+            <span class="sw-text">
+              <span class="sw-t">Sounds</span>
+              <span class="sw-d">Countdown ticks, a tock for each card and a fanfare for the winners.</span>
+            </span>
+            <input type="checkbox" id="sw-sound" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Challenges for older players</legend>
+        <div class="opts">
+          <label class="switch" for="sw-ref">
+            <span class="sw-text">
+              <span class="sw-t">Reference Challenge</span>
+              <span class="sw-d">The leader keeps back the gold reference card. Name the book, chapter and verse for +1 point.</span>
+            </span>
+            <input type="checkbox" id="sw-ref" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch" for="sw-missing">
+            <span class="sw-text">
+              <span class="sw-t">Missing Word</span>
+              <span class="sw-d">The leader secretly removes one word card. The team must say the missing word for +1 point.</span>
+            </span>
+            <input type="checkbox" id="sw-missing" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+          <label class="switch" for="sw-memory">
+            <span class="sw-text">
+              <span class="sw-t">From Memory</span>
+              <span class="sw-d">After the round, turn the cards face down. Who can say the whole verse?</span>
+            </span>
+            <input type="checkbox" id="sw-memory" role="switch"/>
+            <span class="sw-track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </fieldset>
+    </form>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" data-layout="side" data-stand="side" data-compact="false" hidden>
+  <div class="bar">
+    <div class="bar-l">
+      <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+      <button class="btn btn-quiet" type="button" id="fs-btn" hidden>Full screen</button>
+    </div>
+    <div class="bar-c">
+      <p class="bar-verse" id="bar-verse"><span id="bar-n"></span><span class="clock" id="bar-clock"></span></p>
+      <button class="btn btn-primary next-btn" type="button" id="next-btn" hidden>Next &rarr;</button>
+    </div>
+    <div class="bar-r">
+      <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+      <button class="btn btn-quiet" type="button" id="leader-btn">Leader</button>
+    </div>
+  </div>
+
+  <div class="arena" id="arena" tabindex="-1" aria-label="The race">
+    <section class="board" id="board-0" data-team="0" aria-labelledby="bname-0">
+      <header class="bhead">
+        <span class="btag" aria-hidden="true">A</span>
+        <span class="bname" id="bname-0"></span>
+        <span class="bscore" id="bscore-0"></span>
+        <span class="bmsg" id="bmsg-0"></span>
+        <span class="rest" id="rest-0" hidden></span>
+        <button class="btn btn-mini stuck-btn" type="button" id="stuck-0" hidden>Stuck?</button>
+        <button class="btn btn-mini stuck-btn" type="button" id="showrest-0" hidden>Show us the rest</button>
+      </header>
+      <div class="play" id="play-0">
+        <div class="line" id="line-0" role="list" aria-label="Team A verse line"></div>
+        <div class="divider" aria-hidden="true"></div>
+        <div class="pile" id="pile-0" aria-label="Team A cards"></div>
+        <div class="bwin" id="bwin-0" hidden>
+          <p class="bwin-t" id="bwin-t-0"></p>
+          <p class="bwin-s" id="bwin-s-0"></p>
+          <button class="btn btn-team" type="button" id="sing-0" data-label="Read it with us">Read it with us</button>
+        </div>
+      </div>
+      <footer class="bkeys" aria-hidden="true">
+        <span><kbd data-code="KeyW">W</kbd><kbd data-code="KeyA">A</kbd><kbd data-code="KeyS">S</kbd><kbd data-code="KeyD">D</kbd> move</span>
+        <span><kbd>Space</kbd> put down</span>
+        <span><kbd data-code="KeyQ">Q</kbd> take back</span>
+        <span class="hear-hint"><kbd data-code="KeyE">E</kbd> hear</span>
+      </footer>
+    </section>
+
+    <section class="board" id="board-1" data-team="1" aria-labelledby="bname-1">
+      <header class="bhead">
+        <span class="btag" aria-hidden="true">B</span>
+        <span class="bname" id="bname-1"></span>
+        <span class="bscore" id="bscore-1"></span>
+        <span class="bmsg" id="bmsg-1"></span>
+        <span class="rest" id="rest-1" hidden></span>
+        <button class="btn btn-mini stuck-btn" type="button" id="stuck-1" hidden>Stuck?</button>
+        <button class="btn btn-mini stuck-btn" type="button" id="showrest-1" hidden>Show us the rest</button>
+      </header>
+      <div class="play" id="play-1">
+        <div class="line" id="line-1" role="list" aria-label="Team B verse line"></div>
+        <div class="divider" aria-hidden="true"></div>
+        <div class="pile" id="pile-1" aria-label="Team B cards"></div>
+        <div class="bwin" id="bwin-1" hidden>
+          <p class="bwin-t" id="bwin-t-1"></p>
+          <p class="bwin-s" id="bwin-s-1"></p>
+          <button class="btn btn-team" type="button" id="sing-1" data-label="Read it with us">Read it with us</button>
+        </div>
+      </div>
+      <footer class="bkeys" aria-hidden="true">
+        <span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> move</span>
+        <span><kbd>Enter</kbd> put down</span>
+        <span><kbd>⌫</kbd> take back</span>
+        <span class="hear-hint"><kbd data-code="Slash">/</kbd> hear</span>
+      </footer>
+    </section>
+
+    <!-- Call a verse: the boards wait face down behind it -->
+    <section class="call" id="call" aria-labelledby="call-title" hidden>
+      <h2 id="call-title">Call a verse</h2>
+      <div class="tiles" id="tiles"></div>
+      <p class="call-info" id="call-info"></p>
+      <p class="call-note" id="call-note" hidden></p>
+      <p class="call-keys" id="call-keys" hidden>On a computer, <b>Team A</b> uses W A S D and Space. <b>Team B</b> uses the arrow keys and Enter.</p>
+      <button class="btn btn-primary big" type="button" id="go-btn">Go!</button>
+    </section>
+
+    <div class="countdown" id="countdown" aria-hidden="true" hidden><span id="count-n">3</span></div>
+    <p class="toast" id="toast" role="status" hidden></p>
+
+    <!-- After the race -->
+    <section class="ov" id="ov" aria-labelledby="ov-title" hidden>
+      <div class="ov-half ov-mirror" id="ov-mirror" aria-hidden="true"></div>
+      <div class="ov-half">
+        <div class="ov-inner">
+          <h2 id="ov-title" tabindex="-1"></h2>
+          <p class="lead" id="ov-lead"></p>
+          <p class="saycount" id="ov-count" aria-live="polite" hidden></p>
+          <div id="ov-answer" hidden></div>
+          <div class="verse-cards" id="ov-cards" hidden></div>
+          <div class="checks" id="ov-checks" hidden>
+            <label class="check" data-team="0"><input type="checkbox" id="ov-check-0"/><span id="ov-check-0-l"></span></label>
+            <label class="check" data-team="1"><input type="checkbox" id="ov-check-1"/><span id="ov-check-1-l"></span></label>
+          </div>
+          <div class="ov-actions" id="ov-actions">
+            <button class="btn btn-secondary" type="button" id="ov-say"></button>
+            <button class="btn btn-secondary" type="button" id="ov-show"></button>
+            <button class="btn btn-secondary" type="button" id="ov-read" data-label="Read it aloud">Read it aloud</button>
+            <button class="btn btn-primary" type="button" id="ov-next"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="board" id="measure" data-team="0" aria-hidden="true" style="position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;border:0;background:none"></div>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Scores</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a score.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="scores-keep">Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= LEADER ================= -->
+<div class="scrim" id="leader" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="leader-title">
+    <h2 id="leader-title">Leader</h2>
+    <p class="sub">The race is still running.</p>
+    <div class="stack">
+      <button class="btn btn-secondary" type="button" id="lead-show">Show the answer<small>Nobody scores, and the verse counts as played.</small></button>
+      <button class="btn btn-secondary" type="button" id="lead-again">Shuffle and start again<small>The same verse is dealt again and isn’t counted.</small></button>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="lead-keep">Keep going</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= LEAVE ================= -->
+<div class="scrim" id="confirm" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-sub">
+    <h2 id="confirm-title">Leave this race?</h2>
+    <p class="sub" id="confirm-sub">This verse will be dealt again when you come back.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="confirm-stay">Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="confirm-leave">Leave</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <div>
+        <h3 class="label">Verses played</h3>
+        <ol class="vlist" id="final-verses"></ol>
+      </div>
+      <p class="verse">“Thy word have I hid in mine heart, that I might not sin against thee.” <cite>Psalm 119:11</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ANSWER SHEET ================= -->
+<div class="scrim" id="sheet" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <h2 id="sheet-title">Leader’s answer sheet</h2>
+    <p class="sub" id="sheet-sub"></p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div class="table-wrap">
+        <table class="answers">
+          <thead><tr><th>#</th><th>Verse (KJV)</th><th>Reference</th><th>Cards</th><th>Best</th></tr></thead>
+          <tbody id="sheet-rows"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="sheet-note"></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="sheet-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <ol class="steps">
+        <li>Split into two teams, and mix the ages.</li>
+        <li>The leader calls a verse number. The game shuffles that verse’s cards for each team and places them face down.</li>
+        <li>On “Go!”, each team turns its cards over and puts the words in the right order. The gold card shows where the verse is found.</li>
+        <li>When a team finishes, everyone on it stands and reads the verse aloud together. The game checks it against the answer sheet.</li>
+        <li>The first correct team scores 1 point. Then everyone says the verse together once more.</li>
+      </ol>
+      <h3 class="label">Moving the cards</h3>
+      <ul class="tips">
+        <li><b>Touch:</b> tap a card to put it in the next empty space. Tap a card in the line to send it back.<span class="hear-hint"> Press and hold a card to hear it.</span></li>
+        <li><b>Computer:</b> each team has its own keys, so both can race on one keyboard. Eyes on your own cards!</li>
+      </ul>
+      <table class="keys-table">
+        <thead><tr><th></th><th>Team A</th><th>Team B</th></tr></thead>
+        <tbody>
+          <tr><td>Move</td><td><kbd data-code="KeyW">W</kbd> <kbd data-code="KeyA">A</kbd> <kbd data-code="KeyS">S</kbd> <kbd data-code="KeyD">D</kbd></td><td><kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd></td></tr>
+          <tr><td>Put down</td><td><kbd>Space</kbd></td><td><kbd>Enter</kbd></td></tr>
+          <tr><td>Take back</td><td><kbd data-code="KeyQ">Q</kbd></td><td><kbd>Backspace</kbd></td></tr>
+          <tr class="hear-hint"><td>Hear</td><td><kbd data-code="KeyE">E</kbd></td><td><kbd data-code="Slash">/</kbd></td></tr>
+        </tbody>
+      </table>
+      <h3 class="label">Make it a relay (more active)</h3>
+      <ul class="tips">
+        <li>Put the screen at one end of the room. Players take turns running to turn over one card at a time, and the team builds the verse as the cards arrive.</li>
+        <li>Walk near the computer, keep a tablet flat, and watch out for cables.</li>
+      </ul>
+      <h3 class="label">Challenges for older players</h3>
+      <ul class="tips">
+        <li><b>Reference Challenge:</b> the leader keeps back the gold reference card. Name the book, chapter and verse for +1 point.</li>
+        <li><b>Missing Word:</b> the leader secretly removes one word card. The team must say the missing word for +1 point.</li>
+        <li><b>From Memory:</b> after the round, turn the cards face down. Who can say the whole verse?</li>
+      </ul>
+      <h3 class="label">Tips for all ages</h3>
+      <ul class="tips">
+        <li>Verses 1–6 are short, which is perfect for ages 5–8. Verses 7–12 are longer.</li>
+        <li><b>Human Verse:</b> give each person one or two cards and have them line up in order holding them. It makes a great family photo!</li>
+        <li><b>Stuck?</b> After 30 seconds, a team can ask for help: the right start stays and the next card glows.</li>
+      </ul>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="sr-only" role="status" aria-live="polite" id="announce"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   CONTENT
+   Word for word from "4 - Scripture Scramble Relay.docx" (KJV):
+   the Leader's Answer Sheet and the word cards. Each word card
+   keeps its punctuation, and repeated words stay in.
+   ============================================================ */
+const VERSES=[
+  {n: 1, ref:'1 Thessalonians 5:17',
+   words:['Pray','without','ceasing.']},
+  {n: 2, ref:'Psalm 23:1',
+   words:['The','LORD','is','my','shepherd;','I','shall','not','want.']},
+  {n: 3, ref:'Genesis 1:1',
+   words:['In','the','beginning','God','created','the','heaven','and','the','earth.']},
+  {n: 4, ref:'Psalm 56:3',
+   words:['What','time','I','am','afraid,','I','will','trust','in','thee.']},
+  {n: 5, ref:'Philippians 4:13',
+   words:['I','can','do','all','things','through','Christ','which','strengtheneth','me.']},
+  {n: 6, ref:'Ephesians 6:1',
+   words:['Children,','obey','your','parents','in','the','Lord:','for','this','is','right.']},
+  {n: 7, ref:'Psalm 119:105',
+   words:['Thy','word','is','a','lamp','unto','my','feet,','and','a','light','unto','my','path.']},
+  {n: 8, ref:'Psalm 133:1',
+   words:['Behold,','how','good','and','how','pleasant','it','is','for','brethren','to','dwell','together','in','unity!']},
+  {n: 9, ref:'Proverbs 3:5',
+   words:['Trust','in','the','LORD','with','all','thine','heart;','and','lean','not','unto','thine','own','understanding.']},
+  {n:10, ref:'Psalm 118:24',
+   words:['This','is','the','day','which','the','LORD','hath','made;','we','will','rejoice','and','be','glad','in','it.']},
+  {n:11, ref:'Matthew 6:33',
+   words:['But','seek','ye','first','the','kingdom','of','God,','and','his','righteousness;','and','all','these','things','shall','be','added','unto','you.']},
+  {n:12, ref:'John 3:16',
+   words:['For','God','so','loved','the','world,','that','he','gave','his','only','begotten','Son,','that','whosoever','believeth','in','him','should','not','perish,','but','have','everlasting','life.']}
+];
+/* The printed card counts: one card per word plus the gold reference card */
+const PRINTED_CARDS=[4,10,11,11,11,12,15,16,16,18,21,26];
+VERSES.forEach((v,i)=>{ if(v.words.length+1!==PRINTED_CARDS[i]) console.warn(`Verse ${v.n} has ${v.words.length+1} cards, printed ${PRINTED_CARDS[i]}`); });
+
+const SETS={__proto__:null,
+  short:{test:n=>n<=6,  hint:'Verses 1–6 are short, which is perfect for ages 5–8.'},
+  long: {test:n=>n>=7,  hint:'Verses 7–12 are longer, for older players.'},
+  all:  {test:()=>true, hint:'All 12 verses, from the shortest to John 3:16.'}
+};
+const CHECKS={__proto__:null,
+  little:  'Each card is checked as it lands, and a wrong card wobbles back. Great for ages 5–8.',
+  standard:'Checked when the line is full. The right start stays, and the rest go back to the pile.',
+  tricky:  'Checked when the line is full. You only find out how many are in the right place.'
+};
+const STANDS={__proto__:null,
+  side:  'Both teams face the screen: Team A on the left, Team B on the right. On a tall screen Team A is on top.',
+  across:'For a tablet lying flat between the teams: Team B’s half is turned to face them.'
+};
+/* Team keys, matched by position (e.code) so other keyboard layouts work */
+const KEYS={
+  KeyA:[0,'left'],KeyD:[0,'right'],KeyW:[0,'up'],KeyS:[0,'down'],Space:[0,'put'],KeyQ:[0,'back'],KeyE:[0,'hear'],
+  ArrowLeft:[1,'left'],ArrowRight:[1,'right'],ArrowUp:[1,'up'],ArrowDown:[1,'down'],
+  Enter:[1,'put'],NumpadEnter:[1,'put'],Backspace:[1,'back'],Slash:[1,'hear'],NumpadDivide:[1,'hear']
+};
+const PUT_KEY=['Space','Enter'];
+const TAGS=['A','B'];
+const BOOK='<svg aria-hidden="true" focusable="false"><use href="#book"/></svg>';
+
+const $=id=>document.getElementById(id);
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+const finePointer=window.matchMedia('(hover:hover) and (pointer:fine)');
+const anyTouch=('ontouchstart' in window) || navigator.maxTouchPoints>0;
+const canSpeak=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+const now=()=>performance.now();
+
+const settings={teams:['',''],set:'short',check:'standard',stand:'side',relay:false,read:false,mouse:false,sound:true,
+  ref:false,missing:false,memory:false};
+let best={};      // best time per verse: {n:{secs,team}}
+let hearts=[];    // verses someone has said from memory
+let saved=null;   // an unfinished game
+
+/* g holds the game; b (one per team) holds each board during a verse */
+const g={
+  live:false, phase:'', teams:[], cfg:null, played:[], adj:[0,0], cur:null,
+  n:0, verse:null, cards:[], target:[], W:0, hasGold:true, missing:-1, order:[], boards:[],
+  startAt:0, hideAt:0, tick:null, winTimer:null, token:0, steps:[], step:0, entry:null,
+  lastFocus:null, fitTimer:null, fitFailed:false, toastTimer:null, countTimer:null,
+  armAt:0, listening:false, keysUsed:false
+};
+
+/* ---------- storage ---------- */
+function validGame(d){
+  const isN=n=>Number.isInteger(n) && n>=1 && n<=12;
+  const pair=a=>Array.isArray(a) && a.length===2 && a.every(x=>typeof x==='boolean');
+  if(!d || d.v!==1 || !Array.isArray(d.teams) || d.teams.length!==2 || !d.teams.every(t=>typeof t==='string')) return false;
+  if(!d.cfg || !SETS[d.cfg.set] || !CHECKS[d.cfg.check] || !STANDS[d.cfg.stand]) return false;
+  if(!Array.isArray(d.adj) || d.adj.length!==2 || !d.adj.every(Number.isInteger)) return false;
+  if(!Array.isArray(d.played) || !d.played.every(p=>p && isN(p.n) && pair(p.win) && pair(p.miss) && pair(p.ref) && pair(p.mem) && typeof p.shown==='boolean' &&
+    Array.isArray(p.secs) && p.secs.length===2 && p.secs.every(x=>x===null || (typeof x==='number' && x>=0)))) return false;
+  if(new Set(d.played.map(p=>p.n)).size!==d.played.length) return false;
+  if(!d.cur || !isN(d.cur.n) || !['call','won','missing','ref','together','memory'].includes(d.cur.phase)) return false;
+  if(!Number.isInteger(d.cur.missing) || d.cur.missing<-1 || d.cur.missing>=VERSES[d.cur.n-1].words.length) return false;
+  const inGame=d.played.some(p=>p.n===d.cur.n);
+  return d.cur.phase==='call' ? !inGame : inGame;
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem('scriptureScramble')||'{}');
+    if(d.s) Object.assign(settings,d.s);
+    if(d.best && typeof d.best==='object'){
+      best={};
+      for(const [k,v] of Object.entries(d.best)) if(/^([1-9]|1[0-2])$/.test(k) && v && typeof v.secs==='number' && v.secs>=0 && typeof v.team==='string') best[k]=v;
+    }
+    if(Array.isArray(d.hearts)) hearts=d.hearts.filter(n=>Number.isInteger(n) && n>=1 && n<=12);
+    if(validGame(d.game)) saved=d.game;
+  }catch(e){}
+  if(!Array.isArray(settings.teams)) settings.teams=['',''];
+  settings.teams=[0,1].map(k=>String(settings.teams[k]||'').slice(0,16));
+  if(!SETS[settings.set]) settings.set='short';
+  if(!CHECKS[settings.check]) settings.check='standard';
+  if(!STANDS[settings.stand]) settings.stand='side';
+  ['relay','read','mouse','ref','missing','memory'].forEach(k=>{ settings[k]=settings[k]===true; });
+  settings.sound=settings.sound!==false;
+}
+function store(){
+  try{ localStorage.setItem('scriptureScramble',JSON.stringify({s:settings,best,hearts,game:saved})); }catch(e){}
+}
+function saveGame(){
+  saved={v:1,teams:g.teams.slice(),cfg:Object.assign({},g.cfg),played:g.played.map(p=>JSON.parse(JSON.stringify(p))),
+    adj:g.adj.slice(),cur:Object.assign({},g.cur)};
+  store();
+}
+
+/* ---------- helpers ---------- */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+const plural=(n,one,many)=>`${n} ${n===1?one:many}`;
+const pts=n=>plural(n,'point','points');
+function fmt(ms){
+  const s=Math.max(0,Math.floor(ms/1000));
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function fmtSecs(secs){ return secs<60 ? `${secs.toFixed(1)}s` : fmt(secs*1000); }
+function inSet(set){ return VERSES.filter(v=>SETS[set].test(v.n)).map(v=>v.n); }
+/* A phone by its screen, not its window: a short laptop window isn't a phone */
+function isPhone(){ return Math.min(screen.width,screen.height)<520 && window.matchMedia('(pointer:coarse)').matches; }
+function scoreOf(k){
+  return g.played.reduce((s,p)=>s+(p.win[k]?1:0)+(p.miss[k]?1:0)+(p.ref[k]?1:0),0)+g.adj[k];
+}
+function starsOf(k){ return g.played.filter(p=>p.mem[k]).length; }
+
+/* ---------- announcements ---------- */
+let announceTimer=null, announceQ=[];
+function announce(msg){
+  clearTimeout(announceTimer);
+  announceQ.push(msg);
+  $('announce').textContent='';
+  announceTimer=setTimeout(()=>{ $('announce').textContent=announceQ.join(' '); announceQ=[]; },60);
+}
+function toast(msg){
+  const t=$('toast');
+  t.textContent=msg; t.hidden=false;
+  clearTimeout(g.toastTimer);
+  g.toastTimer=setTimeout(()=>{ t.hidden=true; },2200);
+}
+
+/* ---------- read aloud ---------- */
+let speakId=0, readingBtn=null;
+function forSpeech(s){
+  return s.replace(/[“”]/g,'')
+    .replace(/\bLORD\b/g,'Lord')
+    .replace(/\b1 Thessalonians\b/g,'First Thessalonians')
+    .replace(/\bPsalm (\d+):(\d+)/g,'Psalm $1, verse $2')
+    .replace(/\b([A-Z][a-z]+) (\d+):(\d+)/g,'$1, chapter $2, verse $3');
+}
+/* One card on its own: no punctuation, and a lone "a" said the way it's read in a verse */
+function wordForSpeech(w){
+  const t=w.replace(/[,;:.!?]+$/,'');
+  return t==='a' ? 'uh' : t==='LORD' ? 'Lord' : t;
+}
+function stopSpeech(){
+  speakId++;
+  if(canSpeak){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+  if(readingBtn){ readingBtn.textContent=readingBtn.dataset.label; readingBtn=null; }
+  document.querySelectorAll('.sing').forEach(el=>el.classList.remove('sing'));
+}
+/* parts: [{text, start}] spoken in turn; start() runs as each part begins (phrase highlighting) */
+function speakParts(parts,opts,onend){
+  if(!canSpeak || !parts.length){ if(onend) onend(); return; }
+  stopSpeech();
+  const id=speakId, o=opts||{};
+  parts.forEach((p,k)=>{
+    const u=new SpeechSynthesisUtterance(p.text);
+    u.rate=o.rate||.85; u.pitch=1.05;
+    u.onstart=()=>{ if(id===speakId && p.start) p.start(); };
+    if(k===parts.length-1) u.onend=u.onerror=()=>{ if(id===speakId && onend) onend(); };
+    try{ window.speechSynthesis.speak(u); }catch(e){}
+  });
+}
+function sayWord(text){
+  if(!canSpeak) return;
+  speakParts([{text}],{rate:.9});   // one word at a time: a new one cancels the last
+}
+/* The verse in phrases, broken at , ; : . and ! so each phrase can light up as it is read.
+   A missing word still to be guessed is said as "hmm". */
+function phraseGroups(words){
+  const out=[]; let cur=[];
+  words.forEach((w,k)=>{ cur.push(k); if(/[,;:.!?]$/.test(w)){ out.push(cur); cur=[]; } });
+  if(cur.length) out.push(cur);
+  return out;
+}
+function verseParts(words,light,withRef,hideMissing){
+  const parts=phraseGroups(words).map(idx=>({
+    text:forSpeech(idx.map(k=>hideMissing && k===g.missing ? 'hmm' : words[k]).join(' ')),
+    start:()=>light(idx)
+  }));
+  if(withRef) parts.push({text:forSpeech(g.verse.ref)+'.',start:()=>light(['ref'])});
+  return parts;
+}
+function readWith(btn,parts,done){
+  if(readingBtn===btn){ stopSpeech(); if(done) done(); return; }
+  speakParts(parts,{},()=>{ if(readingBtn===btn){ btn.textContent=btn.dataset.label; readingBtn=null; } if(done) done(); });
+  readingBtn=btn; btn.textContent='Stop';
+}
+
+/* ---------- sound ---------- */
+let actx=null;
+function audio(){
+  if(!settings.sound) return null;
+  try{
+    if(!actx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; actx=new AC(); }
+    if(actx.state==='suspended') actx.resume();
+    return actx;
+  }catch(e){ return null; }
+}
+function tone(freq,dur,o){
+  const a=audio(); if(!a) return;
+  o=o||{};
+  const t=a.currentTime+(o.at||0);
+  const osc=a.createOscillator(), vol=a.createGain();
+  osc.type=o.type||'sine';
+  osc.frequency.setValueAtTime(freq,t);
+  if(o.slide) osc.frequency.exponentialRampToValueAtTime(freq*o.slide,t+dur);
+  vol.gain.setValueAtTime(.0001,t);
+  vol.gain.exponentialRampToValueAtTime(o.gain||.05,t+.012);
+  vol.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  osc.connect(vol); vol.connect(a.destination);
+  osc.start(t); osc.stop(t+dur+.03);
+}
+const lastTock=[0,0];
+const SFX={
+  tick: ()=>tone(880,.09,{type:'triangle',gain:.06}),
+  go:   ()=>[523.25,659.25,783.99].forEach(f=>tone(f,.4,{gain:.04})),
+  flip: ()=>{ for(let k=0;k<5;k++) tone(1400+k*90,.03,{type:'triangle',gain:.018,at:k*.03}); },
+  place:t=>{ const n=now(); if(n-lastTock[t]<40) return; lastTock[t]=n; tone(t?659.25:523.25,.07,{type:'triangle',gain:.05}); },
+  back: ()=>tone(330,.08,{type:'triangle',gain:.04}),
+  lock: ()=>{ tone(1046.5,.12,{gain:.035}); tone(1318.5,.16,{gain:.03,at:.07}); },
+  no:   ()=>{ tone(392,.18,{gain:.04}); tone(329.63,.26,{gain:.035,at:.14}); },
+  win:  t=>{ const base=t?1.26:1; [523.25,659.25,783.99,1046.5].forEach((f,k)=>tone(f*base,.26,{gain:.055,at:k*.09})); },
+  both: ()=>{ SFX.win(0); SFX.win(1); },
+  soft: ()=>{ tone(783.99,.18,{gain:.035}); tone(1046.5,.24,{gain:.03,at:.1}); },
+  plus: ()=>{ tone(1046.5,.16,{gain:.05}); tone(1318.5,.24,{gain:.045,at:.1}); },
+  ready:()=>{ tone(659.25,.12,{gain:.04}); tone(987.77,.18,{gain:.035,at:.09}); },
+  record:()=>[1318.5,1567.98,2093].forEach((f,k)=>tone(f,.14,{gain:.03,at:k*.07})),
+  end:  ()=>[523.25,659.25,783.99,1046.5,1318.5].forEach((f,k)=>tone(f,.32,{gain:.05,at:k*.11}))
+};
+function sfx(name,arg){ try{ SFX[name](arg); }catch(e){} }
+
+/* ---------- keep the screen awake while a game is on ---------- */
+let lock=null;
+async function keepAwake(){
+  if(lock || !('wakeLock' in navigator)) return;
+  try{
+    lock=await navigator.wakeLock.request('screen');
+    lock.addEventListener('release',()=>{ lock=null; });
+  }catch(e){ lock=null; }
+}
+function letSleep(){
+  const l=lock; lock=null;
+  if(l){ try{ l.release(); }catch(e){} }
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){
+    if(g.live) keepAwake();
+    if(g.phase==='race' && g.hideAt){ g.startAt+=now()-g.hideAt; g.hideAt=0; }   // the clock waited while the page was hidden
+  }else if(g.phase==='race'){ g.hideAt=now(); }
+});
+
+/* ---------- full screen ---------- */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const docEl=document.documentElement;
+const fsOK=!!((docEl.requestFullscreen && document.fullscreenEnabled) || (docEl.webkitRequestFullscreen && document.webkitFullscreenEnabled));
+function toggleFull(){
+  try{
+    const p = fsEl() ? (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+                     : (docEl.requestFullscreen||docEl.webkitRequestFullscreen).call(docEl);
+    if(p && p.catch) p.catch(()=>{});
+  }catch(e){}
+}
+function paintFull(){ $('fs-btn').textContent = fsEl() ? 'Exit full screen' : 'Full screen'; }
+document.addEventListener('fullscreenchange',paintFull);
+document.addEventListener('webkitfullscreenchange',paintFull);
+
+/* ============================================================
+   THE DEAL
+   Both teams get the same shuffle, so neither gets an easier one.
+   ============================================================ */
+function pickMissing(v){
+  if(v.n===1) return -1;   // only three words: too short
+  const bare=w=>w.replace(/[,;:.!?]+$/,'').toLowerCase();
+  const counts={}; v.words.forEach(w=>{ counts[bare(w)]=(counts[bare(w)]||0)+1; });
+  const ok=v.words.map((w,k)=>k).filter(k=>k>0 && bare(v.words[k]).length>=3 && counts[bare(v.words[k])]===1);
+  return ok.length ? ok[Math.floor(Math.random()*ok.length)] : -1;
+}
+/* Shuffle rules, compared by text: the first word isn't in the first two places,
+   at most one pair of neighbours reads in verse order, and never the whole verse in order. */
+function dealOrder(){
+  const cards=g.cards, n=cards.length;
+  const pairs=new Set();
+  for(let k=0;k<g.target.length-1;k++) pairs.add(g.target[k]+'\u0001'+g.target[k+1]);
+  const first=g.target[0];
+  const good=p=>{
+    if(p.slice(0,2).some(i=>cards[i].text===first)) return false;
+    let run=0;
+    for(let k=0;k<p.length-1;k++){
+      const a=cards[p[k]], b=cards[p[k+1]];
+      if(a.kind!=='ref' && b.kind!=='ref' && pairs.has(a.text+'\u0001'+b.text)) run++;
+    }
+    return run<=1;
+  };
+  const base=[...Array(n).keys()];
+  for(let tries=0;tries<200;tries++){
+    const p=shuffle(base.slice());
+    if(good(p)) return p;
+  }
+  const r=base.slice().reverse();   // fallback: every second card from the end
+  return r.filter((_,k)=>k%2===0).concat(r.filter((_,k)=>k%2===1));
+}
+function deal(n,missing){
+  g.token++;
+  clearTimeout(g.winTimer); g.winTimer=null;
+  const v=VERSES[n-1];
+  g.n=n; g.verse=v; g.W=v.words.length;
+  g.missing = missing!=null ? missing : (g.cfg.missing ? pickMissing(v) : -1);
+  g.hasGold=!g.cfg.ref;
+  g.target=v.words.map((w,k)=>k===g.missing ? '?' : w);
+  g.cards=g.target.map((t,i)=>({i,text:t,kind:i===g.missing?'q':'word'}));
+  if(g.hasGold) g.cards.push({i:g.W,text:v.ref,kind:'ref'});
+  g.order=dealOrder();
+  g.boards=[0,1].map(newBoard);
+  buildBoards();
+  scheduleFit(true);
+}
+function newBoard(team){
+  return {
+    team, slots:Array(g.W+1).fill(-1), locked:Array(g.W+1).fill(false),
+    gone:Array(g.cards.length).fill(false), down:Array(g.cards.length).fill(true),
+    stack:[], done:false, time:null, pauseUntil:0, lockUntil:0, cursor:-1,
+    helped:false, shown:false, restUntil:0, stuckAt:Infinity, glow:-1, msgTimer:null, winMsg:false
+  };
+}
+
+/* ============================================================
+   BOARDS
+   ============================================================ */
+function cardHTML(c,team,down){
+  const cls='card'+(c.kind==='ref'?' ref':'')+(c.kind==='q'?' q':'')+(down?' down':'');
+  const body = c.kind==='ref' ? `${BOOK}<span></span>` : '<span></span>';
+  return `<div class="${cls}" data-i="${c.i}" data-tag="${TAGS[team]} ${g.n}">${body}<span class="keycap">${team?'Enter':'Space'}</span></div>`;
+}
+function buildBoards(){
+  [0,1].forEach(t=>{
+    const pile=$('pile-'+t);
+    pile.innerHTML=g.order.map(i=>cardHTML(g.cards[i],t,true)).join('');
+    pile.querySelectorAll('.card').forEach(el=>{
+      const c=g.cards[+el.dataset.i];
+      el.querySelector('span').textContent=c.text;
+      if(c.kind==='q') el.setAttribute('aria-label','missing word');
+    });
+    $('bwin-'+t).hidden=true;
+    $('rest-'+t).hidden=true; $('rest-'+t).style.removeProperty('--p');
+    $('board-'+t).classList.remove('won','paused');
+    renderBoard(t);
+  });
+}
+function teamName(t){ return g.teams[t]||`Team ${TAGS[t]}`; }
+function pileCard(t,i){ return $('pile-'+t).querySelector(`.card[data-i="${i}"]`); }
+function required(b){
+  const k=[]; for(let s=0;s<g.W;s++) k.push(s);
+  if(g.hasGold) k.push(g.W);
+  return k;
+}
+function rightAt(i,k){
+  const c=g.cards[i];
+  if(k===g.W) return c.kind==='ref';
+  return c.kind!=='ref' && c.text===g.target[k];
+}
+function renderLine(t){
+  const b=g.boards[t], line=$('line-'+t);
+  line.innerHTML='';
+  for(let k=0;k<=g.W;k++){
+    const slot=document.createElement('div');
+    slot.setAttribute('role','listitem');
+    slot.dataset.k=k;
+    const i=b.slots[k];
+    if(k===g.W){
+      slot.className='slot ref-slot';
+      if(!g.hasGold){
+        slot.classList.add('held');
+        slot.textContent='?';
+        slot.setAttribute('aria-label','Where is it found? Hidden for the challenge');
+        line.appendChild(slot);
+        continue;
+      }
+    }else slot.className='slot';
+    if(i>=0){
+      const c=g.cards[i];
+      slot.classList.add('full');
+      if(b.locked[k]) slot.classList.add('locked');
+      slot.innerHTML=cardHTML(c,t,false);
+      slot.querySelector('.card span:not(.keycap)').textContent=c.text;
+      slot.setAttribute('aria-label', k===g.W ? `Where is it found: ${c.text}` : `Word ${k+1} of ${g.W}: ${c.kind==='q'?'missing word':c.text}`);
+    }else{
+      if(k===g.W) slot.innerHTML=BOOK;
+      slot.setAttribute('aria-label', k===g.W ? 'Where is it found? Empty' : `Word ${k+1} of ${g.W}, empty`);
+    }
+    line.appendChild(slot);
+  }
+}
+function renderPile(t){
+  const b=g.boards[t];
+  $('pile-'+t).querySelectorAll('.card').forEach(el=>{
+    const i=+el.dataset.i;
+    el.classList.toggle('gone',b.gone[i]);
+    el.classList.toggle('down',b.down[i]);
+    el.classList.toggle('kb',b.cursor===i && keysOn());
+    el.classList.toggle('glow',b.glow===i);
+    if(b.down[i]) el.setAttribute('aria-hidden','true'); else el.removeAttribute('aria-hidden');   // no reading face-down cards
+  });
+}
+function renderHead(t){
+  const b=g.boards[t];
+  $('bname-'+t).textContent=teamName(t);
+  const sc=scoreOf(t), scEl=$('bscore-'+t);
+  if(scEl.dataset.v!==String(sc)){ scEl.dataset.v=sc; scEl.innerHTML=`${sc}<span class="sr-only"> ${sc===1?'point':'points'}</span>`; }
+  const racing=g.phase==='race' || (g.phase==='won' && !b.done);
+  $('stuck-'+t).hidden=!(racing && !b.done && now()>=b.stuckAt && g.phase==='race');
+  $('showrest-'+t).hidden=!(g.phase==='won' && !b.done);
+  $('board-'+t).classList.toggle('paused',now()<b.pauseUntil);
+}
+function renderBoard(t){ renderLine(t); renderPile(t); renderHead(t); }
+function note(t,msg,tone,ms){
+  const el=$('bmsg-'+t), b=g.boards[t];
+  el.textContent=msg; el.dataset.tone=tone||'';
+  if(b){ clearTimeout(b.msgTimer); if(ms) b.msgTimer=setTimeout(()=>{ if(el.textContent===msg) el.textContent=''; },ms); }
+}
+
+/* ---------- placing ---------- */
+function canPlay(b){
+  if(!(g.phase==='race' || (g.phase==='won' && !b.done))) return false;
+  if(b.done) return false;
+  const t=now();
+  return t>=b.pauseUntil && t>=b.lockUntil;
+}
+function firstEmpty(b){
+  for(let k=0;k<g.W;k++) if(b.slots[k]<0) return k;
+  return -1;
+}
+function pileTap(t,i){
+  const b=g.boards[t];
+  if(!canPlay(b) || b.gone[i]) return;
+  if(b.down[i]){ relayTurn(t,i); return; }
+  const c=g.cards[i];
+  const k = c.kind==='ref' ? g.W : firstEmpty(b);
+  if(k<0 || b.slots[k]>=0) return;
+  if(g.cfg.check==='little' && !rightAt(i,k)){
+    b.lockUntil=now()+400;
+    const el=pileCard(t,i);
+    if(el){ el.classList.remove('wobble'); void el.offsetWidth; el.classList.add('wobble'); clearTimeout(el._wob); el._wob=setTimeout(()=>el.classList.remove('wobble'),600); }
+    note(t,'Not yet','',1400);
+    sfx('no');
+    return;
+  }
+  b.slots[k]=i; b.gone[i]=true; b.stack.push(k);
+  if(g.cfg.check==='little') b.locked[k]=true;
+  if(b.glow===i) b.glow=-1;
+  if(b.cursor===i) b.cursor=nextCard(b,i,1);
+  if(c.kind==='ref' && $('bmsg-'+t).textContent==='Can you find the gold card?') note(t,'');
+  sfx('place',t);
+  renderBoard(t);
+  const el=$('line-'+t).querySelector(`.slot[data-k="${k}"] .card`);
+  if(el && !reduced.matches) el.classList.add('pop');
+  if(g.cfg.check==='little') sfx('lock');
+  afterPlace(t);
+}
+function slotTap(t,k){
+  const b=g.boards[t];
+  if(!canPlay(b) || b.slots[k]<0 || b.locked[k]) return;
+  const i=b.slots[k];
+  b.slots[k]=-1; b.gone[i]=false;
+  b.stack=b.stack.filter(s=>s!==k);
+  if(b.cursor<0) b.cursor=i;
+  sfx('back');
+  renderBoard(t);
+}
+function takeBack(t){
+  const b=g.boards[t];
+  for(let s=b.stack.length-1;s>=0;s--){
+    const k=b.stack[s];
+    if(b.slots[k]>=0 && !b.locked[k]){ slotTap(t,k); return; }
+  }
+}
+function afterPlace(t){
+  const b=g.boards[t];
+  if(required(b).some(k=>b.slots[k]<0)) return;
+  checkBoard(t);
+}
+function correctCount(b){ return required(b).filter(k=>b.slots[k]>=0 && rightAt(b.slots[k],k)).length; }
+function checkBoard(t){
+  const b=g.boards[t], req=required(b);
+  if(req.every(k=>rightAt(b.slots[k],k))){ boardDone(t); return; }
+  if(g.cfg.check==='little') return;   // can't happen: every card was checked as it landed
+  const token=g.token;
+  b.pauseUntil=now()+2000;
+  sfx('no');
+  const right=correctCount(b), total=req.length;
+  if(g.cfg.check==='tricky'){
+    note(t,`Look again… ${right} of ${total} are in the right place.`,'',4000);
+    announce(`${teamName(t)}: ${right} of ${total} in the right place.`);
+  }else{
+    note(t,'Look again…','',2000);
+    announce(`${teamName(t)}: not quite. Look again.`);
+  }
+  renderHead(t);
+  setTimeout(()=>{
+    if(token!==g.token || b.done) return;
+    if(g.cfg.check==='standard'){
+      const kept=keepRightStart(b);
+      note(t, kept===1 ? 'The first word is right. Keep going!' : kept ? `The first ${kept} words are right. Keep going!` : 'The first word isn’t right yet. Try again!','',3200);
+      sfx(kept?'lock':'back');
+    }
+    renderBoard(t);
+  },2000);
+}
+/* The right start stays: words up to the first mistake lock, everything after it goes back */
+function keepRightStart(b){
+  let k=0;
+  while(k<g.W && b.slots[k]>=0 && rightAt(b.slots[k],k)){ b.locked[k]=true; k++; }
+  for(let s=k;s<g.W;s++){
+    if(b.slots[s]>=0 && !b.locked[s]){ b.gone[b.slots[s]]=false; b.slots[s]=-1; }
+  }
+  b.stack=b.stack.filter(s=>b.slots[s]>=0);
+  if(b.cursor<0) b.cursor=nextCard(b,-1,1);
+  return k;
+}
+
+/* ---------- a board is right ---------- */
+function boardDone(t){
+  const b=g.boards[t];
+  b.done=true; b.time=(now()-g.startAt)/1000; b.cursor=-1; b.glow=-1;
+  if(g.phase==='race'){
+    announce(`${teamName(t)} finished. Checking…`);
+    if(!g.winTimer){ const token=g.token; g.winTimer=setTimeout(()=>{ if(token===g.token) declareWin(); },300); }  // photo finish
+    renderBoard(t);
+  }else if(g.phase==='won'){
+    sfx('soft');
+    note(t,'Finished!','good');
+    showBwin(t,'You got it too!','Well done for finishing the whole verse.',false);
+    announce(`${teamName(t)} finished too.`);
+    renderBoard(t);
+  }
+}
+function declareWin(){
+  g.winTimer=null;
+  if(g.phase!=='race') return;
+  const win=g.boards.map(b=>b.done);
+  const secs=g.boards.map(b=>b.done ? Math.round(b.time*10)/10 : null);
+  g.entry={n:g.n,win,secs,shown:false,miss:[false,false],ref:[false,false],mem:[false,false]};
+  g.played.push(g.entry);
+  g.phase='won';
+  g.steps=afterSteps(false); g.step=-1;
+  g.cur={n:g.n,phase:'won',missing:g.missing};
+  saveGame();
+  const both=win[0]&&win[1];
+  sfx(both?'both':'win',win[1]&&!win[0]?1:0);
+  const recordNote=saveRecord(win,secs);
+  [0,1].forEach(t=>{
+    const b=g.boards[t];
+    if(b.done){
+      $('board-'+t).classList.add('won');
+      const head = both ? 'A photo finish! +1 each' : `${teamName(t)} got it first! +1`;
+      const sub = g.missing>=0 ? 'Stand up and read it aloud together! Hum at the ?, and keep the missing word secret.'
+        : 'Stand up and read it aloud together!';
+      showBwin(t,head,(recordNote && recordNote.t===t ? recordNote.text+' ' : '')+sub,true);
+      note(t,both?'+1 each':'+1','win');
+    }else{
+      note(t,`${teamName(1-t)} got there first. Keep going, you can finish too!`,'');
+    }
+    renderBoard(t);
+  });
+  paintBar();
+  showNext(true);
+  const winners=[0,1].filter(t=>win[t]).map(teamName);
+  announce(both ? 'A photo finish! Both teams score.' : `${winners[0]} wins verse ${g.n}.`);
+  if(both) celebrate(['--t1','--t2']); else celebrate([win[0]?'--t1':'--t2','--ref-a']);
+  if(!openScrim()) focusRace();
+}
+function showBwin(t,title,sub,winner){
+  $('bwin-t-'+t).textContent=title;
+  $('bwin-s-'+t).textContent=sub;
+  $('sing-'+t).hidden=!canSpeak || !winner;
+  $('bwin-'+t).hidden=false;
+}
+function saveRecord(win,secs){
+  /* Only full-deck races count: no Little ones checking, no relay, nothing held back */
+  if(g.cfg.check==='little' || g.cfg.relay || g.missing>=0 || !g.hasGold) return null;
+  let note=null;
+  [0,1].forEach(t=>{
+    const b=g.boards[t];
+    if(!win[t] || b.helped || b.shown || secs[t]==null) return;
+    const old=best[g.n];
+    if(!old || secs[t]<old.secs){
+      best[g.n]={secs:secs[t],team:teamName(t),at:Date.now()};
+      if(old) note={t,text:`New record for verse ${g.n}!`};
+    }
+  });
+  store();
+  if(note) setTimeout(()=>sfx('record'),600);
+  return note;
+}
+
+/* ---------- help ---------- */
+function stuck(t){
+  const b=g.boards[t];
+  if(!canPlay(b)) return;
+  b.helped=true;
+  if(g.cfg.check!=='little') keepRightStart(b);
+  const k=firstEmpty(b);
+  const want = k>=0 ? g.target[k] : null;
+  let i=-1;
+  if(want!=null) i=g.order.find(x=>!b.gone[x] && g.cards[x].kind!=='ref' && g.cards[x].text===want);
+  else if(g.hasGold && b.slots[g.W]<0) i=g.W;
+  b.glow = i==null ? -1 : i;
+  if(b.glow>=0 && b.down[b.glow]) b.glow=-1;   // in a relay the card may still be face down
+  b.stuckAt=now()+20000;
+  note(t,b.glow>=0 ? 'Look for the glowing card.' : 'The right start stays.','',3000);
+  renderBoard(t);
+  const token=g.token, glowing=b.glow;
+  setTimeout(()=>{ if(token===g.token && b.glow===glowing){ b.glow=-1; renderPile(t); } },3000);
+}
+function showRest(t){
+  const b=g.boards[t];
+  if(g.phase!=='won' || b.done) return;
+  fillAnswer(b);
+  b.shown=true; b.done=true;
+  renderBoard(t);
+  showBwin(t,'Here is the whole verse.','Read it through together.',false);
+}
+function fillAnswer(b){
+  b.slots.fill(-1); b.gone.fill(true); b.down.fill(false); b.locked.fill(true);
+  const used=new Set();
+  for(let k=0;k<g.W;k++){
+    const i=g.order.find(x=>!used.has(x) && g.cards[x].kind!=='ref' && g.cards[x].text===g.target[k]);
+    b.slots[k]=i; used.add(i);
+  }
+  if(g.hasGold) b.slots[g.W]=g.W;
+  b.cursor=-1; b.glow=-1;
+}
+
+/* ---------- relay: one card at a time ---------- */
+function relayTurn(t,i){
+  const b=g.boards[t];
+  if(now()<b.restUntil) return;
+  b.down[i]=false;
+  const el=pileCard(t,i);
+  renderPile(t);
+  if(el && !reduced.matches){
+    el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip');
+    setTimeout(()=>el.classList.remove('flip'),320);
+  }
+  sfx('place',t);
+  const left=b.down.filter((d,x)=>d && !b.gone[x]).length;
+  if(!left){ note(t,'All your cards are here. Everyone come and finish!','good'); return; }
+  b.restUntil=now()+3000;
+  note(t,'Run back and tag the next runner!','');
+  $('rest-'+t).hidden=false;
+}
+function relayTick(t){
+  const b=g.boards[t], el=$('rest-'+t);
+  if(!g.cfg.relay || el.hidden) return;
+  const left=b.restUntil-now();
+  if(left<=0){
+    el.hidden=true;
+    if(b.down.some((d,x)=>d && !b.gone[x])){ note(t,'Next runner!','good',1800); sfx('ready'); }
+    return;
+  }
+  el.style.setProperty('--p',(left/3000).toFixed(3));
+}
+
+/* ============================================================
+   POINTER AND KEYS
+   A tap acts on pointerup on the same card, so two teams can tap
+   at once on a tablet. A long press speaks the card instead.
+   ============================================================ */
+const taps=new Map();
+function racing(){ return g.phase==='race' || g.phase==='won'; }
+function mouseBlocked(e,t){
+  return e.pointerType==='mouse' && !g.cfg.mouse && (g.phase==='race' || (g.phase==='won' && !g.boards[t].done));
+}
+function cardTextFor(el){
+  const c=g.cards[+el.dataset.i];
+  if(!c || el.classList.contains('down')) return null;
+  if(c.kind==='q') return 'missing word';
+  if(c.kind==='ref') return forSpeech(c.text);
+  return wordForSpeech(c.text);
+}
+$('arena').addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.pile .card, .slot .card');
+  if(!el || !racing()) return;
+  if(e.pointerType==='mouse' && e.button!==0) return;
+  const board=el.closest('.board'), team=+board.dataset.team;
+  if(mouseBlocked(e,team)){ toast('In a race, teams use their keys or touch.'); return; }
+  const tap={el, team, i:el.dataset.i, inSlot:!!el.closest('.slot'), x:e.clientX, y:e.clientY, held:false, timer:null};
+  const words=cardTextFor(el);
+  if(words && canSpeak){
+    el.classList.add('holding');
+    tap.timer=setTimeout(()=>{ tap.held=true; el.classList.remove('holding'); sayWord(words); },600);
+  }
+  taps.set(e.pointerId,tap);
+});
+function endTap(id){
+  const t=taps.get(id);
+  if(!t) return null;
+  clearTimeout(t.timer);
+  t.el.classList.remove('holding');
+  taps.delete(id);
+  return t;
+}
+$('arena').addEventListener('pointermove',e=>{
+  const t=taps.get(e.pointerId);
+  if(t && Math.hypot(e.clientX-t.x,e.clientY-t.y)>12) endTap(e.pointerId);
+});
+$('arena').addEventListener('pointerup',e=>{
+  const t=endTap(e.pointerId);
+  if(!t || t.held) return;
+  /* The line may have been redrawn by a team-mate's tap: match the card itself */
+  const under=document.elementFromPoint(e.clientX,e.clientY);
+  const u=under && under.closest('.pile .card, .slot .card');
+  if(!u || u.dataset.i!==t.i || !!u.closest('.slot')!==t.inSlot || +u.closest('.board').dataset.team!==t.team) return;
+  activate(u,t.team);
+});
+['pointercancel','lostpointercapture'].forEach(ev=>$('arena').addEventListener(ev,e=>endTap(e.pointerId)));
+$('game').addEventListener('contextmenu',e=>{ if(racing()) e.preventDefault(); });
+document.addEventListener('gesturestart',e=>{ if(!$('game').hidden) e.preventDefault(); });
+function activate(el,t){
+  const slot=el.closest('.slot');
+  if(slot) slotTap(t,+slot.dataset.k);
+  else pileTap(t,+el.dataset.i);
+}
+
+/* Keyboard: each team moves a highlight through its own pile */
+function keysOn(){ return g.keysUsed || !anyTouch || finePointer.matches; }
+function available(b){ return g.order.filter(i=>!b.gone[i]); }
+function nextCard(b,from,dir){
+  const list=available(b);
+  if(!list.length) return -1;
+  if(from<0) return list[0];
+  const pos=g.order.indexOf(from);
+  for(let s=1;s<=g.order.length;s++){
+    const i=g.order[(pos+dir*s+g.order.length*2)%g.order.length];
+    if(!b.gone[i] && i!==from) return i;
+  }
+  return b.gone[from] ? -1 : from;
+}
+function rowMove(t,dir){
+  const b=g.boards[t];
+  const list=available(b);
+  if(!list.length) return;
+  if(b.cursor<0 || b.gone[b.cursor]){ b.cursor=list[0]; return; }
+  const rot=$('board-'+t).matches('#game[data-stand="across"][data-layout="stack"] #board-1');
+  const d = rot ? -dir : dir;   // Team B's half may be turned around
+  const rect=el=>el.getBoundingClientRect();
+  const cur=rect(pileCard(t,b.cursor)), cx=(cur.left+cur.right)/2;
+  let bestI=-1, bestRow=Infinity, bestX=Infinity;
+  list.forEach(i=>{
+    if(i===b.cursor) return;
+    const r=rect(pileCard(t,i)), cy=(r.top+r.bottom)/2, mid=(cur.top+cur.bottom)/2;
+    const dy=(cy-mid)*d;
+    if(dy<cur.height*.5) return;
+    const dx=Math.abs((r.left+r.right)/2-cx);
+    if(dy<bestRow-4 || (Math.abs(dy-bestRow)<=4 && dx<bestX)){ bestRow=dy; bestX=dx; bestI=i; }
+  });
+  if(bestI>=0) b.cursor=bestI;
+}
+const lastMove=[0,0];
+function teamKey(t,act,e){
+  const b=g.boards[t];
+  if(!b || b.done) return;
+  if(!keysOn()){   // first key on a tablet: show the highlight before anything moves
+    g.keysUsed=true; [0,1].forEach(renderPile);
+    if(act!=='back') return;
+  }
+  if(act==='put'||act==='back'||act==='hear'){ if(e.repeat) return; }
+  else if(e.repeat){ const n=now(); if(n-lastMove[t]<120) return; lastMove[t]=n; }   // only held keys are slowed down
+  else lastMove[t]=now();
+  if(act==='left'||act==='right'){
+    /* Reading order is what each team sees the right way up, even on a turned half */
+    const dir=act==='right'?1:-1;
+    b.cursor = b.cursor<0 ? nextCard(b,-1,1) : nextCard(b,b.cursor,dir);
+  }else if(act==='up'||act==='down') rowMove(t,act==='down'?1:-1);
+  else if(act==='put'){
+    if(b.cursor<0 || b.gone[b.cursor]) b.cursor=nextCard(b,-1,1);
+    if(b.cursor>=0) pileTap(t,b.cursor);
+  }else if(act==='back') takeBack(t);
+  else if(act==='hear'){
+    if(b.cursor>=0){ const el=pileCard(t,b.cursor), w=el&&cardTextFor(el); if(w) sayWord(w); }
+  }
+  renderPile(t);
+}
+function focusRace(){ $('arena').focus({preventScroll:true}); }
+
+/* ============================================================
+   FIT
+   One text size for both boards: the largest where the whole pile
+   and the full verse line fit, found by binary search.
+   ============================================================ */
+function scheduleFit(now_){
+  clearTimeout(g.fitTimer);
+  if(now_) fit(); else g.fitTimer=setTimeout(fit,100);
+}
+function layoutFor(){
+  const a=$('arena').getBoundingClientRect();
+  const stack = g.cfg.stand==='across' || a.width<900 || a.width<a.height*1.05;
+  return stack ? 'stack' : 'side';
+}
+function fit(){
+  if(!g.live || !g.verse || $('game').hidden) return;
+  const game=$('game');
+  game.dataset.layout=layoutFor();
+  game.dataset.compact='false';
+  const bd=$('board-0').getBoundingClientRect();
+  game.dataset.compact=String(innerHeight<560 || bd.height<300 || bd.width<420);
+  const play=$('play-0');
+  const cs=getComputedStyle(play);
+  const W=play.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const H=play.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const m=$('measure');
+  m.style.width=W+'px';
+  const words=g.target.map((t,k)=>g.cards.find(c=>c.i===k));
+  const refCard=g.cards.find(c=>c.kind==='ref');
+  const cardsHTML=list=>list.map(c=>cardHTML(c,0,false)).join('');
+  m.innerHTML=
+    `<div class="line" id="m-filled">${words.map(c=>`<div class="slot full">${cardHTML(c,0,false)}</div>`).join('')}<div class="slot ref-slot full">${refCard?cardHTML(refCard,0,false):'?'}</div></div>`+
+    `<div class="line" id="m-empty">${g.target.map(()=>'<div class="slot"></div>').join('')}<div class="slot ref-slot">${BOOK}</div></div>`+
+    `<div class="divider"></div><div class="pile" id="m-pile">${cardsHTML(g.order.map(i=>g.cards[i]))}</div>`;
+  m.querySelectorAll('.card').forEach(el=>{
+    const c=g.cards[+el.dataset.i];
+    const span=el.querySelector('span:not(.keycap)');
+    if(span) span.textContent=c.text;
+  });
+  const lines=[m.querySelector('#m-filled'),m.querySelector('#m-empty')], pileM=m.querySelector('#m-pile');
+  const div=parseFloat(getComputedStyle(m.querySelector('.divider')).height)||14;
+  const tooWide=()=>[...pileM.children].some(el=>el.offsetWidth>W+1);
+  const heights=fs=>{
+    lines.concat(pileM).forEach(el=>{ el.style.fontSize=fs+'px'; });
+    const f=lines[0], rowH=Math.max(...[...f.children].map(el=>el.offsetHeight));
+    const extra=f.offsetHeight>rowH*1.5 ? rowH+parseFloat(getComputedStyle(f).rowGap||0) : 0;   // a wrong order can wrap into one more row
+    return {line:Math.max(f.offsetHeight+extra,lines[1].offsetHeight), pile:pileM.offsetHeight};
+  };
+  const floor=isPhone()?13:15;
+  let lo=floor, hi=36, bestFs=floor;
+  const fitsAt=fs=>{ const h=heights(fs); return !tooWide() && h.line+div+h.pile<=H; };
+  if(fitsAt(hi)) bestFs=hi;
+  else{
+    while(hi-lo>1){ const mid=Math.floor((lo+hi)/2); if(fitsAt(mid)) lo=mid; else hi=mid; }
+    bestFs=lo;
+  }
+  g.fitFailed=!fitsAt(bestFs);
+  const h=heights(bestFs);
+  m.innerHTML='';
+  g.fs=bestFs;
+  [0,1].forEach(t=>{
+    $('line-'+t).style.fontSize=bestFs+'px';
+    $('pile-'+t).style.fontSize=bestFs+'px';
+    $('line-'+t).style.minHeight=h.line+'px';
+    $('pile-'+t).style.minHeight=h.pile+'px';
+  });
+  paintCallNote();
+}
+window.addEventListener('resize',()=>{ if(g.live){ scheduleFit(false); fitOv(); } });
+if('ResizeObserver' in window) new ResizeObserver(()=>{ if(g.live) scheduleFit(false); }).observe($('arena'));
+
+/* ============================================================
+   A VERSE
+   call → countdown → race → won → (missing, reference) → together → (memory)
+   ============================================================ */
+function showCall(n,missing){
+  stopSpeech(); stopClock(); closeOverlay();
+  const list=inSet(g.cfg.set), played=g.played.map(p=>p.n);
+  if(n==null || played.includes(n) || !list.includes(n)) n=list.find(x=>!played.includes(x));
+  if(n==null){ finish(true); return; }
+  g.phase='call';
+  g.entry=null;
+  deal(n,missing);
+  g.cur={n,phase:'call',missing:g.missing};
+  saveGame();
+  paintBar();
+  renderTiles();
+  $('call').hidden=false;
+  showNext(false);
+  g.listening=false;
+  $('go-btn').disabled=false;
+  $('go-btn').textContent='Go!';
+  $('call-keys').hidden=!finePointer.matches;
+  [0,1].forEach(renderHead);
+  [0,1].forEach(t=>note(t,''));
+  if(!openScrim()) $('go-btn').focus({preventScroll:true});
+  g.armAt=now()+450;   // a double tap on the last screen's button can't start the race
+  announce(`Verse ${n}. ${cardCount()} for each team. Press Go when everyone is ready.`);
+}
+function renderTiles(){
+  const box=$('tiles'), list=inSet(g.cfg.set);
+  box.innerHTML='';
+  box.style.gridTemplateColumns=`repeat(${Math.min(6,list.length)},1fr)`;
+  list.forEach(n=>{
+    const p=g.played.find(x=>x.n===n);
+    const b=document.createElement('button');
+    b.type='button'; b.className='tile'+(n<=6?' short':'');
+    b.textContent=n;
+    b.setAttribute('aria-pressed',String(n===g.n));
+    if(p){
+      b.disabled=true;
+      const dots=document.createElement('span'); dots.className='dots';
+      [0,1].forEach(t=>{ if(p.win[t]){ const d=document.createElement('span'); d.className='dot'; d.dataset.team=t; dots.appendChild(d); } });
+      b.appendChild(dots);
+      b.setAttribute('aria-label',`Verse ${n}, played${p.win[0]?', '+teamName(0)+' won':''}${p.win[1]?', '+teamName(1)+' won':''}`);
+    }else b.setAttribute('aria-label',`Verse ${n}${n<=6?', short':''}`);
+    b.addEventListener('click',()=>{ if(g.phase==='call'){ showCall(n); } });
+    box.appendChild(b);
+  });
+  const v=g.verse;
+  $('call-info').textContent=`Verse ${v.n} · ${cardCount()} · ${v.n<=6?'Short':'Longer'}`;
+  paintCallNote();
+}
+function cardCount(){
+  const c=plural(g.cards.length,'card','cards');
+  return g.hasGold ? c : `${c}, gold card held back`;
+}
+function showNext(on){
+  $('next-btn').hidden=!on;
+  document.querySelector('.bar').classList.toggle('has-next',on);
+}
+function paintCallNote(){
+  const notes=[];
+  if(g.cfg.missing && g.n===1) notes.push('No missing word in verse 1: it’s too short.');
+  if(g.fitFailed) notes.push(fsOK && !fsEl() ? 'Tight fit: try Full screen.' : 'Tight fit: the cards may need scrolling.');
+  $('call-note').textContent=notes.join(' ');
+  $('call-note').hidden=!notes.length;
+}
+function paintBar(){
+  $('bar-n').textContent=`Verse ${g.n}`;
+  $('bar-clock').textContent = g.phase==='race' ? ' · '+fmt(now()-g.startAt) : '';
+  $('leader-btn').disabled = g.phase!=='race';
+  $('open-scores').disabled = !['call','race','won','step'].includes(g.phase);
+}
+function go(){
+  if(g.phase!=='call' || now()<g.armAt) return;
+  audio();
+  if(g.listening){ g.listening=false; stopSpeech(); countdown(); return; }   // pressed again: skip the reading
+  if(g.cfg.read && canSpeak){
+    g.listening=true;
+    $('go-btn').textContent='Listening… press again to start';
+    const token=g.token;
+    const done=()=>{ if(token===g.token && g.phase==='call' && g.listening){ g.listening=false; countdown(); } };
+    speakParts(verseParts(g.verse.words,()=>{},false,true),{},done);
+    setTimeout(done,g.verse.words.length*700+4000);   // in case the voice never says it has finished
+  }else countdown();
+}
+function countdown(){
+  g.phase='count';
+  $('go-btn').disabled=true;
+  $('call').hidden=true;
+  paintBar();
+  const box=$('countdown'), num=$('count-n');
+  let n=3;
+  const show=()=>{ num.textContent=n; num.style.animation='none'; void num.offsetWidth; num.style.animation=''; sfx('tick'); };
+  box.hidden=false; show();
+  announce('3, 2, 1…');
+  clearInterval(g.countTimer);
+  const token=g.token;
+  g.countTimer=setInterval(()=>{
+    if(token!==g.token){ clearInterval(g.countTimer); return; }
+    if(!$('confirm').hidden) return;   // hold the count while "Leave this race?" is open
+    n--;
+    if(n>0){ show(); return; }
+    clearInterval(g.countTimer);
+    num.textContent='Go!'; sfx('go');
+    setTimeout(()=>{ if(token===g.token) box.hidden=true; },500);
+    startRace();
+  },900);
+}
+function startRace(){
+  g.phase='race';
+  g.startAt=now(); g.hideAt=0;
+  [0,1].forEach(t=>{
+    const b=g.boards[t];
+    if(!g.cfg.relay) b.down.fill(false);
+    b.stuckAt=g.startAt+30000;
+    b.cursor=nextCard(b,-1,1);
+    renderBoard(t);
+    if(!g.cfg.relay && !reduced.matches){
+      const cards=$('pile-'+t).querySelectorAll('.card'), token=g.token;
+      const step=Math.min(15,120/cards.length);   // every card is showing within about a tenth of a second
+      cards.forEach((el,k)=>{ el.style.animationDelay=(k*step)+'ms'; el.classList.add('flip'); });
+      /* Drop the animation once it has played, so each card keeps its slight tilt */
+      setTimeout(()=>{ if(token===g.token) cards.forEach(el=>{ el.classList.remove('flip'); el.style.animationDelay=''; }); },cards.length*step+320);
+    }
+    note(t, g.cfg.relay ? 'Runner: tap a face-down card to turn it over.'
+      : (g.cfg.check==='little' && g.hasGold ? 'Can you find the gold card?' : ''));
+  });
+  if(!g.cfg.relay) sfx('flip');
+  $('arena').classList.toggle('mouse-ok',!!g.cfg.mouse);
+  startClock();
+  paintBar();
+  if(!openScrim()) focusRace();
+  announce('Go!');
+}
+function startClock(){
+  stopClock();
+  g.tick=setInterval(()=>{
+    if(g.phase==='race') $('bar-clock').textContent=' · '+fmt(now()-g.startAt);
+    [0,1].forEach(t=>{ relayTick(t); renderHead(t); });
+  },250);
+}
+function stopClock(){ clearInterval(g.tick); g.tick=null; }
+
+/* The leader moves the game on after a win */
+function afterSteps(shown){
+  const s=[];
+  if(!shown && g.cfg.missing && g.missing>=0) s.push('missing');
+  if(!shown && g.cfg.ref) s.push('ref');
+  s.push('together');
+  if(g.cfg.memory) s.push('memory');
+  return s;
+}
+function nextStep(){
+  stopSpeech(); stopClock();
+  g.step++;
+  if(g.step>=g.steps.length){ closeOverlay(); moveOn(); return; }
+  const step=g.steps[g.step];
+  g.phase='step';
+  g.cur={n:g.n,phase:step,missing:g.missing};
+  saveGame();
+  paintBar();
+  showNext(false);
+  showStep(step);
+}
+function moveOn(){
+  const left=inSet(g.cfg.set).filter(n=>!g.played.some(p=>p.n===n));
+  if(!left.length) finish(true);
+  else showCall();
+}
+
+/* ---------- the leader's controls during a race ---------- */
+function showAnswer(){
+  if(g.phase!=='race') return;
+  closeDialog($('leader'));
+  stopClock(); clearTimeout(g.winTimer); g.winTimer=null;
+  g.token++;
+  g.boards.forEach(b=>{ fillAnswer(b); b.done=true; b.shown=true; });
+  [0,1].forEach(renderBoard);
+  g.entry={n:g.n,win:[false,false],secs:[null,null],shown:true,miss:[false,false],ref:[false,false],mem:[false,false]};
+  g.played.push(g.entry);
+  g.steps=afterSteps(true); g.step=-1;
+  g.phase='won';
+  saveGame();
+  announce(`The answer is shown. Nobody scores for verse ${g.n}.`);
+  nextStep();
+}
+function againSame(){
+  if(g.phase!=='race') return;
+  closeDialog($('leader'));
+  showCall(g.n,g.missing);
+}
+
+/* ============================================================
+   AFTER THE RACE
+   ============================================================ */
+function verseCardsHTML(opts){
+  const o=opts||{};
+  const words=g.verse.words.map((w,k)=>`<span class="vcard${o.down?' down':''}" data-k="${k}" role="button" tabindex="0"></span>`).join('');
+  const ref=`<span class="vcard ref${o.down?' down':''}" data-k="ref" role="button" tabindex="0">${BOOK}<span></span></span>`;
+  return words+ref;
+}
+function fillVerseCards(box){
+  const tip=canSpeak ? ' Tap to hear it.' : '';
+  box.querySelectorAll('.vcard').forEach(el=>{
+    const k=el.dataset.k, isRef=k==='ref', text=isRef?g.verse.ref:g.verse.words[+k];
+    if(isRef) el.querySelector('span').textContent=text; else el.textContent=text;
+    el.dataset.say=(/[.,;:!?]$/.test(text) ? text : text+'.')+tip;
+    el.dataset.hid=isRef ? 'Where it is found, face down. Tap to peek.' : `Word ${+k+1}, face down. Tap to peek.`;
+    el.setAttribute('aria-label', el.classList.contains('down') ? el.dataset.hid : el.dataset.say);
+  });
+}
+/* Cards on the after-race screens get as big as their half of the screen allows */
+function fitOv(){
+  const ov=$('ov'); if(ov.hidden) return;
+  ov.querySelectorAll('.ov-half:not([hidden])').forEach(half=>{
+    const box=half.querySelector('.verse-cards:not([hidden])'); if(!box) return;
+    let fs=ov.classList.contains('across') ? 34 : 48;
+    box.style.fontSize=fs+'px';
+    while(fs>14 && half.scrollHeight>half.clientHeight+1){ fs-=2; box.style.fontSize=fs+'px'; }
+  });
+}
+function lightCards(boxes,idx){
+  boxes.forEach(box=>box.querySelectorAll('.vcard').forEach(el=>{
+    const k=el.dataset.k;
+    el.classList.toggle('sing',idx.includes(k==='ref'?'ref':+k));
+  }));
+}
+function showStep(step){
+  const ov=$('ov'), across=g.cfg.stand==='across' && $('game').dataset.layout==='stack';
+  clearInterval(g.countTimer); g.countTimer=null; $('ov-say').disabled=false;
+  ov.classList.toggle('across',across);
+  ov.hidden=false;
+  [0,1].forEach(t=>{ $('board-'+t).inert=true; });   // nothing under the overlay takes focus
+  const vis={count:false,answer:false,cards:false,checks:false,say:false,show:false,read:false};
+  const checks=[0,1].map(t=>$('ov-check-'+t));
+  checks.forEach(c=>{ c.checked=false; });
+  let mirror='';
+  if(step==='missing' || step==='ref'){
+    const miss=step==='missing';
+    $('ov-title').textContent = miss ? 'What’s the missing word?' : 'Where is it found?';
+    $('ov-lead').textContent = miss ? 'Agree quietly with your team…' : 'Name the book, chapter and verse. Agree quietly with your team…';
+    $('ov-count').textContent='';
+    vis.count=true; vis.say=true; vis.show=true;
+    $('ov-say').textContent='3, 2, 1, say it!';
+    $('ov-show').textContent = miss ? 'Show the word' : 'Show where it’s found';
+    $('ov-show').disabled=false;
+    $('ov-answer').innerHTML='';
+    [0,1].forEach(t=>{ $(`ov-check-${t}-l`).textContent=`${teamName(t)} got it +1`; });
+    vis.checks=true;
+    $('ov-next').textContent='Continue';
+    mirror=`<div class="ov-inner"><h2></h2><p class="lead"></p></div>`;
+  }else{
+    const mem=step==='memory';
+    $('ov-title').textContent = mem ? 'Who can say the whole verse?' : 'Now everyone say it together once more.';
+    $('ov-lead').textContent = mem ? 'The cards are face down. Tap a card to peek at it.' : (canSpeak ? 'Tap any word to hear it.' : 'Read the cards together.');
+    vis.cards=true; vis.read=!mem && canSpeak;
+    const box=$('ov-cards');
+    box.innerHTML=verseCardsHTML({down:mem});
+    fillVerseCards(box);
+    if(mem){ vis.checks=true; [0,1].forEach(t=>{ $(`ov-check-${t}-l`).textContent=`${teamName(t)} said it`; }); }
+    const last=g.step===g.steps.length-1;
+    const more=inSet(g.cfg.set).some(n=>!g.played.some(p=>p.n===n));
+    $('ov-next').textContent = last ? (more ? 'Call the next verse' : 'See the final scores') : 'Next';
+    mirror=`<div class="ov-inner"><h2></h2><div class="verse-cards">${verseCardsHTML({down:mem})}</div></div>`;
+  }
+  $('ov-count').hidden=!vis.count;
+  $('ov-answer').hidden=!vis.answer;
+  $('ov-cards').hidden=!vis.cards;
+  $('ov-checks').hidden=!vis.checks;
+  $('ov-say').hidden=!vis.say;
+  $('ov-show').hidden=!vis.show;
+  $('ov-read').hidden=!vis.read;
+  $('ov-read').textContent=$('ov-read').dataset.label;
+  const mir=$('ov-mirror');
+  mir.hidden=!across;
+  mir.innerHTML=across ? mirror : '';
+  if(across){
+    mir.querySelector('h2').textContent=$('ov-title').textContent;
+    const lead=mir.querySelector('.lead'); if(lead) lead.textContent=$('ov-lead').textContent;
+    const cards=mir.querySelector('.verse-cards'); if(cards) fillVerseCards(cards);
+    mir.querySelectorAll('[tabindex]').forEach(el=>{ el.tabIndex=-1; });   // the turned copy is for eyes only
+  }
+  /* Focus the heading, not a button, so a team's Space or Enter can't skip this step */
+  if(!openScrim()) $('ov-title').focus({preventScroll:true});
+  g.armAt=now()+450;
+  fitOv();
+  announce(`${$('ov-title').textContent} ${$('ov-lead').textContent}`);
+}
+function closeOverlay(){
+  $('ov').hidden=true;
+  $('ov-mirror').innerHTML='';
+  clearInterval(g.countTimer);
+  $('ov-say').disabled=false;
+  [0,1].forEach(t=>{ $('board-'+t).inert=false; });
+}
+function sayCountdown(){
+  const el=$('ov-count'), mir=$('ov-mirror').querySelector('.lead');
+  let n=3;
+  $('ov-say').disabled=true;
+  const put=text=>{ el.textContent=text; if(mir) mir.textContent=text; };
+  put('3'); sfx('tick');
+  clearInterval(g.countTimer);
+  g.countTimer=setInterval(()=>{
+    n--;
+    if(n>0){ put(String(n)); sfx('tick'); return; }
+    clearInterval(g.countTimer);
+    put('Say it!'); sfx('go');
+    $('ov-say').disabled=false;
+  },800);
+}
+function showHidden(){
+  const step=g.steps[g.step];
+  const box=$('ov-answer');
+  box.hidden=false;
+  if(step==='missing'){
+    const w=g.verse.words[g.missing];
+    box.innerHTML='<span class="answer"></span>';
+    box.firstChild.textContent=w;
+    sayWord(wordForSpeech(w));
+  }else{
+    box.innerHTML=`<span class="answer ref">${BOOK}<span></span></span>`;
+    box.querySelector('span span').textContent=g.verse.ref;
+    sayWord(forSpeech(g.verse.ref));
+  }
+  $('ov-show').disabled=true;
+  const mir=$('ov-mirror').querySelector('.lead');
+  if(mir) mir.textContent = step==='missing' ? g.verse.words[g.missing] : g.verse.ref;
+}
+function stepNext(){
+  if(now()<g.armAt) return;   // a double tap can't skip a step
+  const step=g.steps[g.step];
+  const on=[0,1].map(t=>$('ov-check-'+t).checked);
+  if(step==='missing'){ g.entry.miss=on; if(on.some(Boolean)) sfx('plus'); }
+  if(step==='ref'){ g.entry.ref=on; if(on.some(Boolean)) sfx('plus'); }
+  if(step==='memory'){
+    g.entry.mem=on;
+    if(on.some(Boolean) && !hearts.includes(g.n)){ hearts.push(g.n); }
+  }
+  saveGame();
+  [0,1].forEach(renderHead);
+  nextStep();
+}
+/* Tap a card on the together or memory screen */
+function vcardTap(el){
+  const step=g.steps[g.step], k=el.dataset.k;
+  const text = k==='ref' ? forSpeech(g.verse.ref) : wordForSpeech(g.verse.words[+k]);
+  if(step==='memory'){
+    if(!el.classList.contains('down')) return;
+    el.classList.remove('down'); el.setAttribute('aria-label',el.dataset.say);
+    setTimeout(()=>{ el.classList.add('down'); el.setAttribute('aria-label',el.dataset.hid); },2000);
+    return;
+  }
+  sayWord(text);
+}
+$('ov').addEventListener('click',e=>{
+  const el=e.target.closest('.vcard');
+  if(el) vcardTap(el);
+});
+$('ov').addEventListener('keydown',e=>{
+  const el=e.target.closest('.vcard');
+  if(el && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); vcardTap(el); }
+});
+function readTogether(){
+  const boxes=[$('ov-cards'),$('ov-mirror').querySelector('.verse-cards')].filter(Boolean);
+  const light=idx=>lightCards(boxes,idx);
+  readWith($('ov-read'),verseParts(g.verse.words,light,true,false),()=>light([]));
+}
+/* The winning team reads from its own board */
+function singBoard(t){
+  const line=$('line-'+t);
+  const light=idx=>line.querySelectorAll('.slot').forEach(s=>{
+    const k=+s.dataset.k, card=s.querySelector('.card');
+    if(card) card.classList.toggle('sing', idx.includes(k===g.W?'ref':k));
+  });
+  readWith($('sing-'+t),verseParts(g.verse.words,light,g.hasGold,true),()=>light([]));
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  settings.teams=[0,1].map(k=>$('team-name-'+k).value.trim().slice(0,16));
+  g.teams=[0,1].map(k=>settings.teams[k]||`Team ${TAGS[k]}`);
+  g.cfg={set:isPhone()?'short':settings.set,check:settings.check,stand:settings.stand,relay:settings.relay,read:settings.read,
+    mouse:settings.mouse,ref:settings.ref,missing:settings.missing,memory:settings.memory};
+  g.played=[]; g.adj=[0,0]; g.cur=null;
+  store();
+  begin(null);
+}
+function resumeGame(){
+  if(!saved) return;
+  const s=saved;
+  g.teams=s.teams.slice(); g.cfg=Object.assign({},s.cfg);
+  g.played=s.played.map(p=>JSON.parse(JSON.stringify(p))); g.adj=s.adj.slice();
+  begin(s.cur);
+}
+function begin(cur){
+  g.live=true;
+  closeAll(); stopConfetti();
+  $('menu').hidden=true; $('game').hidden=false;
+  $('game').dataset.stand=g.cfg.stand;
+  $('fs-btn').hidden=!fsOK;
+  audio();                                   // browsers only allow sound after a tap
+  if(canSpeak){ try{ window.speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){} }
+  keepAwake();
+  if(!cur || cur.phase==='call'){ showCall(cur?cur.n:null, cur?cur.missing:null); return; }
+  /* Back after a win: the verse is already scored, so carry on with the next step */
+  g.phase='won';
+  deal(cur.n,cur.missing);
+  g.boards.forEach(b=>{ fillAnswer(b); b.done=true; b.shown=true; });
+  [0,1].forEach(renderBoard);
+  g.entry=g.played.find(p=>p.n===cur.n);
+  g.steps=afterSteps(g.entry.shown);
+  const at=g.steps.indexOf(cur.phase);
+  g.step=(at<0 ? 0 : at)-1;
+  $('call').hidden=true;
+  paintBar();
+  nextStep();
+}
+function leaveGame(){
+  if(['count','race'].includes(g.phase) && $('confirm').hidden){ openDialog($('confirm'),$('confirm-stay')); return; }
+  quitToMenu();
+}
+function quitToMenu(){
+  stopSpeech(); stopClock(); clearInterval(g.countTimer); clearTimeout(g.winTimer); g.winTimer=null;
+  g.token++;
+  if(g.live && g.cur){
+    if(['count','race'].includes(g.phase)) g.cur={n:g.n,phase:'call',missing:g.missing};
+    saveGame();
+  }
+  g.live=false; g.phase='';
+  $('countdown').hidden=true;
+  closeOverlay();
+  letSleep();
+  if(fsEl()) toggleFull();
+  showMenu(true);
+}
+function finish(complete){
+  stopSpeech(); stopClock(); closeOverlay();
+  g.token++;
+  g.live=false; g.phase='over'; saved=null; store(); letSleep();
+  const a=scoreOf(0), b=scoreOf(1);
+  const tie=a===b, win=a>b?0:1;
+  $('final-title').textContent = tie ? 'It’s a tie!' : `Well done, ${teamName(win)}!`;
+  $('final-sub').textContent=`Final score ${Math.max(a,b)} to ${Math.min(a,b)}. ${plural(g.played.length,'verse','verses')} played.`+
+    (complete && g.played.length===12 ? ' That’s every verse!' : '');
+  const list=$('frows');
+  list.innerHTML='';
+  [0,1].sort((x,y)=>scoreOf(y)-scoreOf(x)).forEach(t=>{
+    const li=document.createElement('li');
+    li.dataset.team=t;
+    if(!tie && t===win) li.className='win';
+    const st=starsOf(t);
+    li.innerHTML='<span class="tagdot" aria-hidden="true"></span><span class="nm"></span><span class="stars"></span><span class="sc"></span>';
+    li.querySelector('.nm').textContent=teamName(t);
+    li.querySelector('.stars').innerHTML = st ? `<span aria-hidden="true">☆ ${st}</span><span class="sr-only">, said ${plural(st,'verse','verses')} from memory</span>` : '';
+    li.querySelector('.sc').textContent=scoreOf(t);
+    list.appendChild(li);
+  });
+  const vl=$('final-verses');
+  vl.innerHTML='';
+  g.played.slice().sort((x,y)=>x.n-y.n).forEach(p=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span class="vn"></span><span class="vr"></span><span class="vw"></span>';
+    li.querySelector('.vn').textContent=p.n;
+    li.querySelector('.vr').textContent=VERSES[p.n-1].ref;
+    const w=li.querySelector('.vw');
+    if(p.shown) w.textContent='shown';
+    else [0,1].forEach(t=>{
+      if(!p.win[t]) return;
+      const d=document.createElement('span'); d.className='tagdot'; d.dataset.team=t; d.setAttribute('aria-hidden','true');
+      w.appendChild(d);
+      const sr=document.createElement('span'); sr.className='sr-only'; sr.textContent=`${teamName(t)} won`;
+      w.appendChild(sr);
+      if(p.secs[t]!=null) w.append(' '+fmtSecs(p.secs[t]));
+    });
+    vl.appendChild(li);
+  });
+  closeAll();
+  if(fsEl()) toggleFull();
+  $('game').hidden=true; $('menu').hidden=false;
+  paintMenu();
+  openDialog($('final'),$('again'));
+  $('final').querySelector('.scroll').scrollTop=0;
+  announce(`${$('final-title').textContent} ${teamName(0)} ${a}, ${teamName(1)} ${b}.`);
+  sfx('end');
+  celebrate(tie ? ['--t1','--t2'] : [win ? '--t2' : '--t1','--ref-a']);
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || !['call','race','won','step'].includes(g.phase)) return;
+  paintScoreRows();
+  const total=inSet(g.cfg.set).length;
+  $('scores-sub').textContent=`${g.played.length} of ${total} verses played`;
+  openDialog($('scores'),$('scores-keep'));
+}
+function paintScoreRows(){
+  const box=$('srows');
+  box.innerHTML='';
+  [0,1].forEach(k=>{
+    const row=document.createElement('div');
+    row.className='srow'; row.dataset.team=k;
+    row.innerHTML='<span class="tagdot" aria-hidden="true"></span><span class="nm"></span>'+
+      `<button class="icon-btn" type="button" data-k="${k}" data-d="-1">−</button>`+
+      '<span class="sc"></span>'+
+      `<button class="icon-btn" type="button" data-k="${k}" data-d="1">+</button>`;
+    row.querySelector('.nm').textContent=teamName(k)+(starsOf(k)?`  ☆ ${starsOf(k)}`:'');
+    row.querySelector('.sc').textContent=scoreOf(k);
+    const [minus,add]=row.querySelectorAll('.icon-btn');
+    minus.setAttribute('aria-label',`Take a point from ${teamName(k)}`);
+    add.setAttribute('aria-label',`Give a point to ${teamName(k)}`);
+    minus.disabled = scoreOf(k)<=0;
+    box.appendChild(row);
+  });
+}
+$('srows').addEventListener('click',e=>{
+  const b=e.target.closest('.icon-btn');
+  if(!b || b.disabled) return;
+  const k=+b.dataset.k, d=+b.dataset.d;
+  if(d<0 && scoreOf(k)<=0) return;
+  g.adj[k]+=d;
+  saveGame();
+  paintScoreRows(); [0,1].forEach(renderHead);
+  let again=$('srows').querySelector(`.icon-btn[data-k="${k}"][data-d="${d}"]`);
+  if(again.disabled) again=$('srows').querySelector(`.icon-btn[data-k="${k}"][data-d="1"]`);
+  (e.detail===0 ? again : $('scores').querySelector('.sheet')).focus();
+  announce(`${teamName(k)}: ${pts(scoreOf(k))}.`);
+});
+
+/* ---------- celebration ---------- */
+let confettiRun=0;
+function stopConfetti(){
+  confettiRun++;
+  const cv=$('confetti');
+  cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+}
+function celebrate(vars){
+  if(reduced.matches) return;
+  const run=++confettiRun;
+  const cv=$('confetti');
+  const ctx=cv.getContext('2d');
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=innerWidth*dpr; cv.height=innerHeight*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const css=getComputedStyle(document.documentElement);
+  const colors=vars.map(v=>css.getPropertyValue(v).trim()).concat(css.getPropertyValue('--ink-3').trim());
+  const bits=Array.from({length:90},()=>({
+    x:innerWidth*(.1+Math.random()*.8),
+    y:-20-Math.random()*innerHeight*.3,
+    w:3+Math.random()*4, h:6+Math.random()*6,
+    vy:1.8+Math.random()*2.2, drift:(Math.random()-.5)*.7,
+    rot:Math.random()*Math.PI, spin:(Math.random()-.5)*.14,
+    color:colors[Math.floor(Math.random()*colors.length)]
+  }));
+  let frame=0;
+  (function paint(){
+    if(run!==confettiRun) return;
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    const fade=Math.max(0,1-frame/160);
+    bits.forEach(b=>{
+      ctx.save();
+      ctx.globalAlpha=fade;
+      ctx.translate(b.x,b.y); ctx.rotate(b.rot);
+      ctx.fillStyle=b.color;
+      ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);
+      ctx.restore();
+      b.y+=b.vy; b.x+=b.drift; b.rot+=b.spin;
+    });
+    frame++;
+    if(frame<160) requestAnimationFrame(paint);
+    else ctx.clearRect(0,0,innerWidth,innerHeight);
+  })();
+}
+
+/* ============================================================
+   DIALOGS
+   ============================================================ */
+const SCRIMS=['scores','leader','confirm','final','sheet','howto'];
+function openDialog(scrim,focusEl){
+  if(!g.lastFocus || !document.contains(g.lastFocus)) g.lastFocus=document.activeElement;
+  scrim.hidden=false;
+  const sheet=scrim.querySelector('.sheet');
+  sheet.tabIndex=-1;
+  (racing() && !$('game').hidden ? sheet : (focusEl||scrim.querySelector('button'))).focus();
+}
+function closeDialog(scrim){
+  scrim.hidden=true;
+  /* During a race, focus goes back to the race so the team keys work at once */
+  if(racing() && !$('game').hidden){ g.lastFocus=null; focusRace(); return; }
+  if(g.lastFocus && document.contains(g.lastFocus) && g.lastFocus!==document.body && g.lastFocus.offsetParent!==null) g.lastFocus.focus();
+  g.lastFocus=null;
+}
+function closeAll(){
+  SCRIMS.forEach(id=>{ $(id).hidden=true; });
+  g.lastFocus=null;
+}
+function openScrim(){ return SCRIMS.map($).find(s=>!s.hidden); }
+document.addEventListener('keydown',e=>{
+  const scrim=openScrim();
+  if(scrim){
+    if(e.key==='Escape'){
+      e.preventDefault();
+      if(scrim.id!=='final') closeDialog(scrim);
+      return;
+    }
+    if(e.key!=='Tab') return;
+    const focusables=[...scrim.querySelectorAll('button,input,a[href]')].filter(el=>!el.disabled && el.offsetParent!==null);
+    if(!focusables.length) return;
+    const first=focusables[0], last=focusables[focusables.length-1];
+    if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+    return;
+  }
+  if(e.code && e.key && e.key.length===1 && e.key!==' ' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) labelKey(e.code,e.key);
+  if(!$('game').hidden && (!$('ov').hidden || !$('call').hidden) &&
+     ['Space','Enter','NumpadEnter'].includes(e.code) && (e.repeat || now()<g.armAt)){ e.preventDefault(); return; }
+  if($('game').hidden || !racing() || !$('ov').hidden) return;
+  const map=KEYS[e.code];
+  const active=document.activeElement;
+  const onRace = active===$('arena') || active===document.body || !active;
+  if(e.key==='Escape' && !onRace){ e.preventDefault(); focusRace(); return; }
+  if(!map) return;
+  if(!onRace){
+    /* A button has focus: let it work, and say how to get the keys back */
+    if(!PUT_KEY.includes(e.code) || active.tagName!=='BUTTON') toast('Keys paused. Press Esc to play.');
+    return;
+  }
+  e.preventDefault();
+  teamKey(map[0],map[1],e);
+});
+
+/* Key labels show the letter the family's own keyboard has in that place */
+function labelKey(code,ch){
+  const t=ch.toUpperCase();
+  document.querySelectorAll(`[data-code="${code}"]`).forEach(el=>{ if(el.textContent!==t) el.textContent=t; });
+}
+
+/* ============================================================
+   MENU
+   ============================================================ */
+function paintHints(){
+  $('set-hint').textContent = isPhone() ? 'Longer verses need a tablet or computer.' : SETS[settings.set].hint;
+  $('check-hint').textContent=CHECKS[settings.check];
+  $('stand-hint').textContent=STANDS[settings.stand];
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  document.querySelector('.menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const s=saved;
+  const old={teams:g.teams,played:g.played,adj:g.adj};
+  g.teams=s.teams; g.played=s.played; g.adj=s.adj;
+  const a=scoreOf(0), b=scoreOf(1), total=inSet(s.cfg.set).length;
+  let text=`${s.teams[0]} ${a} · ${s.teams[1]} ${b} · ${s.played.length} of ${total} verses`;
+  if(s.cur.phase==='call' && s.played.length) text+=` · Verse ${s.cur.n} is next`;
+  Object.assign(g,old);
+  $('resume-score').textContent=text;
+}
+function paintMenu(){
+  [0,1].forEach(k=>{ $('team-name-'+k).value=settings.teams[k]; });
+  const phone=isPhone();
+  ['long','all'].forEach(v=>{ $('set-'+v).disabled=phone; });
+  document.querySelector(`input[name="set"][value="${phone?'short':settings.set}"]`).checked=true;
+  document.querySelector(`input[name="check"][value="${settings.check}"]`).checked=true;
+  document.querySelector(`input[name="stand"][value="${settings.stand}"]`).checked=true;
+  $('sw-relay').checked=settings.relay;
+  $('sw-read').checked=settings.read;
+  $('sw-mouse').checked=settings.mouse;
+  $('sw-sound').checked=settings.sound;
+  $('sw-ref').checked=settings.ref;
+  $('sw-missing').checked=settings.missing;
+  $('sw-memory').checked=settings.memory;
+  $('row-mouse').hidden=!window.matchMedia('(any-pointer: fine)').matches;
+  $('sw-read').closest('.switch').hidden=!canSpeak;
+  $('device-note').hidden=!phone;
+  $('awake-tip').hidden=!(anyTouch && !('wakeLock' in navigator));
+  paintHints(); paintResume();
+}
+function showMenu(focus){
+  closeAll();
+  $('game').hidden=true; $('menu').hidden=false;
+  paintMenu();
+  window.scrollTo(0,0);
+  if(focus) ($('resume').hidden ? $('start-btn') : $('resume-btn')).focus({preventScroll:true});
+}
+function paintSheet(){
+  const body=$('sheet-rows');
+  body.innerHTML='';
+  const s=g.live ? {played:g.played,cur:g.cur,cfg:g.cfg} : saved;
+  const hideRest=!!s;
+  /* A verse whose challenge is still to come stays hidden: it would give the answer away */
+  const pending = s && s.cur && (['missing','ref'].includes(s.cur.phase) ||
+    (s.cur.phase==='won' && ((s.cfg.missing && s.cur.missing>=0) || s.cfg.ref))) ? s.cur.n : 0;
+  const playedNs=(s ? s.played : []).map(p=>p.n).filter(x=>x!==pending);
+  VERSES.forEach(v=>{
+    if(hideRest && !playedNs.includes(v.n)) return;
+    const tr=document.createElement('tr');
+    if(v.n<=6) tr.className='short';
+    tr.innerHTML='<td class="num"></td><td class="v"></td><td class="r"></td><td class="num"></td><td class="t"></td>';
+    const td=tr.querySelectorAll('td');
+    td[0].textContent=v.n;
+    td[1].textContent=v.words.join(' ');
+    td[2].textContent=v.ref;
+    td[3].textContent=v.words.length+1;
+    const b=best[v.n];
+    td[4].textContent=(b ? `${fmtSecs(b.secs)} · ${b.team}` : '–')+(hearts.includes(v.n)?' ♥':'');
+    body.appendChild(tr);
+  });
+  $('sheet-sub').textContent='Each set has one card per word plus one gold reference card. Shaded numbers (1–6) are the shorter verses for younger players.';
+  $('sheet-note').textContent = hideRest
+    ? (playedNs.length ? 'The rest appear when the game is over.' : 'The verses appear here as they are played, and all of them when the game is over.')
+    : 'Best times count races in Standard or Tricky without help. ♥ means someone has said it from memory.';
+}
+
+[0,1].forEach(k=>$('team-name-'+k).addEventListener('input',e=>{ settings.teams[k]=e.target.value; store(); }));
+[['set','set'],['check','check'],['stand','stand']].forEach(([name,key])=>{
+  document.querySelectorAll(`input[name="${name}"]`).forEach(r=>r.addEventListener('change',()=>{
+    settings[key]=r.value; paintHints(); store();
+  }));
+});
+[['sw-relay','relay'],['sw-read','read'],['sw-mouse','mouse'],['sw-ref','ref'],['sw-missing','missing'],['sw-memory','memory']].forEach(([id,key])=>{
+  $(id).addEventListener('change',e=>{ settings[key]=e.target.checked; store(); });
+});
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; store(); if(settings.sound) sfx('lock'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>openDialog($('howto'),$('howto-close')));
+$('howto-close').addEventListener('click',()=>closeDialog($('howto')));
+$('sheet-open').addEventListener('click',()=>{ paintSheet(); openDialog($('sheet'),$('sheet-close')); });
+$('sheet-close').addEventListener('click',()=>closeDialog($('sheet')));
+SCRIMS.filter(id=>id!=='final').forEach(id=>$(id).addEventListener('click',e=>{ if(e.target===$(id)) closeDialog($(id)); }));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('confirm-stay').addEventListener('click',()=>closeDialog($('confirm')));
+$('confirm-leave').addEventListener('click',()=>{ closeAll(); quitToMenu(); });
+$('fs-btn').addEventListener('click',()=>{ toggleFull(); if(racing()) focusRace(); setTimeout(()=>scheduleFit(false),300); });
+$('open-scores').addEventListener('click',openScores);
+$('leader-btn').addEventListener('click',()=>{ if(g.phase==='race') openDialog($('leader'),$('lead-keep')); });
+$('lead-keep').addEventListener('click',()=>closeDialog($('leader')));
+$('lead-show').addEventListener('click',showAnswer);
+$('lead-again').addEventListener('click',againSame);
+$('go-btn').addEventListener('click',go);
+$('next-btn').addEventListener('click',()=>{ if(g.phase==='won') nextStep(); });
+[0,1].forEach(t=>{
+  $('stuck-'+t).addEventListener('click',()=>{ stuck(t); focusRace(); });
+  $('showrest-'+t).addEventListener('click',()=>{ showRest(t); focusRace(); });
+  $('sing-'+t).addEventListener('click',()=>{ singBoard(t); if(racing()) focusRace(); });
+});
+$('ov-say').addEventListener('click',sayCountdown);
+$('ov-show').addEventListener('click',showHidden);
+$('ov-read').addEventListener('click',readTogether);
+$('ov-next').addEventListener('click',stepNext);
+$('scores-keep').addEventListener('click',()=>closeDialog($('scores')));
+$('scores-end').addEventListener('click',()=>{ closeDialog($('scores')); finish(false); });
+$('again').addEventListener('click',()=>{ closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>{ closeAll(); showMenu(true); });
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+if(!canSpeak) document.querySelectorAll('.hear-hint').forEach(el=>{ el.hidden=true; });
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>
