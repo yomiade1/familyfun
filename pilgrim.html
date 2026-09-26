@@ -143,6 +143,16 @@ body{
 .panel .btn:active{transform:scale(.985)}
 .panel .btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
+/* Back to the Family Fun home page */
+.home{
+  display:inline-flex;align-items:center;min-height:40px;margin-top:var(--s3);
+  padding:var(--s2) var(--s3);border-radius:var(--r1);
+  font-size:.875rem;font-weight:700;color:var(--ink-2);text-decoration:none;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.home:hover{color:var(--ink);background:var(--sunken)}
+.home:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
 .hint{
   margin-top:var(--s4);padding-top:var(--s4);
   border-top:1px solid var(--line);
@@ -181,6 +191,7 @@ body{
     <p class="verse" id="menu-verse">&ldquo;Your word is a lamp for my feet, a light on my path.&rdquo;
 &mdash; Psalm 119:105</p>
     <button class="btn" type="button" id="start-btn">Begin journey</button>
+    <a class="home" href="index.html">&larr; All games</a>
     <p class="hint">
       Tap a block to walk to it, or use the arrow keys.
       Turn the marked sections to bridge the gaps.

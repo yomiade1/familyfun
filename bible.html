@@ -83,7 +83,7 @@ body{
 /* ============================================================
    MENU
    ============================================================ */
-.masthead{text-align:center;padding-top:var(--s4)}
+.masthead{text-align:center}
 .masthead h1{font-size:clamp(1.875rem,8vw,2.5rem);font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .masthead p{color:var(--ink-2);margin-top:var(--s2);font-size:.9375rem}
 
@@ -162,6 +162,9 @@ legend,.label{
   padding:var(--s2) var(--s3);min-height:40px;border-radius:var(--r1);
 }
 .btn-quiet:hover{color:var(--ink);background:var(--sunken)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+/* Back to the Family Fun home page */
+.home{align-self:flex-start;margin:calc(-1 * var(--s2)) 0 0 calc(-1 * var(--s3))}
 
 /* Record ----------------------------------------------------- */
 .record{border-top:1px solid var(--line);padding-top:var(--s4)}
@@ -338,6 +341,7 @@ legend,.label{
 <!-- ================= MENU ================= -->
 <main id="menu" class="view">
   <div class="wrap">
+    <a class="btn btn-quiet home" href="index.html">&larr; All games</a>
     <header class="masthead">
       <h1>Bible Connect Four</h1>
       <p>Pick a character. Win a round, hear their story.</p>
