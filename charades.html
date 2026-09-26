@@ -1264,7 +1264,7 @@ function leaveGame(){
     if(g.state==='steal') g.outcome={team:-1,points:0,steal:false};
     resolveTurn();
     if(g.done){ finish(true); return; }
-  }else if(g.live) saveGame();
+  }else if(g.live && !g.done) saveGame();   // a finished game (menu from its last answer) stays finished
   g.live=false;
   letSleep();
   showMenu();
