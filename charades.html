@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Bible Story Charades</title>
+<meta name="description" content="Act out Bible stories with no words and no sounds while your team races the timer. For ages 5 to 99. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack below renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<style>
+/* ============================================================
+   TOKENS
+   The same neutral system as the other games in the collection.
+   Colour comes from the printed cards: navy titles, gold stars
+   and references on cream card stock, and the two teams.
+   ============================================================ */
+:root{
+  --ff: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Story titles are set in Georgia, as on the printed cards */
+  --serif: Georgia, "Iowan Old Style", "Noto Serif", "Times New Roman", serif;
+
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r1:8px; --r2:12px; --r3:18px; --rf:999px;
+
+  --bg:#f4f3f1;
+  --surface:#ffffff;
+  --sunken:#eceae6;
+  --line:#e2dfda;
+  --line-strong:#cfcbc4;
+  --ink:#17161a;
+  --ink-2:#5e5b57;
+  --ink-3:#8a8680;
+  --focus:#2563c9;
+  --scrim:rgba(23,22,26,.45);
+  --shadow:0 12px 32px rgba(23,22,26,.16);
+
+  --navy:#1f3a5f;
+  --gold:#a8741a;
+  --card:#fbf5e8;
+  --card-line:#d9c496;
+
+  /* Team colours match the printed Scripture Scramble sets: Team A blue, Team B gold */
+  --t1:#2d6ca8; --t1-soft:#e3eef9; --t1-strong:#2d6ca8;
+  --t2:#a8741a; --t2-soft:#fcf1d2; --t2-strong:#8a5f12;
+  --on-team:#ffffff;
+  --hot:#c2412d;
+
+  --dur:160ms;
+  --ease:cubic-bezier(.2,0,0,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
+    --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+    --scrim:rgba(0,0,0,.6); --shadow:0 12px 32px rgba(0,0,0,.5);
+    --navy:#a9c3e6; --gold:#dcab4f; --card:#1e1a15; --card-line:#4d412b;
+    --t1:#6ea5de; --t1-soft:#15253a; --t1-strong:#6ea5de;
+    --t2:#dcab4f; --t2-soft:#2b2312; --t2-strong:#dcab4f;
+    --on-team:#121214;
+    --hot:#ec7a66;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#2e2e33; --line-strong:#3d3d44;
+  --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#76736e; --focus:#7fa8f0;
+  --scrim:rgba(0,0,0,.6); --shadow:0 12px 32px rgba(0,0,0,.5);
+  --navy:#a9c3e6; --gold:#dcab4f; --card:#1e1a15; --card-line:#4d412b;
+  --t1:#6ea5de; --t1-soft:#15253a; --t1-strong:#6ea5de;
+  --t2:#dcab4f; --t2-soft:#2b2312; --t2-strong:#dcab4f;
+  --on-team:#121214;
+  --hot:#ec7a66;
+  color-scheme:dark;
+}
+/* Anything tagged with a team picks up that team's colours. */
+[data-team="0"]{--tc:var(--t1);--tc-soft:var(--t1-soft);--tc-strong:var(--t1-strong)}
+[data-team="1"]{--tc:var(--t2);--tc-soft:var(--t2-soft);--tc-strong:var(--t2-strong)}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+
+html,body{height:100%}
+body{
+  font-family:var(--ff);
+  background:var(--bg);
+  color:var(--ink);
+  font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+button,input{font:inherit;color:inherit}
+
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r1)}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+/* ============================================================
+   VIEWS
+   ============================================================ */
+.view{
+  min-height:100%;
+  display:flex;flex-direction:column;align-items:center;
+  padding:var(--s5) var(--s4) var(--s6);gap:var(--s5);
+}
+.wrap{width:100%;max-width:440px;display:flex;flex-direction:column;gap:var(--s5)}
+
+/* Buttons ---------------------------------------------------- */
+.btn{
+  font-family:inherit;font-size:1rem;font-weight:700;
+  padding:var(--s3) var(--s5);min-height:48px;
+  border-radius:var(--r2);border:1px solid transparent;cursor:pointer;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),
+             color var(--dur) var(--ease),transform var(--dur) var(--ease),filter var(--dur) var(--ease);
+}
+.btn:active{transform:scale(.985)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--ink);color:var(--bg);width:100%}
+.btn-primary:hover:not(:disabled){background:var(--ink-2)}
+.btn-team{background:var(--tc-strong);color:var(--on-team);width:100%}
+.btn-team:hover:not(:disabled){filter:brightness(1.08)}
+.btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn-secondary:hover:not(:disabled){border-color:var(--line-strong)}
+.btn-quiet{
+  background:none;color:var(--ink-2);border:0;font-size:.875rem;font-weight:700;
+  padding:var(--s2) var(--s3);min-height:40px;border-radius:var(--r1);
+}
+.btn-quiet:hover:not(:disabled){color:var(--ink);background:var(--sunken)}
+.btn.big{min-height:68px;font-size:1.375rem;font-weight:800}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.row{display:flex;gap:var(--s2)}
+.row .btn{flex:1;padding-left:var(--s3);padding-right:var(--s3)}
+
+/* ============================================================
+   MENU
+   ============================================================ */
+.home{align-self:flex-start;margin:calc(-1 * var(--s2)) 0 0 calc(-1 * var(--s3))}
+
+.masthead{display:flex;flex-direction:column;align-items:center;gap:var(--s2);text-align:center}
+.crest{display:block;width:150px;height:auto}
+.crest .k-t1{fill:var(--t1)}
+.crest .k-t2{fill:var(--t2)}
+.crest .k-card{fill:var(--card);stroke:var(--gold);stroke-width:1.2;stroke-dasharray:3 2.5}
+.crest .k-gold{fill:var(--gold)}
+.crest .k-dim{fill:var(--gold);opacity:.3}
+.crest .k-navy{fill:var(--navy)}
+.crest .k-grey{fill:var(--ink-3);opacity:.55}
+.crest .k-cap{fill:var(--navy)}
+.crest .k-bulb{fill:var(--surface);stroke:var(--navy);stroke-width:2}
+.crest .k-stream{fill:none;stroke:var(--gold);stroke-width:1.4;stroke-dasharray:2 2}
+.masthead h1{
+  font-size:clamp(1.75rem,7.5vw,2.375rem);font-weight:800;
+  letter-spacing:-.02em;line-height:1.1;text-wrap:balance;
+}
+.lede{color:var(--ink-2);font-size:.9375rem;max-width:32ch}
+.opening{
+  margin-top:var(--s2);max-width:36ch;text-align:left;
+  padding:var(--s1) 0 var(--s1) var(--s3);border-left:2px solid var(--gold);
+  font-size:.875rem;font-style:italic;font-weight:600;color:var(--ink-2);line-height:1.55;
+}
+.opening cite{display:block;margin-top:var(--s1);font-size:.8125rem;font-style:normal;font-weight:700;color:var(--ink-3)}
+
+/* A game left unfinished */
+.resume{
+  display:flex;align-items:center;gap:var(--s3);
+  padding:var(--s3) var(--s3) var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r2);
+}
+.resume > div{flex:1;min-width:0}
+.resume .label{margin:0 0 2px}
+.resume-score{font-size:.9375rem;font-weight:700}
+.resume .btn{flex:none}
+
+form{display:flex;flex-direction:column;gap:var(--s5)}
+fieldset{border:0;min-width:0}
+legend,.label{
+  font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-3);margin-bottom:var(--s2);padding:0;
+}
+.hint{font-size:.8125rem;font-weight:600;color:var(--ink-2);margin-top:var(--s2)}
+
+.tlist{display:flex;flex-direction:column;gap:var(--s2)}
+.trow{display:flex;align-items:center;gap:var(--s2)}
+.trow .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none;margin:0 var(--s1)}
+.input{
+  flex:1;min-width:0;width:100%;padding:var(--s3) var(--s4);
+  font-size:1rem;font-weight:600;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease);
+}
+.input::placeholder{color:var(--ink-3);font-weight:400}
+.input:hover{border-color:var(--line-strong)}
+.input:focus-visible{border-color:var(--focus);outline-offset:1px}
+
+/* Segmented control on real radios, so keyboard and AT work natively. */
+.seg{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:var(--s1);
+  background:var(--sunken);border-radius:var(--r2);padding:var(--s1)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:40px;padding:var(--s2) var(--s1);line-height:1.2;
+  font-size:.875rem;font-weight:700;color:var(--ink-2);
+  border-radius:var(--r1);cursor:pointer;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.seg label:hover{color:var(--ink)}
+.seg input:checked + label{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(23,22,26,.08)}
+.seg input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
+
+.switch{
+  position:relative;display:flex;align-items:center;gap:var(--s3);
+  padding:var(--s3) var(--s4);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease);
+}
+.switch:hover{border-color:var(--line-strong)}
+.sw-text{flex:1;min-width:0}
+.sw-t{display:block;font-weight:700}
+.sw-d{display:block;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
+.switch input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.sw-track{
+  flex:none;position:relative;width:42px;height:26px;border-radius:var(--rf);
+  background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line-strong);
+  transition:background var(--dur) var(--ease);
+}
+.sw-track::after{
+  content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:var(--rf);
+  background:var(--ink-3);transition:transform var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.switch input:checked + .sw-track{background:var(--ink);box-shadow:none}
+.switch input:checked + .sw-track::after{background:var(--bg);transform:translateX(16px)}
+.switch input:focus-visible + .sw-track{outline:2px solid var(--focus);outline-offset:2px}
+
+.howto-btn{align-self:center;margin-top:calc(-1 * var(--s3))}
+
+.deck{border-top:1px solid var(--line);padding-top:var(--s4)}
+.deck-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s1)}
+.deck-head .label{margin:0}
+.deck p{font-size:.875rem;font-weight:600;color:var(--ink-2)}
+
+/* ============================================================
+   GAME
+   ============================================================ */
+#game{gap:var(--s4);padding-top:var(--s4)}
+.topbar{width:100%;max-width:440px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.topbar h1{font-size:.9375rem;font-weight:800;letter-spacing:-.01em;text-align:center}
+.topbar .btn-quiet:first-child{justify-self:start}
+.topbar .btn-quiet:last-child{justify-self:end}
+
+.scoreboard{width:100%;max-width:440px;display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.team{
+  min-width:0;display:flex;align-items:center;gap:var(--s2);
+  padding:var(--s2) var(--s3);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.team + .team{flex-direction:row-reverse;text-align:right}
+.team .dot{width:10px;height:10px;border-radius:var(--rf);background:var(--tc);flex:none}
+.team .t-name{
+  flex:1;min-width:0;font-size:.875rem;font-weight:700;color:var(--ink-2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.team .t-score{font-size:1.5rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.team[data-active="true"]{border-color:var(--tc);background:var(--tc-soft);box-shadow:inset 0 0 0 1px var(--tc)}
+.team[data-active="true"] .t-name{color:var(--ink)}
+
+.panel{width:100%;max-width:440px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.step{display:flex;flex-direction:column;gap:var(--s4)}
+.step h2{font-size:1.375rem;font-weight:800;line-height:1.25;text-wrap:balance}
+.lead{font-size:1rem;color:var(--ink-2)}
+.center{text-align:center}
+
+.cover{
+  display:flex;flex-direction:column;align-items:center;gap:var(--s2);
+  padding:var(--s5);text-align:center;
+  background:var(--tc-soft);border-radius:var(--r3);
+}
+.kicker{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);
+  font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--tc-strong);
+}
+.kicker .dot{width:10px;height:10px;border-radius:var(--rf);background:var(--tc);flex:none}
+
+.tip{
+  padding:var(--s3) var(--s4);font-size:.875rem;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+}
+.tip .label{display:block;margin-bottom:2px}
+.left{font-size:.8125rem;font-weight:700;color:var(--ink-3);text-align:center}
+
+/* The story card, laid out like the printed one, dashed cut line and all */
+.story{
+  display:flex;flex-direction:column;gap:var(--s3);
+  padding:var(--s4) var(--s5) var(--s5);
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);
+}
+.story-top{
+  display:flex;align-items:center;gap:var(--s3);
+  font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);
+}
+.stars{color:var(--gold);font-size:1.125rem;letter-spacing:.06em;line-height:1}
+.num{margin-left:auto;font-weight:700;letter-spacing:.02em;color:var(--ink-3)}
+.story-title{font-family:var(--serif);font-size:1.625rem;font-weight:700;line-height:1.2;color:var(--navy);text-wrap:balance}
+.story-act{font-size:1rem;line-height:1.5}
+.story-act b{font-weight:800}
+.story-verse{font-size:.9375rem;line-height:1.5;font-style:italic;color:var(--ink-2)}
+.story-verse cite{font-style:normal;font-weight:800;color:var(--gold);white-space:nowrap}
+.story.revealed .story-act{display:none}
+
+.signal{font-size:.875rem;font-weight:600;color:var(--ink-2);text-align:center}
+.signal .label{display:inline;margin:0 var(--s1) 0 0}
+
+/* Timer ring */
+.stage{position:relative;align-self:center;width:min(220px,62vw);aspect-ratio:1}
+.timer{position:absolute;inset:0}
+.timer svg{display:block;width:100%;height:100%}
+.ring-track{fill:none;stroke:var(--sunken);stroke-width:10}
+.ring-fill{
+  fill:none;stroke:var(--tc);stroke-width:10;stroke-linecap:round;
+  stroke-dasharray:1;stroke-dashoffset:0;
+  transform:rotate(-90deg);transform-box:fill-box;transform-origin:center;
+  transition:stroke-dashoffset 120ms linear,stroke var(--dur) var(--ease);
+}
+.clock{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:3.5rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+}
+.timer[data-low="true"] .ring-fill{stroke:var(--hot)}
+.timer[data-low="true"] .clock{color:var(--hot)}
+.peek{
+  position:absolute;inset:-10px;overflow-y:auto;
+  display:flex;flex-direction:column;justify-content:center;gap:var(--s2);
+  padding:var(--s4);text-align:center;
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);box-shadow:var(--shadow);
+}
+.peek-title{font-family:var(--serif);font-size:1.25rem;font-weight:700;line-height:1.2;color:var(--navy)}
+.peek-act{font-size:.875rem;line-height:1.45}
+
+.plus{font-size:3rem;font-weight:800;line-height:1;color:var(--tc-strong)}
+.book-answer{text-align:center;font-family:var(--serif);font-size:1.375rem;font-weight:700;color:var(--gold)}
+.reveal-line{text-align:center;font-size:1.25rem;font-weight:800;line-height:1.3;color:var(--tc-strong)}
+.reveal-line[data-none="true"]{color:var(--ink-2)}
+
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+/* ============================================================
+   DIALOGS
+   ============================================================ */
+.scrim{
+  position:fixed;inset:0;z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:var(--s4);
+  background:var(--scrim);
+}
+.sheet{
+  width:100%;max-width:400px;
+  max-height:calc(100vh - 2 * var(--s4));max-height:calc(100dvh - 2 * var(--s4));
+  display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
+  padding:var(--s5);box-shadow:var(--shadow);
+  animation:rise 200ms var(--ease);
+}
+@keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.sheet h2{font-size:1.375rem;font-weight:800;letter-spacing:-.01em;line-height:1.2;text-wrap:balance}
+.sheet .sub{color:var(--ink-2);margin-top:var(--s1);font-size:.9375rem;font-weight:600}
+.sheet .actions{display:flex;gap:var(--s2);margin-top:var(--s5);flex:none}
+.sheet .actions .btn{flex:1}
+/* The scrollbar sits in the sheet's padding instead of against the content. */
+.scroll{
+  overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:var(--s4);
+  margin-right:calc(-1 * var(--s4));padding-right:var(--s4);
+}
+.verse{
+  padding-left:var(--s3);border-left:2px solid var(--gold);
+  font-size:.9375rem;font-weight:700;font-style:italic;line-height:1.55;color:var(--ink-2);
+}
+.verse cite{display:block;margin-top:var(--s1);font-size:.875rem;font-style:normal;font-weight:800;color:var(--gold)}
+
+/* Scores */
+.srows{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s4)}
+.srow{
+  display:flex;align-items:center;gap:var(--s2);
+  padding:var(--s2) var(--s2) var(--s2) var(--s3);background:var(--sunken);border-radius:var(--r2);
+}
+.srow .dot,.frows .dot{width:10px;height:10px;border-radius:var(--rf);background:var(--tc);flex:none}
+.srow .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .sc{min-width:2.2ch;text-align:center;font-size:1.375rem;font-weight:800;font-variant-numeric:tabular-nums}
+.icon-btn{
+  flex:none;width:40px;height:40px;border-radius:var(--r1);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);
+  font-size:1.25rem;font-weight:800;line-height:1;
+}
+.icon-btn:hover:not(:disabled){border-color:var(--line-strong)}
+.icon-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Final scores */
+.final-head{text-align:center}
+.final-head .crest{margin:0 auto var(--s3);width:120px}
+.frows{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.frows li{
+  display:flex;align-items:center;gap:var(--s3);
+  padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--sunken);
+}
+.frows .nm{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frows .sc{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.frows li.win{background:var(--tc-soft);box-shadow:inset 0 0 0 2px var(--tc)}
+
+/* How to play */
+.howto-body{margin-top:var(--s4)}
+.howto-body h3{margin-top:var(--s2)}
+.steps{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s2)}
+.tips{padding-left:1.1em;display:flex;flex-direction:column;gap:var(--s1);color:var(--ink-2)}
+
+/* ============================================================
+   RESPONSIVE + MOTION
+   ============================================================ */
+@media (max-width:380px){
+  .view{padding-top:var(--s4);padding-bottom:var(--s5)}
+  .story{padding:var(--s4)}
+  .story-title{font-size:1.5rem}
+  .cover{padding:var(--s4)}
+  .sheet{padding:var(--s4)}
+  .clock{font-size:3rem}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <path id="k-star" d="M0-3.6L.87-1.2 3.42-1.12 1.41.46 2.11 2.91 0 1.49-2.11 2.91-1.41.46-3.42-1.12-.87-1.2Z"/>
+  </defs>
+</svg>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <a class="btn btn-quiet home" href="index.html">&larr; All games</a>
+
+    <header class="masthead">
+      <!-- Two teams' cards behind a story card, and the sand timer -->
+      <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+        <rect class="k-t1" x="34" y="20" width="46" height="64" rx="7" transform="rotate(-14 57 84)"/>
+        <rect class="k-t2" x="74" y="20" width="46" height="64" rx="7" transform="rotate(12 97 84)"/>
+        <rect class="k-card" x="52" y="12" width="50" height="70" rx="7"/>
+        <use href="#k-star" x="63" y="24" class="k-gold"/>
+        <use href="#k-star" x="72.5" y="24" class="k-gold"/>
+        <use href="#k-star" x="82" y="24" class="k-dim"/>
+        <rect class="k-navy" x="60" y="33" width="34" height="5" rx="2.5"/>
+        <rect class="k-navy" x="60" y="41" width="24" height="5" rx="2.5"/>
+        <rect class="k-grey" x="60" y="53" width="34" height="3" rx="1.5"/>
+        <rect class="k-grey" x="60" y="59" width="30" height="3" rx="1.5"/>
+        <rect class="k-grey" x="60" y="65" width="25" height="3" rx="1.5"/>
+        <rect class="k-gold" x="60" y="72" width="16" height="3" rx="1.5"/>
+        <path class="k-bulb" d="M130 34.5h22c0 12-9 16-9 26.5s9 14.5 9 26.5h-22c0-12 9-16 9-26.5s-9-14.5-9-26.5z"/>
+        <path class="k-gold" d="M133.6 41h14.8c-1.4 6.2-7.4 9.6-7.4 9.6s-6-3.4-7.4-9.6z"/>
+        <path class="k-gold" d="M132.4 87.5h17.2c-.8-7.2-8.6-10.2-8.6-10.2s-7.8 3-8.6 10.2z"/>
+        <path class="k-stream" d="M141 52v24"/>
+        <rect class="k-cap" x="126" y="30" width="30" height="4.5" rx="2.25"/>
+        <rect class="k-cap" x="126" y="87.5" width="30" height="4.5" rx="2.25"/>
+      </svg>
+      <h1>Bible Story Charades</h1>
+      <p class="lede">Act out a Bible story with no words and no sounds. Your team guesses before the timer runs out.</p>
+      <blockquote class="opening">
+        “A merry heart doeth good like a medicine…”
+        <cite>Proverbs 17:22</cite>
+      </blockquote>
+    </header>
+
+    <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+      <div>
+        <h2 class="label" id="resume-title">Game in progress</h2>
+        <p class="resume-score" id="resume-score"></p>
+      </div>
+      <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+    </section>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Teams</legend>
+        <div class="tlist">
+          <div class="trow" data-team="0">
+            <span class="dot" aria-hidden="true"></span>
+            <label class="sr-only" for="team-name-0">Team 1 name</label>
+            <input class="input" id="team-name-0" type="text" maxlength="16" placeholder="Team 1" autocomplete="off" spellcheck="false"/>
+          </div>
+          <div class="trow" data-team="1">
+            <span class="dot" aria-hidden="true"></span>
+            <label class="sr-only" for="team-name-1">Team 2 name</label>
+            <input class="input" id="team-name-1" type="text" maxlength="16" placeholder="Team 2" autocomplete="off" spellcheck="false"/>
+          </div>
+        </div>
+        <p class="hint">Mix the ages so each team has little ones and grown-ups.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cards</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="filter" id="f-all" value="all"/><label for="f-all">All cards</label>
+          <input type="radio" name="filter" id="f-young" value="young"/><label for="f-young">No tricky</label>
+          <input type="radio" name="filter" id="f-easy" value="easy"/><label for="f-easy">Easy only</label>
+        </div>
+        <p class="hint" id="filter-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Time to guess</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="secs" id="t30" value="30"/><label for="t30">30s</label>
+          <input type="radio" name="secs" id="t60" value="60"/><label for="t60">60s</label>
+          <input type="radio" name="secs" id="t90" value="90"/><label for="t90">90s</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">Ticks for the last 10 seconds and a buzzer when time’s up.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+
+      <button class="btn btn-primary" type="submit">Start game</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open">How to play</button>
+    </form>
+
+    <section class="deck" aria-labelledby="deck-title">
+      <div class="deck-head">
+        <h2 class="label" id="deck-title">The deck</h2>
+        <button class="btn btn-quiet" type="button" id="deck-reset">Shuffle all back in</button>
+      </div>
+      <p id="deck-text"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" data-team="0" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Charades</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="team" id="chip-0" data-team="0" role="img">
+      <span class="dot" aria-hidden="true"></span><span class="t-name"></span><span class="t-score"></span>
+    </div>
+    <div class="team" id="chip-1" data-team="1" role="img">
+      <span class="dot" aria-hidden="true"></span><span class="t-name"></span><span class="t-score"></span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <!-- Hand over: nobody sees the card yet -->
+    <section class="step" id="s-pass" aria-labelledby="pass-heading" hidden>
+      <div class="cover">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="pass-team"></span></p>
+        <h2 id="pass-heading">Choose someone to act, then pass them the phone.</h2>
+        <p class="lead">Everyone else, no peeking!</p>
+      </div>
+      <button class="btn btn-team big" type="button" id="show-card">Show me the card</button>
+      <p class="tip"><span class="label">Tip</span><span id="pass-tip"></span></p>
+      <p class="left" id="pass-left"></p>
+    </section>
+
+    <!-- The actor reads the card -->
+    <section class="step" id="s-card" aria-label="Your card" hidden>
+      <article class="story" id="card-story">
+        <div class="story-top"><span class="stars" role="img"></span><span class="testament"></span><span class="num"></span></div>
+        <h3 class="story-title"></h3>
+        <p class="story-act"><b>Act it out:</b> <span class="act-text"></span></p>
+        <p class="story-verse"><span class="verse-text"></span> <cite></cite></p>
+      </article>
+      <p class="signal"><span class="label">Signal</span><span id="signal-text"></span></p>
+      <button class="btn btn-team" type="button" id="start-timer">Start the timer</button>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="whisper" data-label="Whisper it">Whisper it</button>
+        <button class="btn btn-secondary" type="button" id="swap">Swap card</button>
+      </div>
+      <p class="hint center" id="whisper-hint">Whisper it reads the card quietly for non-readers. Hold the phone to your ear.</p>
+    </section>
+
+    <!-- Acting: only the clock shows, so the guessers can't read the card -->
+    <section class="step" id="s-act" aria-labelledby="act-team" hidden>
+      <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="act-team"></span></p>
+      <div class="stage">
+        <div class="timer" id="timer" data-low="false">
+          <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+            <circle class="ring-track" cx="60" cy="60" r="52"/>
+            <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52" pathLength="1"/>
+          </svg>
+          <span class="clock" id="clock" aria-hidden="true">1:00</span>
+        </div>
+        <div class="peek" id="peek" hidden>
+          <p class="peek-title" id="peek-title"></p>
+          <p class="peek-act" id="peek-act"></p>
+        </div>
+      </div>
+      <p class="lead center">No words and no sounds!</p>
+      <button class="btn btn-team big" type="button" id="got-it">Got it!</button>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="peek-btn" aria-controls="peek" aria-expanded="false">Peek at the card</button>
+        <button class="btn btn-secondary" type="button" id="give-up">Stop the timer</button>
+      </div>
+    </section>
+
+    <!-- Right answer: one point, and a chance at the bonus -->
+    <section class="step" id="s-bonus" aria-labelledby="bonus-title" hidden>
+      <div class="cover">
+        <p class="plus" aria-hidden="true">+1</p>
+        <h2 id="bonus-title"></h2>
+        <p class="lead" id="bonus-text"></p>
+      </div>
+      <button class="btn btn-secondary" type="button" id="show-book" aria-controls="book-answer">Show the answer</button>
+      <p class="book-answer" id="book-answer" role="status" hidden></p>
+      <div class="row">
+        <button class="btn btn-team" type="button" id="bonus-yes">Yes, +1 bonus</button>
+        <button class="btn btn-secondary" type="button" id="bonus-no">No bonus</button>
+      </div>
+    </section>
+
+    <!-- Out of time: the other team may steal -->
+    <section class="step" id="s-steal" aria-labelledby="steal-title" data-team="1" hidden>
+      <div class="cover">
+        <h2 id="steal-title"></h2>
+        <p class="lead" id="steal-text"></p>
+      </div>
+      <button class="btn btn-team" type="button" id="steal-yes"></button>
+      <button class="btn btn-secondary" type="button" id="steal-no">No one got it</button>
+    </section>
+
+    <!-- The answer, and the verse to read together -->
+    <section class="step" id="s-reveal" aria-labelledby="reveal-line" data-team="0" hidden>
+      <p class="reveal-line" id="reveal-line"></p>
+      <article class="story revealed" id="reveal-story">
+        <div class="story-top"><span class="stars" role="img"></span><span class="testament"></span><span class="num"></span></div>
+        <h3 class="story-title"></h3>
+        <p class="story-act"><b>Act it out:</b> <span class="act-text"></span></p>
+        <p class="story-verse"><span class="verse-text"></span> <cite></cite></p>
+      </article>
+      <p class="hint center">Read the verse out loud together. It’s a quick Bible lesson every round.</p>
+      <button class="btn btn-secondary" type="button" id="read-verse" data-label="Read the verse aloud">Read the verse aloud</button>
+      <button class="btn btn-primary" type="button" id="next"></button>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Scores</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a score.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="scores-keep">Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“A merry heart doeth good like a medicine…” <cite>Proverbs 17:22</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <ol class="steps">
+        <li>Split into two teams, and mix the ages so each team has little ones and grown-ups.</li>
+        <li>One player takes the phone and reads the card silently. For non-readers, tap Whisper it and hold the phone to your ear.</li>
+        <li>Start the timer. Act out the story with no words and no sounds. The “Act it out” line gives ideas.</li>
+        <li>Your team has until the timer runs out to name the Bible story.</li>
+      </ol>
+      <h3 class="label">Scoring</h3>
+      <ul class="tips">
+        <li>1 point for the right story. +1 bonus if anyone on the team can name the book of the Bible it comes from (it’s on the card).</li>
+        <li>If time runs out, the other team gets one guess to steal the point.</li>
+        <li>Take turns until the cards run out or everyone is ready for snacks!</li>
+      </ul>
+      <h3 class="label">Helpful signals</h3>
+      <ul class="tips">
+        <li>Old Testament: pretend to stroke a long beard.</li>
+        <li>New Testament: make a small cross with two fingers.</li>
+        <li>Number of words: hold up that many fingers. “Sounds like”: tug your ear.</li>
+        <li>Person / animal / place: point to yourself, flap your arms, or draw a big circle with your arm.</li>
+      </ul>
+      <h3 class="label">Tips for all ages</h3>
+      <ul class="tips">
+        <li>Buddy acting: a grown-up and a little one act a card together, which is great for shy players.</li>
+        <li>Grandparents can act from a chair. Many stories work sitting down (Abraham, David’s harp, Elijah and the ravens).</li>
+        <li>After each card, read the verse on it out loud. It’s a quick Bible lesson with every round.</li>
+      </ul>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="sr-only" role="status" aria-live="polite" id="announce"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   CONTENT
+   Word for word from "2 - Bible Story Charades.docx" (KJV).
+   ============================================================ */
+const CARDS=[
+  {n: 1, stars:1, t:'OT', title:'God Creates the World',
+   act:'Sweep your arms to make the sky and sea, point up to hang the sun and stars, then make animals appear.',
+   verse:'In the beginning God created the heaven and the earth.', ref:'Genesis 1:1'},
+  {n: 2, stars:2, t:'OT', title:'Adam, Eve and the Forbidden Fruit',
+   act:'Reach up and pick fruit from a tree, take a big bite, then hide behind something looking worried.',
+   verse:'she took of the fruit thereof, and did eat', ref:'Genesis 3:6'},
+  {n: 3, stars:1, t:'OT', title:'Noah Builds the Ark',
+   act:'Saw wood, hammer nails and measure a giant boat while pretend neighbours point and laugh.',
+   verse:'Make thee an ark of gopher wood', ref:'Genesis 6:14'},
+  {n: 4, stars:2, t:'OT', title:'The Tower of Babel',
+   act:'Stack bricks higher and higher, then look totally confused because nobody understands anybody.',
+   verse:'the LORD did there confound the language of all the earth', ref:'Genesis 11:9'},
+  {n: 5, stars:2, t:'OT', title:'Abraham Counts the Stars',
+   act:'Look up at the night sky, count stars on your fingers, then give up because there are far too many.',
+   verse:'Look now toward heaven, and tell the stars, if thou be able to number them', ref:'Genesis 15:5'},
+  {n: 6, stars:1, t:'OT', title:'Joseph’s Coat of Many Colours',
+   act:'Proudly put on a fancy coat and twirl around while your brothers fold their arms, jealous.',
+   verse:'he made him a coat of many colours', ref:'Genesis 37:3'},
+  {n: 7, stars:2, t:'OT', title:'Baby Moses in the Basket',
+   act:'Gently lay a baby in a basket, set it on the river, then peek out from behind the tall reeds.',
+   verse:'she took for him an ark of bulrushes', ref:'Exodus 2:3'},
+  {n: 8, stars:2, t:'OT', title:'Moses and the Burning Bush',
+   act:'Wiggle your fingers like flames, stare in wonder, then quickly take off your shoes.',
+   verse:'put off thy shoes from off thy feet', ref:'Exodus 3:5'},
+  {n: 9, stars:1, t:'OT', title:'Crossing the Red Sea',
+   act:'Raise your staff high, push two walls of water apart, then lead everyone across on dry ground.',
+   verse:'Moses stretched out his hand over the sea', ref:'Exodus 14:21'},
+  {n:10, stars:2, t:'OT', title:'Manna from Heaven',
+   act:'Wake up, find little flakes all over the ground, gather them into a basket and take a taste.',
+   verse:'This is the bread which the LORD hath given you to eat.', ref:'Exodus 16:15'},
+  {n:11, stars:1, t:'OT', title:'The Walls of Jericho',
+   act:'March in a circle blowing a trumpet, give a big silent shout, then watch the walls tumble down.',
+   verse:'the wall fell down flat', ref:'Joshua 6:20'},
+  {n:12, stars:2, t:'OT', title:'Samson and the Pillars',
+   act:'Stand between two pillars, push with all your might, and bring the whole building crashing down.',
+   verse:'And he bowed himself with all his might', ref:'Judges 16:30'},
+  {n:13, stars:3, t:'OT', title:'Ruth Gleans in the Field',
+   act:'Walk behind the harvesters, bend down to pick up leftover grain, and bundle it in your arms.',
+   verse:'and gleaned in the field after the reapers', ref:'Ruth 2:3'},
+  {n:14, stars:2, t:'OT', title:'God Calls Young Samuel',
+   act:'Lie down to sleep, sit up at a voice, run to the old priest, go back to bed — three times!',
+   verse:'Speak; for thy servant heareth.', ref:'1 Samuel 3:10'},
+  {n:15, stars:1, t:'OT', title:'David and Goliath',
+   act:'A small shepherd swings a sling; a giant wobbles and falls flat on his face.',
+   verse:'David put his hand in his bag, and took thence a stone, and slang it', ref:'1 Samuel 17:49'},
+  {n:16, stars:2, t:'OT', title:'David Plays the Harp for Saul',
+   act:'Strum a harp gently while a grumpy king slowly calms down and smiles.',
+   verse:'David took an harp, and played with his hand: so Saul was refreshed', ref:'1 Samuel 16:23'},
+  {n:17, stars:2, t:'OT', title:'Elijah Fed by the Ravens',
+   act:'Sit by a stream looking hungry while birds swoop in and drop food in your lap.',
+   verse:'And the ravens brought him bread and flesh in the morning', ref:'1 Kings 17:6'},
+  {n:18, stars:2, t:'OT', title:'Elijah Goes Up in a Whirlwind',
+   act:'Spin like a whirlwind and rise up on tiptoe while a friend waves goodbye.',
+   verse:'Elijah went up by a whirlwind into heaven.', ref:'2 Kings 2:11'},
+  {n:19, stars:3, t:'OT', title:'Naaman Dips in the Jordan',
+   act:'Scratch your sore skin, dunk under the water seven times (count on your fingers), then look amazed.',
+   verse:'and dipped himself seven times in Jordan', ref:'2 Kings 5:14'},
+  {n:20, stars:2, t:'OT', title:'The Fiery Furnace',
+   act:'Three friends refuse to bow to a statue, get thrown into the fire, and stroll around unharmed.',
+   verse:'Lo, I see four men loose, walking in the midst of the fire', ref:'Daniel 3:25'},
+  {n:21, stars:1, t:'OT', title:'Daniel in the Lions’ Den',
+   act:'Kneel and pray by a window, get thrown to the lions, then watch them shut their mouths and lie down.',
+   verse:'My God hath sent his angel, and hath shut the lions’ mouths', ref:'Daniel 6:22'},
+  {n:22, stars:1, t:'OT', title:'Jonah and the Great Fish',
+   act:'Row a boat in a storm, get tossed overboard, and get gulped down by a giant fish.',
+   verse:'Now the LORD had prepared a great fish to swallow up Jonah.', ref:'Jonah 1:17'},
+  {n:23, stars:2, t:'NT', title:'The Wise Men Follow the Star',
+   act:'Ride a camel, point to a bright star, then kneel down and offer your gifts.',
+   verse:'When they saw the star, they rejoiced with exceeding great joy.', ref:'Matthew 2:10'},
+  {n:24, stars:2, t:'NT', title:'Water into Wine',
+   act:'Fill big jars with water, pour a cup, take a sip, and look delighted!',
+   verse:'Fill the waterpots with water.', ref:'John 2:7'},
+  {n:25, stars:1, t:'NT', title:'Jesus Calms the Storm',
+   act:'Rock in a boat and panic in the wind; then one person stands and calms the storm with open hands.',
+   verse:'Peace, be still.', ref:'Mark 4:39'},
+  {n:26, stars:1, t:'NT', title:'Peter Walks on Water',
+   act:'Step out of a boat, walk carefully, look scared, start sinking, and reach up for help.',
+   verse:'he walked on the water, to go to Jesus.', ref:'Matthew 14:29'},
+  {n:27, stars:1, t:'NT', title:'Feeding the Five Thousand',
+   act:'A child hands over a small lunch; break the bread and pass it out to a huge crowd.',
+   verse:'five barley loaves, and two small fishes', ref:'John 6:9'},
+  {n:28, stars:2, t:'NT', title:'The Good Samaritan',
+   act:'Someone lies hurt by the road; two people walk past; a third kneels down, bandages them and helps.',
+   verse:'And went to him, and bound up his wounds', ref:'Luke 10:34'},
+  {n:29, stars:2, t:'NT', title:'The Prodigal Son Comes Home',
+   act:'Feed pigs sadly, trudge home slowly, and the father runs out to hug you.',
+   verse:'his father saw him, and had compassion, and ran, and fell on his neck, and kissed him.', ref:'Luke 15:20'},
+  {n:30, stars:1, t:'NT', title:'Zacchaeus Climbs the Tree',
+   act:'Jump to see over a crowd (you’re short!), climb a tree, then hurry down to meet Jesus.',
+   verse:'Zacchaeus, make haste, and come down', ref:'Luke 19:5'},
+  {n:31, stars:2, t:'NT', title:'Blind Bartimaeus',
+   act:'Sit by the road with eyes shut, wave to get attention, then open your eyes and see!',
+   verse:'Jesus, thou son of David, have mercy on me.', ref:'Mark 10:47'},
+  {n:32, stars:2, t:'NT', title:'Palm Sunday',
+   act:'Wave palm branches, lay coats on the road, and cheer as someone rides by on a donkey.',
+   verse:'Hosanna to the son of David', ref:'Matthew 21:9'},
+  {n:33, stars:2, t:'NT', title:'Jesus Washes the Disciples’ Feet',
+   act:'Tie on a towel, pour water into a bowl, kneel down and wash someone’s feet.',
+   verse:'began to wash the disciples’ feet', ref:'John 13:5'},
+  {n:34, stars:1, t:'NT', title:'The Empty Tomb',
+   act:'Walk sadly carrying spices, find the stone rolled away, peek inside, then jump for joy!',
+   verse:'He is not here: for he is risen, as he said.', ref:'Matthew 28:6'},
+  {n:35, stars:3, t:'NT', title:'Paul and Silas in Prison',
+   act:'Sit in chains singing (silently!), feel the ground shake, and watch your chains fall off.',
+   verse:'at midnight Paul and Silas prayed, and sang praises unto God', ref:'Acts 16:25'},
+  {n:36, stars:3, t:'NT', title:'Paul and the Snake',
+   act:'Gather sticks for a fire, get bitten on the hand, shake the snake off, and feel just fine.',
+   verse:'And he shook off the beast into the fire, and felt no harm.', ref:'Acts 28:5'}
+];
+
+const FILTERS={
+  all:  {test:()=>true,       hint:n=>`All ${n} stories, from ★ easy to ★★★ tricky.`},
+  young:{test:c=>c.stars<3,   hint:n=>`${n} stories, with the ★★★ cards taken out for a younger crowd.`},
+  easy: {test:c=>c.stars===1, hint:n=>`${n} ★ easy stories, great for ages 5 and up.`}
+};
+const TESTAMENT={OT:'Old Testament',NT:'New Testament'};
+const SIGNALS={
+  OT:'Old Testament: pretend to stroke a long beard.',
+  NT:'New Testament: make a small cross with two fingers.'
+};
+const STAR_WORDS=['','Easy','Medium','Tricky'];
+const TIPS=[
+  'Buddy acting: a grown-up and a little one act a card together, which is great for shy players.',
+  'Grandparents can act from a chair. Many stories work sitting down (Abraham, David’s harp, Elijah and the ravens).',
+  'After each card, read the verse on it out loud. It’s a quick Bible lesson with every round.'
+];
+const STEPS=['pass','card','act','bonus','steal','reveal'];
+
+const $=id=>document.getElementById(id);
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+const canSpeak=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+
+const settings={teams:['',''],filter:'all',seconds:60,sound:true};
+let seen=[];      // stories already acted out, so game nights don't repeat
+let saved=null;   // an unfinished game
+
+const g={
+  live:false, state:'', teams:[], turn:0, order:[], pos:0, played:0, filter:'all', seconds:60,
+  card:null, outcome:null, endAt:0, tick:null, lastSec:0, peekTimer:null, tip:0, done:false, lastFocus:null
+};
+
+/* ---------- storage ---------- */
+function validGame(d){
+  return !!d && Array.isArray(d.teams) && d.teams.length===2 &&
+    d.teams.every(t=>t && typeof t.name==='string' && Number.isInteger(t.score) && t.score>=0) &&
+    Array.isArray(d.order) && d.order.length>0 &&
+    d.order.every(n=>Number.isInteger(n) && n>=1 && n<=CARDS.length) &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<d.order.length &&
+    (d.turn===0 || d.turn===1) && !!FILTERS[d.filter] && [30,60,90].includes(d.seconds) &&
+    Number.isInteger(d.played) && d.played>=0;
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem('bibleCharades')||'{}');
+    if(d.s) Object.assign(settings,d.s);
+    if(Array.isArray(d.seen)) seen=d.seen.filter(n=>Number.isInteger(n) && n>=1 && n<=CARDS.length);
+    if(validGame(d.game)) saved=d.game;
+  }catch(e){}
+  if(!Array.isArray(settings.teams)) settings.teams=['',''];
+  settings.teams=[0,1].map(k=>String(settings.teams[k]||'').slice(0,16));
+  if(!FILTERS[settings.filter]) settings.filter='all';
+  settings.seconds=+settings.seconds;
+  if(![30,60,90].includes(settings.seconds)) settings.seconds=60;
+  settings.sound=settings.sound!==false;
+}
+function store(){
+  try{ localStorage.setItem('bibleCharades',JSON.stringify({s:settings,seen,game:saved})); }catch(e){}
+}
+function saveGame(){
+  saved={teams:g.teams.map(t=>({name:t.name,score:t.score})),turn:g.turn,order:g.order.slice(),pos:g.pos,
+    played:g.played,filter:g.filter,seconds:g.seconds};
+  store();
+}
+
+/* ---------- helpers ---------- */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+const cardOf=n=>CARDS[n-1];
+const book=ref=>ref.replace(/\s+\d+:\d+.*$/,'');
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const plural=(n,one,many)=>`${n} ${n===1?one:many}`;
+
+/* The deck: stories nobody has played yet come first. */
+function pool(filter){ return CARDS.filter(FILTERS[filter].test).map(c=>c.n); }
+function dealOrder(filter){
+  const p=pool(filter);
+  let fresh=p.filter(n=>!seen.includes(n));
+  if(!fresh.length){ seen=seen.filter(n=>!p.includes(n)); fresh=p.slice(); }
+  const played=p.filter(n=>!fresh.includes(n));
+  return shuffle(fresh).concat(shuffle(played));
+}
+
+/* ---------- announcements ---------- */
+let announceTimer=null;
+function announce(msg){
+  clearTimeout(announceTimer);
+  $('announce').textContent='';
+  announceTimer=setTimeout(()=>{ $('announce').textContent=msg; },60);
+}
+
+/* ---------- read aloud ---------- */
+let speakId=0, readingBtn=null;
+function forSpeech(s){
+  return s.replace(/[“”]/g,'')
+    .replace(/\bLORD\b/g,'Lord')
+    .replace(/\b1 (Samuel|Kings)\b/g,'First $1').replace(/\b2 (Samuel|Kings)\b/g,'Second $1')
+    .replace(/(\d+):(\d+)/g,'chapter $1, verse $2');
+}
+function stopSpeech(){
+  speakId++;
+  if(canSpeak){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+  if(readingBtn){ readingBtn.textContent=readingBtn.dataset.label; readingBtn=null; }
+}
+/* Sentence by sentence, because some voices stop after about 15 seconds. */
+function say(text,opts,onend){
+  if(!canSpeak) return;
+  stopSpeech();
+  const id=speakId, o=opts||{};
+  const parts=forSpeech(text).match(/[^.!?]+[.!?]*/g)||[];
+  parts.forEach((p,k)=>{
+    const u=new SpeechSynthesisUtterance(p.trim());
+    u.rate=o.rate||.95; u.pitch=1.05;
+    if(o.volume!=null) u.volume=o.volume;
+    if(k===parts.length-1 && onend) u.onend=u.onerror=()=>{ if(id===speakId) onend(); };
+    try{ window.speechSynthesis.speak(u); }catch(e){}
+  });
+}
+function readAloud(btn,text,opts){
+  if(readingBtn===btn){ stopSpeech(); return; }
+  say(text,opts,()=>{ if(readingBtn===btn){ btn.textContent=btn.dataset.label; readingBtn=null; } });
+  readingBtn=btn; btn.textContent='Stop';
+}
+
+/* ---------- sound ---------- */
+let actx=null;
+function audio(){
+  if(!settings.sound) return null;
+  try{
+    if(!actx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; actx=new AC(); }
+    if(actx.state==='suspended') actx.resume();
+    return actx;
+  }catch(e){ return null; }
+}
+function tone(freq,dur,o){
+  const a=audio(); if(!a) return;
+  o=o||{};
+  const t=a.currentTime+(o.at||0);
+  const osc=a.createOscillator(), vol=a.createGain();
+  osc.type=o.type||'sine';
+  osc.frequency.setValueAtTime(freq,t);
+  if(o.slide) osc.frequency.exponentialRampToValueAtTime(freq*o.slide,t+dur);
+  vol.gain.setValueAtTime(.0001,t);
+  vol.gain.exponentialRampToValueAtTime(o.gain||.05,t+.012);
+  vol.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  osc.connect(vol); vol.connect(a.destination);
+  osc.start(t); osc.stop(t+dur+.03);
+}
+const SFX={
+  go:   ()=>{ tone(523.25,.12,{gain:.05}); tone(783.99,.2,{gain:.05,at:.1}); },
+  tick: ()=>tone(1200,.05,{type:'square',gain:.02}),
+  buzz: ()=>{ tone(196,.45,{type:'square',gain:.05,slide:.8}); tone(147,.55,{type:'square',gain:.045,at:.3,slide:.8}); },
+  yes:  ()=>[523.25,659.25,783.99].forEach((f,k)=>tone(f,.22,{gain:.055,at:k*.09})),
+  bonus:()=>{ tone(1046.5,.2,{gain:.05}); tone(1318.5,.3,{gain:.045,at:.1}); },
+  steal:()=>{ tone(659.25,.16,{gain:.05}); tone(880,.24,{gain:.05,at:.12}); },
+  end:  ()=>[523.25,659.25,783.99,1046.5,1318.5].forEach((f,k)=>tone(f,.32,{gain:.05,at:k*.11}))
+};
+function sfx(name){ try{ SFX[name](); }catch(e){} }
+function vibrate(){ try{ if(navigator.vibrate) navigator.vibrate([250,120,250]); }catch(e){} }
+
+/* ---------- keep the screen awake while a game is on ---------- */
+let lock=null;
+async function keepAwake(){
+  if(lock || !('wakeLock' in navigator)) return;
+  try{
+    lock=await navigator.wakeLock.request('screen');
+    lock.addEventListener('release',()=>{ lock=null; });
+  }catch(e){ lock=null; }
+}
+function letSleep(){
+  const l=lock; lock=null;
+  if(l){ try{ l.release(); }catch(e){} }
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && g.live) keepAwake();
+  if(g.state==='act') paintTimer();       // catch up if the phone was locked
+});
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function renderStory(el,c){
+  const stars=el.querySelector('.stars');
+  stars.textContent='★'.repeat(c.stars)+'☆'.repeat(3-c.stars);
+  stars.setAttribute('aria-label',`${STAR_WORDS[c.stars]}, ${c.stars} of 3 stars`);
+  el.querySelector('.testament').textContent=TESTAMENT[c.t];
+  el.querySelector('.num').textContent='#'+c.n;
+  el.querySelector('.story-title').textContent=c.title;
+  el.querySelector('.act-text').textContent=c.act;
+  el.querySelector('.verse-text').textContent=`“${c.verse}”`;
+  el.querySelector('.story-verse cite').textContent=c.ref;
+}
+function paintScoreboard(){
+  g.teams.forEach((t,k)=>{
+    const chip=$('chip-'+k);
+    const now = g.turn===k && g.state!=='reveal';
+    chip.querySelector('.t-name').textContent=t.name;
+    chip.querySelector('.t-score').textContent=t.score;
+    chip.dataset.active=String(now);
+    chip.setAttribute('aria-label',`${t.name}: ${plural(t.score,'point','points')}${now?', playing now':''}`);
+  });
+}
+function setState(name,focusEl){
+  g.state=name;
+  STEPS.forEach(s=>{ $('s-'+s).hidden = s!==name; });
+  $('open-scores').disabled = !['pass','card','reveal'].includes(name);
+  paintScoreboard();
+  window.scrollTo(0,0);
+  if(focusEl) focusEl.focus({preventScroll:true});
+}
+
+/* ============================================================
+   A TURN
+   pass → card → act → bonus (got it) or steal (time up) → reveal
+   ============================================================ */
+function showPass(){
+  stopTimer(); stopSpeech(); hidePeek();
+  g.card=cardOf(g.order[g.pos]);
+  const t=g.teams[g.turn];
+  $('game').dataset.team=g.turn;
+  $('pass-team').textContent=`${t.name} to play`;       // reads right for "Lions" as well as "Grandma"
+  $('pass-tip').textContent=TIPS[g.tip%TIPS.length];
+  $('pass-left').textContent=`${plural(g.order.length-g.pos,'card','cards')} left in this game`;
+  setState('pass',$('show-card'));
+  announce(`${t.name} to play. Choose someone to act, then pass them the phone.`);
+}
+
+function showCard(){
+  const c=g.card;
+  renderStory($('card-story'),c);
+  $('signal-text').textContent=SIGNALS[c.t];
+  $('start-timer').textContent=`Start the ${g.seconds}-second timer`;
+  $('swap').disabled = g.order.length-g.pos<2;
+  $('whisper').hidden=!canSpeak;
+  $('whisper-hint').hidden=!canSpeak;
+  setState('card',$('start-timer'));
+  announce(`Your story: ${c.title}.`);
+}
+function swapCard(){
+  if(g.state!=='card' || g.order.length-g.pos<2) return;
+  stopSpeech();
+  g.order.push(g.order.splice(g.pos,1)[0]);   // it goes to the bottom of the pile
+  g.card=cardOf(g.order[g.pos]);
+  saveGame();
+  showCard();
+}
+
+function startActing(){
+  if(g.state!=='card') return;
+  stopSpeech();
+  $('act-team').textContent=`Guessing: ${g.teams[g.turn].name}`;
+  g.endAt=performance.now()+g.seconds*1000;
+  g.lastSec=0;
+  setState('act',$('got-it'));
+  clearInterval(g.tick);
+  g.tick=setInterval(paintTimer,100);
+  paintTimer();
+  sfx('go');
+  announce(`Go! ${g.seconds} seconds. No words and no sounds.`);
+}
+function paintTimer(){
+  if(g.state!=='act') return;
+  const total=g.seconds*1000;
+  const left=Math.max(0,g.endAt-performance.now());
+  const sec=Math.ceil(left/1000);
+  $('clock').textContent=fmt(sec);
+  $('ring-fill').style.strokeDashoffset=(1-left/total).toFixed(4);
+  $('timer').dataset.low=String(sec<=10);
+  if(sec!==g.lastSec){
+    g.lastSec=sec;
+    if(sec>0 && sec<=10) sfx('tick');
+    if(sec===30 && g.seconds>30) announce('30 seconds left.');
+    if(sec===10) announce('10 seconds left.');
+  }
+  if(left<=0) endActing(false);
+}
+function stopTimer(){ clearInterval(g.tick); g.tick=null; }
+
+function togglePeek(){
+  if(!$('peek').hidden){ hidePeek(); return; }
+  $('peek-title').textContent=g.card.title;
+  $('peek-act').textContent=g.card.act;
+  $('peek').hidden=false;
+  $('peek-btn').textContent='Hide the card';
+  $('peek-btn').setAttribute('aria-expanded','true');
+  clearTimeout(g.peekTimer);
+  g.peekTimer=setTimeout(hidePeek,4000);
+}
+function hidePeek(){
+  clearTimeout(g.peekTimer);
+  $('peek').hidden=true;
+  $('peek-btn').textContent='Peek at the card';
+  $('peek-btn').setAttribute('aria-expanded','false');
+}
+
+function gotIt(){
+  if(g.state!=='act') return;
+  stopTimer(); hidePeek();
+  const t=g.teams[g.turn];
+  t.score++;
+  g.outcome={team:g.turn,points:1,steal:false};
+  sfx('yes');
+  $('bonus-title').textContent=`${t.name} got it!`;
+  $('bonus-text').textContent=`Bonus point: can anyone on ${t.name} name the book of the Bible this story comes from?`;
+  $('book-answer').textContent=`It’s in ${book(g.card.ref)}.`;
+  $('book-answer').hidden=true;
+  $('show-book').hidden=false;
+  setState('bonus',$('show-book'));
+  announce(`${t.name} got it! One point. ${$('bonus-text').textContent}`);
+}
+function showBook(){
+  $('book-answer').hidden=false;
+  $('show-book').hidden=true;
+  $('bonus-yes').focus();
+}
+function bonusAnswer(yes){
+  if(g.state!=='bonus') return;
+  if(yes){ g.teams[g.turn].score++; g.outcome.points=2; sfx('bonus'); }
+  reveal();
+}
+
+function endActing(stopped){
+  if(g.state!=='act') return;
+  stopTimer(); hidePeek();
+  if(!stopped){ sfx('buzz'); vibrate(); }
+  const k=1-g.turn, other=g.teams[k];
+  $('s-steal').dataset.team=k;
+  $('steal-title').textContent = stopped ? 'Timer stopped' : 'Time’s up!';
+  $('steal-text').textContent=`${other.name}, you get one guess to steal the point.`;
+  $('steal-yes').textContent=`${other.name} got it`;
+  setState('steal',$('steal-yes'));
+  announce(`${$('steal-title').textContent}. ${$('steal-text').textContent}`);
+}
+function stealAnswer(yes){
+  if(g.state!=='steal') return;
+  if(yes){
+    const k=1-g.turn;
+    g.teams[k].score++;
+    g.outcome={team:k,points:1,steal:true};
+    sfx('steal');
+  }else g.outcome={team:-1,points:0,steal:false};
+  reveal();
+}
+
+/* The card counts as played, and play passes to the other team. */
+function resolveTurn(){
+  const c=g.card;
+  if(!seen.includes(c.n)) seen.push(c.n);
+  g.played++; g.pos++;
+  g.turn=1-g.turn;
+  g.tip++;
+  g.done = g.pos>=g.order.length;
+  if(g.done){ saved=null; store(); } else saveGame();
+}
+function reveal(){
+  const o=g.outcome, c=g.card, acted=g.turn;
+  resolveTurn();
+  let line;
+  if(o.team<0) line='No points this time.';
+  else if(o.steal) line=`${g.teams[o.team].name} stole the point!`;
+  else line=`${g.teams[o.team].name} scored ${plural(o.points,'point','points')}.`;
+  $('s-reveal').dataset.team = o.team<0 ? acted : o.team;
+  $('reveal-line').textContent=line;
+  $('reveal-line').dataset.none=String(o.team<0);
+  renderStory($('reveal-story'),c);
+  $('read-verse').hidden=!canSpeak;
+  $('read-verse').dataset.text=`${c.title}. ${c.verse}. ${c.ref}.`;
+  $('next').textContent = g.done ? 'See the final scores' : `Pass to ${g.teams[g.turn].name}`;
+  setState('reveal',$('next'));
+  announce(`${line} The story was ${c.title}.`);
+}
+function next(){
+  if(g.done) finish(true);
+  else showPass();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  settings.teams=[0,1].map(k=>$('team-name-'+k).value.trim().slice(0,16));
+  const names=settings.teams.map((n,k)=>n||`Team ${k+1}`);
+  Object.assign(g,{teams:names.map(name=>({name,score:0})),turn:0,order:dealOrder(settings.filter),pos:0,played:0,
+    filter:settings.filter,seconds:settings.seconds,tip:0,done:false,outcome:null});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{teams:saved.teams.map(t=>({name:t.name,score:t.score})),turn:saved.turn,order:saved.order.slice(),
+    pos:saved.pos,played:saved.played,filter:saved.filter,seconds:saved.seconds,tip:saved.played,done:false,outcome:null});
+  begin();
+}
+function begin(){
+  g.live=true;
+  closeAll();
+  $('menu').hidden=true; $('game').hidden=false;
+  audio();                                   // browsers only allow sound after a tap
+  if(canSpeak){ try{ window.speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){} }
+  keepAwake();
+  saveGame();
+  showPass();
+}
+/* Leaving mid-turn: an unplayed card waits for next time; points already won are kept. */
+function leaveGame(){
+  stopTimer(); hidePeek(); stopSpeech();
+  if(g.live && (g.state==='bonus' || g.state==='steal')){
+    if(g.state==='steal') g.outcome={team:-1,points:0,steal:false};
+    resolveTurn();
+    if(g.done){ finish(true); return; }
+  }else if(g.live) saveGame();
+  g.live=false;
+  letSleep();
+  showMenu();
+}
+function finish(deckDone){
+  stopTimer(); hidePeek(); stopSpeech();
+  g.live=false; saved=null; store(); letSleep();
+  const [a,b]=g.teams;
+  const tie=a.score===b.score, win=a.score>b.score?0:1;
+  $('final-title').textContent = tie ? 'It’s a tie!' : `Well done, ${g.teams[win].name}!`;
+  $('final-sub').textContent = `Final score ${Math.max(a.score,b.score)} to ${Math.min(a.score,b.score)}. `+
+    `${plural(g.played,'story','stories')} acted out.`+(deckDone?' That’s every card in the deck!':'');
+  const list=$('frows');
+  list.innerHTML='';
+  [0,1].map(k=>({k,name:g.teams[k].name,score:g.teams[k].score}))
+    .sort((x,y)=>y.score-x.score)
+    .forEach(t=>{
+      const li=document.createElement('li');
+      li.dataset.team=t.k;
+      if(!tie && t.k===win) li.className='win';
+      li.innerHTML='<span class="dot" aria-hidden="true"></span><span class="nm"></span><span class="sc"></span>';
+      li.querySelector('.nm').textContent=t.name;
+      li.querySelector('.sc').textContent=t.score;
+      list.appendChild(li);
+    });
+  closeAll();
+  openDialog($('final'),$('again'));
+  $('final').querySelector('.scroll').scrollTop=0;
+  announce(`${$('final-title').textContent} ${a.name} ${a.score}, ${b.name} ${b.score}.`);
+  sfx('end');
+  celebrate(tie ? ['--t1','--t2'] : [win ? '--t2' : '--t1']);
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || !['pass','card','reveal'].includes(g.state)) return;
+  paintScoreRows();
+  const left=g.order.length-g.pos;
+  $('scores-sub').textContent=`${plural(g.played,'story','stories')} acted out · ${plural(left,'card','cards')} left`;
+  openDialog($('scores'),$('scores-keep'));
+}
+function paintScoreRows(){
+  const box=$('srows');
+  box.innerHTML='';
+  g.teams.forEach((t,k)=>{
+    const row=document.createElement('div');
+    row.className='srow'; row.dataset.team=k;
+    row.innerHTML='<span class="dot" aria-hidden="true"></span><span class="nm"></span>'+
+      `<button class="icon-btn" type="button" data-k="${k}" data-d="-1">−</button>`+
+      '<span class="sc"></span>'+
+      `<button class="icon-btn" type="button" data-k="${k}" data-d="1">+</button>`;
+    row.querySelector('.nm').textContent=t.name;
+    row.querySelector('.sc').textContent=t.score;
+    const [minus,add]=row.querySelectorAll('.icon-btn');
+    minus.setAttribute('aria-label',`Take a point from ${t.name}`);
+    add.setAttribute('aria-label',`Give a point to ${t.name}`);
+    minus.disabled = t.score===0;
+    box.appendChild(row);
+  });
+}
+$('srows').addEventListener('click',e=>{
+  const b=e.target.closest('.icon-btn');
+  if(!b || b.disabled) return;
+  const k=+b.dataset.k, d=+b.dataset.d;
+  g.teams[k].score=Math.max(0,g.teams[k].score+d);
+  if(!g.done) saveGame();
+  paintScoreRows(); paintScoreboard();
+  let again=$('srows').querySelector(`.icon-btn[data-k="${k}"][data-d="${d}"]`);
+  if(again.disabled) again=$('srows').querySelector(`.icon-btn[data-k="${k}"][data-d="1"]`);
+  again.focus();
+  announce(`${g.teams[k].name}: ${plural(g.teams[k].score,'point','points')}.`);
+});
+
+/* ---------- celebration ---------- */
+function celebrate(vars){
+  if(reduced.matches) return;
+  const cv=$('confetti');
+  const ctx=cv.getContext('2d');
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=innerWidth*dpr; cv.height=innerHeight*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const css=getComputedStyle(document.documentElement);
+  const colors=vars.map(v=>css.getPropertyValue(v).trim()).concat(css.getPropertyValue('--ink-3').trim());
+  const bits=Array.from({length:80},()=>({
+    x:innerWidth*(.15+Math.random()*.7),
+    y:-20-Math.random()*innerHeight*.3,
+    w:3+Math.random()*4, h:6+Math.random()*6,
+    vy:1.8+Math.random()*2.2, drift:(Math.random()-.5)*.7,
+    rot:Math.random()*Math.PI, spin:(Math.random()-.5)*.14,
+    color:colors[Math.floor(Math.random()*colors.length)]
+  }));
+  let frame=0;
+  (function paint(){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    const fade=Math.max(0,1-frame/160);
+    bits.forEach(b=>{
+      ctx.save();
+      ctx.globalAlpha=fade;
+      ctx.translate(b.x,b.y); ctx.rotate(b.rot);
+      ctx.fillStyle=b.color;
+      ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);
+      ctx.restore();
+      b.y+=b.vy; b.x+=b.drift; b.rot+=b.spin;
+    });
+    frame++;
+    if(frame<160) requestAnimationFrame(paint);
+    else ctx.clearRect(0,0,innerWidth,innerHeight);
+  })();
+}
+
+/* ============================================================
+   DIALOGS
+   ============================================================ */
+function openDialog(scrim,focusEl){
+  if(!g.lastFocus || !document.contains(g.lastFocus)) g.lastFocus=document.activeElement;
+  scrim.hidden=false;
+  (focusEl||scrim.querySelector('button')).focus();
+}
+function closeDialog(scrim){
+  scrim.hidden=true;
+  if(g.lastFocus && document.contains(g.lastFocus) && g.lastFocus!==document.body && g.lastFocus.offsetParent!==null) g.lastFocus.focus();
+  g.lastFocus=null;
+}
+function closeAll(){
+  ['scores','final','howto'].forEach(id=>{ $(id).hidden=true; });
+  g.lastFocus=null;
+}
+document.addEventListener('keydown',e=>{
+  const scrim=[...document.querySelectorAll('.scrim')].find(s=>!s.hidden);
+  if(!scrim) return;
+  if(e.key==='Escape'){
+    e.preventDefault();
+    if(scrim.id!=='final') closeDialog(scrim);
+    return;
+  }
+  if(e.key!=='Tab') return;
+  const focusables=[...scrim.querySelectorAll('button,input,a[href]')].filter(el=>!el.disabled && el.offsetParent!==null);
+  if(!focusables.length) return;
+  const first=focusables[0], last=focusables[focusables.length-1];
+  if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+function paintFilterHint(){
+  $('filter-hint').textContent=FILTERS[settings.filter].hint(pool(settings.filter).length);
+}
+function paintDeck(){
+  const p=pool(settings.filter);
+  const fresh=p.filter(n=>!seen.includes(n)).length;
+  let text;
+  if(fresh===p.length) text=`All ${p.length} stories are ready to play.`;
+  else if(fresh===0) text='You’ve acted out every story. The next game shuffles them all back in.';
+  else text=`${fresh} of ${p.length} stories haven’t been played yet. They come up first, so there are no repeats until the rest have been used.`;
+  $('deck-text').textContent=text;
+  $('deck-reset').hidden = seen.length===0;
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  if(!saved) return;
+  const [a,b]=saved.teams;
+  $('resume-score').textContent=`${a.name} ${a.score} · ${b.name} ${b.score} · ${plural(saved.played,'story','stories')} acted out`;
+}
+function paintMenu(){
+  [0,1].forEach(k=>{ $('team-name-'+k).value=settings.teams[k]; });
+  document.querySelector(`input[name="filter"][value="${settings.filter}"]`).checked=true;
+  document.querySelector(`input[name="secs"][value="${settings.seconds}"]`).checked=true;
+  $('sw-sound').checked=settings.sound;
+  paintFilterHint(); paintDeck(); paintResume();
+}
+function showMenu(){
+  closeAll();
+  $('game').hidden=true; $('menu').hidden=false;
+  paintMenu();
+  window.scrollTo(0,0);
+}
+
+[0,1].forEach(k=>$('team-name-'+k).addEventListener('input',e=>{ settings.teams[k]=e.target.value; store(); }));
+document.querySelectorAll('input[name="filter"]').forEach(r=>r.addEventListener('change',()=>{
+  settings.filter=r.value; paintFilterHint(); paintDeck(); store();
+}));
+document.querySelectorAll('input[name="secs"]').forEach(r=>r.addEventListener('change',()=>{
+  settings.seconds=+r.value; store();
+}));
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; store(); if(settings.sound) sfx('yes'); });
+$('deck-reset').addEventListener('click',()=>{
+  seen=[]; store(); paintDeck();
+  announce('All the stories are shuffled back in.');
+  $('setup').querySelector('button[type=submit]').focus();   // the button just hid itself
+});
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>openDialog($('howto'),$('howto-close')));
+$('howto-close').addEventListener('click',()=>closeDialog($('howto')));
+$('howto').addEventListener('click',e=>{ if(e.target===$('howto')) closeDialog($('howto')); });
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('show-card').addEventListener('click',showCard);
+$('start-timer').addEventListener('click',startActing);
+$('whisper').addEventListener('click',function(){
+  readAloud(this,`Your story is ${g.card.title}. Act it out. ${g.card.act}`,{volume:.35,rate:.9});
+});
+$('swap').addEventListener('click',swapCard);
+$('got-it').addEventListener('click',gotIt);
+$('peek-btn').addEventListener('click',togglePeek);
+$('give-up').addEventListener('click',()=>endActing(true));
+$('show-book').addEventListener('click',showBook);
+$('bonus-yes').addEventListener('click',()=>bonusAnswer(true));
+$('bonus-no').addEventListener('click',()=>bonusAnswer(false));
+$('steal-yes').addEventListener('click',()=>stealAnswer(true));
+$('steal-no').addEventListener('click',()=>stealAnswer(false));
+$('read-verse').addEventListener('click',function(){ readAloud(this,this.dataset.text); });
+$('next').addEventListener('click',next);
+$('scores-keep').addEventListener('click',()=>closeDialog($('scores')));
+$('scores').addEventListener('click',e=>{ if(e.target===$('scores')) closeDialog($('scores')); });
+$('scores-end').addEventListener('click',()=>{ closeDialog($('scores')); finish(false); });
+$('again').addEventListener('click',()=>{ closeAll(); newGame(); });
+$('final-menu').addEventListener('click',showMenu);
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>
