@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
 <title>Family Fun</title>
-<meta name="description" content="Bible games and classics for the whole family, from 5 to 99."/>
+<meta name="description" content="Bible games, learning games and classics for the whole family, from 3 to 99."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <!-- Webfont is an enhancement, loaded non-blocking; the system stack below renders offline -->
@@ -110,6 +110,9 @@ body{
   color:var(--ink-3);margin-bottom:var(--s3);
 }
 
+/* Learning games and Classics: stacked like the other sections until there's room for one row */
+.duo{display:flex;flex-direction:column;gap:inherit}
+
 /* Game list -------------------------------------------------- */
 .games{list-style:none;display:flex;flex-direction:column;gap:var(--s3)}
 .game{
@@ -148,6 +151,8 @@ body{
 .art .c-b{fill:var(--t2-soft);stroke:var(--t2);stroke-width:1.2}
 .art .c-ref{fill:var(--ref);stroke:var(--ref-edge);stroke-width:1.2}
 .art .c-refink{fill:var(--ref-ink)}
+.art .l-flask{fill:none;stroke:var(--navy);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.art .l-shackle{fill:none;stroke:var(--gold);stroke-width:2.6;stroke-linecap:round}
 
 .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .name{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);font-size:1.0625rem;font-weight:800;line-height:1.25}
@@ -231,6 +236,11 @@ body{
 @media (min-width:1280px) and (min-height:500px){
   .game{padding-right:20px;gap:20px}
   .go{display:block}
+  /* Learning games and Classics share one row: three age groups, then Connect Four */
+  .duo{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);column-gap:clamp(10px,1.6vh,16px)}
+  .duo .games{grid-template-columns:minmax(0,1fr)}
+  .duo .games.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .duo .go{display:none}
 }
 /* Tall screens: bigger pictures and labels for reading from the sofa */
 @media (min-width:960px) and (min-height:900px){
@@ -250,7 +260,7 @@ body{
   <div class="wrap">
     <header class="masthead">
       <h1>Family Fun</h1>
-      <p class="lede">Games for the whole family, from 5&nbsp;to&nbsp;99. Pick one and pass the device around.</p>
+      <p class="lede">Games for the whole family, from 3&nbsp;to&nbsp;99. Pick one and pass the device around.</p>
       <blockquote class="opening">
         “Behold, how good and how pleasant it is for brethren to dwell together in unity!”
         <cite>Psalm 133:1</cite>
@@ -268,7 +278,7 @@ body{
     <section aria-labelledby="bible-games">
       <div class="sec-head">
         <h2 class="label" id="bible-games">Bible games</h2>
-        <p class="kbd-hint">Press <kbd>1</kbd> to <kbd class="kbd-last">7</kbd> to open a game</p>
+        <p class="kbd-hint">Press <kbd>1</kbd> to <kbd class="kbd-last">9</kbd><span class="kbd-zero"> or <kbd>0</kbd></span> to open a game</p>
       </div>
       <ul class="games">
         <li>
@@ -431,6 +441,71 @@ body{
       </ul>
     </section>
 
+    <div class="duo">
+    <section aria-labelledby="learning">
+      <div class="sec-head">
+        <h2 class="label" id="learning">Learning games</h2>
+      </div>
+      <ul class="games three">
+        <li>
+          <a class="game" href="ages-3-7.html">
+            <span class="art" aria-hidden="true">
+              <svg viewBox="0 0 64 64" focusable="false">
+                <rect x="21" y="7" width="22" height="22" rx="3" fill="#f2c230"/>
+                <rect x="8" y="32" width="22" height="22" rx="3" fill="#e5484d"/>
+                <rect x="34" y="32" width="22" height="22" rx="3" fill="#3d8fd6"/>
+                <g fill="#fff" font-family="Nunito, system-ui, sans-serif" font-weight="800" font-size="15" text-anchor="middle">
+                  <text x="32" y="24">C</text><text x="19" y="49">A</text><text x="45" y="49">B</text>
+                </g>
+              </svg>
+            </span>
+            <span class="body">
+              <span class="name">Ages 3 to 7</span>
+              <span class="desc">Colours, letters, counting and stories, with pictures and reading aloud.</span>
+              <span class="meta" data-band="3-7">1 game</span>
+            </span>
+            <svg class="go" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="#chev"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="game" href="ages-8-12.html">
+            <span class="art" aria-hidden="true">
+              <svg viewBox="0 0 64 64" focusable="false">
+                <path class="l-flask" d="M26 8H38M28 8V24L14 50Q12 56 18 56H46Q52 56 50 50L36 24V8"/>
+                <path d="M19 42H45L49 50Q50 54 46 54H18Q14 54 15 50Z" fill="#4fb35b"/>
+                <circle cx="27" cy="36" r="2.5" fill="#4fb35b"/><circle cx="34" cy="30" r="2" fill="#4fb35b"/><circle cx="31" cy="20" r="1.6" fill="#4fb35b"/>
+              </svg>
+            </span>
+            <span class="body">
+              <span class="name">Ages 8 to 12</span>
+              <span class="desc">Maths, maps, codes, science and a detective mystery.</span>
+              <span class="meta" data-band="8-12">1 game</span>
+            </span>
+            <svg class="go" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="#chev"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="game" href="ages-12-up.html">
+            <span class="art" aria-hidden="true">
+              <svg viewBox="0 0 64 64" focusable="false">
+                <rect x="8" y="26" width="48" height="30" rx="4" class="a-hull"/>
+                <rect x="8" y="26" width="48" height="8" rx="3" class="a-roof"/>
+                <path class="l-shackle" d="M26 32v-8a6 6 0 0 1 12 0v8"/>
+                <rect x="23" y="32" width="18" height="16" rx="3" class="c-gold"/>
+                <circle cx="32" cy="40" r="3" class="a-roof"/>
+              </svg>
+            </span>
+            <span class="body">
+              <span class="name">Ages 12 and up</span>
+              <span class="desc">Escape puzzles, debates, budgets and family history.</span>
+              <span class="meta" data-band="12">1 game</span>
+            </span>
+            <svg class="go" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><use href="#chev"/></svg>
+          </a>
+        </li>
+      </ul>
+    </section>
+
     <section aria-labelledby="classics">
       <div class="sec-head">
         <h2 class="label" id="classics">Classics</h2>
@@ -465,6 +540,7 @@ body{
         </li>
       </ul>
     </section>
+    </div>
 
     <p class="foot">Scores stay on this device. No accounts and no ads.</p>
   </div>
@@ -487,7 +563,7 @@ body{
     tiles.forEach(t => t.classList.remove('is-going'));
   }
   tiles.forEach((tile, i) => {
-    if (i < 9) tile.setAttribute('aria-keyshortcuts', String(i + 1));
+    if (i < 10) tile.setAttribute('aria-keyshortcuts', String((i + 1) % 10));
     tile.addEventListener('click', e => {
       // New-tab and new-window clicks leave this page as it is
       if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -500,9 +576,10 @@ body{
   // The Back button can bring this page back exactly as it was left
   window.addEventListener('pageshow', clearGoing);
 
-  // Keyboard: 1-9 open a game; arrow keys move between the tiles as they sit on screen
+  // Keyboard: 1-9 and 0 open a game; arrow keys move between the tiles as they sit on screen
   document.documentElement.classList.add('keys-on');
   document.querySelectorAll('.kbd-last').forEach(k => { k.textContent = String(Math.min(tiles.length, 9)); });
+  document.querySelectorAll('.kbd-zero').forEach(k => { k.hidden = tiles.length < 10; });
   const centre = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const DIRS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 
@@ -510,8 +587,8 @@ body{
     if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    if (/^[1-9]$/.test(e.key)) {
-      const tile = tiles[Number(e.key) - 1];
+    if (/^[0-9]$/.test(e.key)) {
+      const tile = tiles[e.key === '0' ? 9 : Number(e.key) - 1];
       if (!tile || e.repeat || going) return;
       e.preventDefault();
       tile.focus({ preventScroll: true });

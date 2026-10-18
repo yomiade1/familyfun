@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Multiplication War</title>
+<meta name="description" content="Flip two cards, multiply them, and the biggest answer takes the cards. Adding for younger players and fractions for older ones. For ages 8 to 12. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   MULTIPLICATION WAR
+   Real-looking playing cards on a table, one seat per player.
+   ============================================================ */
+:root{--suit-red:#c0392b;--suit-black:#17161a;--felt:#e7efe8;--felt-line:#cbdccd}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--suit-red:#e0574a;--suit-black:#17161a;--felt:#142019;--felt-line:#24372b} }
+:root[data-theme="dark"]{--suit-red:#e0574a;--suit-black:#17161a;--felt:#142019;--felt-line:#24372b}
+
+.crest .k-card{fill:#fffdf8;stroke:#cfc8bb;stroke-width:1.5}
+.crest .k-red{fill:#c0392b}
+.crest .k-ink{fill:#17161a}
+.crest .k-op{fill:var(--gold)}
+
+/* The table */
+.table{
+  display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:var(--s2);
+  padding:var(--s2);border-radius:var(--r3);background:var(--felt);border:1px solid var(--felt-line);
+}
+.seat{
+  display:flex;flex-direction:column;align-items:center;gap:var(--s2);min-width:0;
+  padding:var(--s3) var(--s2);border-radius:var(--r2);border:2px solid transparent;
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.seat[data-win="true"]{border-color:var(--tc);background:var(--tc-soft)}
+.seat[data-out="true"] .hand{opacity:.45}
+.seat-head{display:flex;align-items:center;gap:var(--s2);max-width:100%;font-weight:800}
+.seat-head .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.seat-head .s-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat-head .s-left{font-size:.75rem;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.hand{display:flex;align-items:center;justify-content:center;gap:var(--s2);transition:opacity var(--dur) var(--ease)}
+.hand.frac{flex-direction:column;gap:0}
+.hand.frac .op{width:calc(var(--cw) * .9);height:3px;border-radius:2px;background:var(--ink);font-size:0;margin:4px 0}
+.op{font-size:1.75rem;font-weight:800;color:var(--ink-2);line-height:1}
+
+/* A playing card that flips over */
+.pcard{--cw:min(78px,19vw);width:var(--cw);aspect-ratio:5/7;perspective:600px;flex:none}
+.hand{--cw:min(78px,19vw)}
+.pc-in{position:relative;width:100%;height:100%;transition:transform 420ms var(--ease);transform-style:preserve-3d}
+.pcard.up .pc-in{transform:rotateY(180deg)}
+.pc-face,.pc-back{
+  position:absolute;inset:0;border-radius:calc(var(--cw) * .1);backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.18),0 4px 10px -4px rgba(0,0,0,.25);
+}
+.pc-back{
+  background:#1f3a5f;border:3px solid #fffdf8;
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 4px,transparent 4px 10px),
+                   repeating-linear-gradient(-45deg,rgba(255,255,255,.14) 0 4px,transparent 4px 10px);
+}
+.pc-face{
+  transform:rotateY(180deg);background:#fffdf8;border:1px solid #d9d2c5;color:var(--suit-black);
+  display:flex;align-items:center;justify-content:center;
+}
+.pc-face[data-red="true"]{color:var(--suit-red)}
+.pc-v{font-size:calc(var(--cw) * .5);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.pc-c{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1;font-weight:800;font-size:calc(var(--cw) * .2)}
+.pc-c .s{font-size:calc(var(--cw) * .18)}
+.pc-tl{top:6%;left:9%}
+.pc-br{bottom:6%;right:9%;transform:rotate(180deg)}
+.pc-name{position:absolute;bottom:22%;left:0;right:0;text-align:center;font-size:calc(var(--cw) * .13);font-weight:800;opacity:.75}
+.pcard.empty .pc-in{visibility:hidden}
+
+.eq{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;min-height:1.5em;line-height:1.3}
+.eq .ans{color:var(--tc-strong)}
+.eq .q{color:var(--ink-3)}
+.eq small{display:block;font-size:.8125rem;font-weight:700;color:var(--ink-2)}
+.frac-n{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;font-size:.9em}
+.frac-n > span:first-child{border-bottom:2px solid currentColor;padding:0 .15em}
+.mark{
+  min-height:40px;padding:var(--s1) var(--s3);border-radius:var(--rf);cursor:pointer;
+  font-size:.875rem;font-weight:800;background:var(--surface);border:1.5px solid var(--line-strong);color:var(--ink);
+}
+.mark[aria-pressed="false"]{background:var(--hot-soft);border-color:var(--hot);color:var(--hot)}
+.mark .kb{margin-left:.4em}
+
+.status{display:flex;flex-direction:column;align-items:center;gap:var(--s1);text-align:center}
+.status .line{font-size:1.125rem;font-weight:800;line-height:1.3;text-wrap:balance}
+.status .sub{font-size:.875rem;font-weight:700;color:var(--ink-2)}
+.pot{font-size:.875rem;font-weight:800;color:var(--gold)}
+.hints{
+  display:flex;flex-direction:column;gap:var(--s1);padding:var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);font-size:.9375rem;
+}
+.hints b{font-weight:800}
+.controls{display:flex;flex-direction:column;gap:var(--s2)}
+
+/* Two players across a table: the far player's seat sits on top, facing them */
+#game[data-across="true"] .seat[data-team="1"]{transform:rotate(180deg);order:-1}
+/* Phones: two players one above the other; three or four in a smaller 2 by 2 */
+.table[data-n="2"]{--cols:1}
+.table[data-n="3"] .hand,.table[data-n="3"] .pcard,.table[data-n="4"] .hand,.table[data-n="4"] .pcard{--cw:min(60px,14.5vw)}
+.hand.frac .pcard{--cw:min(56px,14vw)}
+
+@media (max-width:380px){ .eq{font-size:1.125rem} }
+@media (min-width:700px) and (min-height:600px){
+  #s-play{max-width:1100px;width:100%;margin:0 auto;gap:var(--s4)}
+  .table{gap:var(--s3);padding:var(--s4)}
+  .seat{padding:var(--s4) var(--s3);gap:var(--s3)}
+  .seat-head{font-size:clamp(1.125rem,1.6vmin + 6px,1.5rem)}
+  .seat-head .s-left{font-size:clamp(.875rem,.8vmin + 6px,1rem)}
+  .table[data-n="2"]{--cols:2}
+  .table[data-n="3"]{--cols:3}
+  .table[data-n] .hand,.table[data-n] .pcard{--cw:clamp(84px,min(12vw,14vh),150px)}
+  .table[data-n="2"] .hand,.table[data-n="2"] .pcard{--cw:clamp(96px,min(14vw,20vh),170px)}
+  .table[data-n] .hand.frac .pcard{--cw:clamp(64px,min(9vw,10vh),112px)}
+  .op{font-size:clamp(2rem,4vmin,3rem)}
+  .eq{font-size:clamp(1.375rem,3vmin,2.25rem)}
+  .eq small{font-size:clamp(.875rem,1.2vmin + 4px,1.125rem)}
+  .mark{min-height:44px;font-size:1rem}
+  .status .line{font-size:clamp(1.25rem,2.6vmin,1.875rem)}
+  .status .sub,.pot{font-size:clamp(.9375rem,1.2vmin + 4px,1.125rem)}
+  .hints{font-size:clamp(1rem,1.2vmin + 6px,1.25rem)}
+  .controls{flex-direction:row-reverse}
+  .controls .btn{flex:1}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .table[data-n="4"]{--cols:4}
+}
+@media (prefers-reduced-motion: reduce){ .pc-in{transition:none} }
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-8-12.html">&larr; Ages 8 to 12</a>
+
+      <header class="masthead">
+        <!-- Two cards, times, and the answer -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-card" x="22" y="14" width="46" height="66" rx="6" transform="rotate(-8 45 47)"/>
+          <text class="k-ink" x="45" y="58" font-size="32" font-weight="800" text-anchor="middle" transform="rotate(-8 45 47)" font-family="Nunito, system-ui, sans-serif">7</text>
+          <rect class="k-card" x="96" y="14" width="46" height="66" rx="6" transform="rotate(8 119 47)"/>
+          <text class="k-red" x="119" y="58" font-size="32" font-weight="800" text-anchor="middle" transform="rotate(8 119 47)" font-family="Nunito, system-ui, sans-serif">8</text>
+          <g class="k-op"><rect x="78.5" y="36" width="7" height="20" rx="3.5" transform="rotate(45 82 46)"/><rect x="78.5" y="36" width="7" height="20" rx="3.5" transform="rotate(-45 82 46)"/></g>
+          <rect class="k-op" x="62" y="84" width="40" height="14" rx="7"/>
+          <text x="82" y="95" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="Nunito, system-ui, sans-serif">= 56</text>
+        </svg>
+        <h1>Multiplication War</h1>
+        <p class="lede">Flip two cards and multiply them. The biggest answer takes everyone’s cards, but only if you say it right!</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Times tables</li><li>Adding</li><li>Fractions</li><li>Quick thinking</li>
+        </ul>
+        <blockquote class="opening">
+          “So teach us to number our days, that we may apply our hearts unto wisdom.”
+          <cite>Psalm 90:12</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Game in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Players</legend>
+        <div class="nlist two" id="plist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-player">+ Add a player</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Maths</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="op" id="o-add" value="add"/><label for="o-add">Adding</label>
+          <input type="radio" name="op" id="o-mul" value="mul"/><label for="o-mul">Multiplying</label>
+          <input type="radio" name="op" id="o-frac" value="frac"/><label for="o-frac">Fractions</label>
+        </div>
+        <p class="hint" id="op-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cards</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="deck" id="d5" value="5"/><label for="d5">Ace to 5</label>
+          <input type="radio" name="deck" id="d10" value="10"/><label for="d10">Ace to 10</label>
+          <input type="radio" name="deck" id="d12" value="12"/><label for="d12">Ace to Queen</label>
+        </div>
+        <p class="hint" id="deck-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Game length</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="length" id="len-half" value="half"/><label for="len-half">Half the deck</label>
+          <input type="radio" name="length" id="len-all" value="all"/><label for="len-all">The whole deck</label>
+        </div>
+        <p class="hint" id="length-hint"></p>
+      </fieldset>
+
+      <fieldset id="seat-field">
+        <legend>Where are you sitting?</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="seat" id="st-side" value="side"/><label for="st-side">Side by side</label>
+          <input type="radio" name="seat" id="st-across" value="across"/><label for="st-across">Across a table</label>
+        </div>
+        <p class="hint">Across a table turns the second player’s cards to face them.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A flick for each flip and a cheer for the winner.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Deal the cards</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Multiplication War</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <section class="step single" id="s-play" aria-labelledby="line">
+      <div class="table" id="table"></div>
+      <div class="status">
+        <p class="line" id="line" aria-live="polite"></p>
+        <p class="sub" id="sub"></p>
+        <p class="pot" id="pot" hidden></p>
+      </div>
+      <div class="hints" id="hints" hidden></div>
+      <div class="controls">
+        <button class="btn btn-primary big" type="button" id="main"><span class="bl">Flip the cards</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary" type="button" id="hint-btn" aria-keyshortcuts="T"><span class="bl">Stuck? Show a tip</span><kbd class="kb" aria-hidden="true">T</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Cards won</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a count.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“So teach us to number our days, that we may apply our hearts unto wisdom.” <cite>Psalm 90:12</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>The deck is shuffled and dealt out evenly. Everyone flips two cards at once.</li>
+          <li>Work out your answer: multiply your two cards (or add them). Say it out loud before anyone checks.</li>
+          <li>Check the answers. The biggest answer takes everyone’s cards.</li>
+          <li>Said it wrong? Your cards go to the others, so take your time!</li>
+          <li>A tie is a <b>war</b>: the cards stay in the middle, and whoever wins the next round takes them too.</li>
+          <li>When the cards run out, whoever has won the most cards wins.</li>
+        </ol>
+        <h3 class="label">Fractions</h3>
+        <ul class="tips">
+          <li>Your first card goes on top and your second card underneath, like 3 over 4.</li>
+          <li>The biggest fraction wins. Tip: give them the same bottom number to compare, like 3/4 = 6/8.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Younger players add, older players multiply, and teens try fractions.</li>
+          <li>Ace to 5 is great for beginners. Ace to Queen adds the 11 and 12 times tables (Jack is 11, Queen is 12).</li>
+          <li>Stuck? <b>Show a tip</b> gives a way to work it out without giving away the answer.</li>
+        </ul>
+        <h3 class="label">With a real deck</h3>
+        <ul class="tips">
+          <li>Take out the cards you don’t need, deal them all out, and play the same way.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> flips, checks and moves on.</li>
+          <li><b>T</b> shows a tip. When checking, <b>1</b> to <b>4</b> mark a player’s answer wrong or right.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CARDS
+   A card is [value, suit]. Jack is 11 and Queen is 12.
+   ============================================================ */
+const SUITS=['♠','♥','♦','♣'];
+const RANK={1:'A',11:'J',12:'Q'};
+const NAMES={1:'Ace',11:'Jack',12:'Queen'};
+const OPS={
+  add: {sym:'+',word:'Adding',hint:'Add your two cards. Great for younger players.'},
+  mul: {sym:'×',word:'Multiplying',hint:'Multiply your two cards. The times tables, at speed.'},
+  frac:{sym:'/',word:'Fractions',hint:'Your first card over your second. The biggest fraction wins.'}
+};
+const DECKS={
+  5: 'Ace to 5: 20 cards, small numbers for beginners.',
+  10:'Ace to 10: 40 cards, the times tables to 10 × 10.',
+  12:'Ace to Queen: 48 cards. Jack is 11 and Queen is 12.'
+};
+const MAX_PLAYERS=4;
+
+const cardValue=c=>c[0];
+const rank=v=>RANK[v]||String(v);
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='multiplicationWar';
+const settings={names:[],players:2,op:'mul',deck:10,length:'half',seat:'side',sound:true};
+let saved=null;
+const g={live:false,state:'flip',players:[],piles:[],op:'mul',deck:10,round:0,rounds:0,pot:0,
+  hands:[],right:[],across:false,hinted:false,done:false};
+
+function validCard(c){ return Array.isArray(c) && c.length===2 && Number.isInteger(c[0]) && c[0]>=1 && c[0]<=12 && Number.isInteger(c[1]) && c[1]>=0 && c[1]<4; }
+function validGame(d){
+  return !!d && Array.isArray(d.players) && d.players.length>=2 && d.players.length<=MAX_PLAYERS &&
+    d.players.every(p=>p && typeof p.name==='string' && Number.isInteger(p.score) && p.score>=0) &&
+    Array.isArray(d.piles) && d.piles.length===d.players.length && d.piles.every(p=>Array.isArray(p) && p.every(validCard)) &&
+    !!OPS[d.op] && !!DECKS[d.deck] && Number.isInteger(d.round) && d.round>=0 &&
+    Number.isInteger(d.rounds) && d.rounds>=1 && d.round<=d.rounds && Number.isInteger(d.pot) && d.pot>=0;
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,MAX_PLAYERS,14);
+  settings.players=FF.int(settings.players,2,MAX_PLAYERS,2);
+  settings.op=FF.oneOf(settings.op,Object.keys(OPS),'mul');
+  settings.deck=FF.oneOf(+settings.deck,[5,10,12],10);
+  settings.length=FF.oneOf(settings.length,['half','all'],'half');
+  settings.seat=FF.oneOf(settings.seat,['side','across'],'side');
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={players:g.players.map(p=>({name:p.name,score:p.score})),piles:g.piles.map(p=>p.map(c=>c.slice())),
+    op:g.op,deck:g.deck,round:g.round,rounds:g.rounds,pot:g.pot,across:g.across};
+  store();
+}
+
+/* ============================================================
+   MATHS
+   ============================================================ */
+const gcd=(a,b)=>b ? gcd(b,a%b) : a;
+const lcm=(a,b)=>a/gcd(a,b)*b;
+/* Each player's result as a comparable number (fractions compare exactly by cross-multiplying) */
+function result(hand){
+  const [a,b]=hand.map(cardValue);
+  if(g.op==='add') return a+b;
+  if(g.op==='mul') return a*b;
+  return a/b;
+}
+function compareHands(i,j){
+  if(g.op!=='frac') return result(g.hands[i])-result(g.hands[j]);
+  const [a,b]=g.hands[i].map(cardValue), [c,d]=g.hands[j].map(cardValue);
+  return a*d-c*b;
+}
+const fracHTML=(n,d)=>`<span class="frac-n" aria-hidden="true"><span>${n}</span><span>${d}</span></span><span class="sr-only">${n} over ${d}</span>`;
+function eqHTML(hand,show){
+  const [a,b]=hand.map(cardValue);
+  if(g.op==='frac'){
+    if(!show) return `${fracHTML(a,b)} <span class="q">= ?</span>`;
+    const dec=(a/b).toFixed(2).replace(/\.?0+$/,'');
+    return `${fracHTML(a,b)} = <span class="ans">${dec}</span>`;
+  }
+  const sym=OPS[g.op].sym;
+  return `${a} ${sym} ${b} = `+(show ? `<span class="ans">${result(hand)}</span>` : '<span class="q">?</span>');
+}
+/* Fractions: the same bottom number for everyone, when it stays small enough to read */
+function commonLine(){
+  const dens=g.hands.map(h=>cardValue(h[1]));
+  const L=dens.reduce(lcm,1);
+  if(L>144) return '';
+  return 'Same bottom number: '+g.hands.map(h=>{
+    const [a,b]=h.map(cardValue);
+    return `${a}/${b} = ${a*L/b}/${L}`;
+  }).join(' · ');
+}
+
+/* A way to work it out, without the answer */
+function tip(hand){
+  const [x,y]=hand.map(cardValue);
+  if(g.op==='add'){
+    const big=Math.max(x,y), small=Math.min(x,y);
+    if(x===y) return `${x} + ${y} is a double. What is double ${x}?`;
+    if(Math.abs(x-y)===1) return `${x} + ${y} is a near double: double ${small}, then add 1.`;
+    if(big===10) return `${big} + ${small}: ten and ${small} more makes a teen number.`;
+    if(big+small>10 && big<10) return `Make ten: ${big} + ${10-big} = 10, then add the ${small-(10-big)} left over.`;
+    return `Start at ${big} and count on ${small}.`;
+  }
+  if(g.op==='frac'){
+    if(x===y) return `${x}/${y}: the top and bottom are the same, so it’s one whole.`;
+    if(x>y) return `${x}/${y}: the top is bigger than the bottom, so it’s more than one whole.`;
+    if(x*2===y) return `${x}/${y} is exactly one half.`;
+    return `${x}/${y}: is ${x} more or less than half of ${y}? That tells you if it’s more or less than a half.`;
+  }
+  const a=Math.min(x,y), b=Math.max(x,y);
+  if(a===1) return `Anything times 1 stays the same: 1 × ${b}.`;
+  if(b===10||a===10) return `Times 10: put a zero on the end of ${a===10?b:a}.`;
+  if(a===2) return `Times 2 is doubling. What is double ${b}?`;
+  if(x===y) return `${x} × ${x} is a square number. Picture a ${x} by ${x} square.`;
+  if(a===7 && b===8) return `5, 6, 7, 8: say the numbers in order!`;
+  if(a===5) return `Times 5 is half of times 10. Work out ${b} × 10, then halve it.`;
+  if(b===9 && a<9) return `Times 9: work out ${a} × 10, then take away one ${a}.`;
+  if(a===9) return `Times 9: work out ${b} × 10, then take away one ${b}.`;
+  if(b===11 && a<10) return `11 × ${a}: up to 9, just write the ${a} twice.`;
+  if(b===11) return `11 × ${a}: work out ${a} × 10, then add one more ${a}.`;
+  if(b===12) return `12 × ${a}: work out ${a} × 10, then add ${a} × 2.`;
+  if(a===4) return `Times 4: double ${b}, then double again.`;
+  if(a===3) return `Times 3: double ${b}, then add one more ${b}.`;
+  if(a===6) return `Times 6: work out ${b} × 5, then add one more ${b}.`;
+  return `Break it up: ${a} × ${b} = (5 × ${b}) + (${a-5} × ${b}).`;
+}
+
+/* ============================================================
+   THE TABLE
+   ============================================================ */
+function cardHTML(c){
+  const v=cardValue(c), s=SUITS[c[1]], red=c[1]===1||c[1]===2;
+  const label=`${NAMES[v]||v} of ${['spades','hearts','diamonds','clubs'][c[1]]}${RANK[v] && v>1 ? `, worth ${v}` : ''}`;
+  return `<div class="pc-face" data-red="${red}" role="img" aria-label="${label}">`+
+    `<span class="pc-c pc-tl">${rank(v)}<span class="s">${s}</span></span>`+
+    `<span class="pc-v">${v}</span>`+
+    (RANK[v] && v>1 ? `<span class="pc-name">${NAMES[v]}</span>` : '')+
+    `<span class="pc-c pc-br">${rank(v)}<span class="s">${s}</span></span></div>`;
+}
+function buildTable(){
+  const t=$('table');
+  t.dataset.n=g.players.length;
+  t.innerHTML=g.players.map((p,k)=>`<div class="seat" data-team="${k}" data-win="false" data-out="false">`+
+    `<div class="seat-head"><span class="dot" aria-hidden="true"></span><span class="s-name"></span><span class="s-left"></span></div>`+
+    `<div class="hand${g.op==='frac'?' frac':''}"><div class="pcard" id="c${k}a"><div class="pc-in"><div class="pc-back"></div></div></div>`+
+    `<span class="op" aria-hidden="true">${g.op==='frac' ? '' : OPS[g.op].sym}</span>`+
+    `<div class="pcard" id="c${k}b"><div class="pc-in"><div class="pc-back"></div></div></div></div>`+
+    `<p class="eq" id="eq${k}"></p>`+
+    `<button class="mark" type="button" id="mark${k}" data-k="${k}" aria-pressed="true" hidden></button></div>`).join('');
+  g.players.forEach((p,k)=>{ t.children[k].querySelector('.s-name').textContent=p.name; });
+}
+function paintSeats(){
+  g.players.forEach((p,k)=>{
+    const seat=$('table').children[k];
+    seat.querySelector('.s-left').textContent=`${g.piles[k].length} left`;
+  });
+}
+function setCard(id,c,up){
+  const el=$(id), inner=el.querySelector('.pc-in');
+  inner.querySelectorAll('.pc-face').forEach(f=>f.remove());
+  if(c) inner.insertAdjacentHTML('beforeend',cardHTML(c));
+  el.classList.toggle('up',!!up);
+}
+function paintBoard(){ FF.chips($('board'),g.players,-1,['card','cards']); }
+function paintMark(k){
+  const b=$('mark'+k), ok=g.right[k];
+  b.setAttribute('aria-pressed',String(ok));
+  b.innerHTML=(ok ? '✓ Said it right' : '✗ Said it wrong')+(g.players.length>1 ? `<kbd class="kb" aria-hidden="true">${k+1}</kbd>` : '');
+  b.setAttribute('aria-label',`${g.players[k].name} said it right`);
+}
+
+/* ============================================================
+   A ROUND
+   flip → think → check
+   ============================================================ */
+function setState(name,focusEl){
+  g.state=name;
+  if(!$('game').hidden && $('s-play').hidden) FF.step('play');
+  FF.arm();
+  if(focusEl) focusEl.focus({preventScroll:true});
+  $('open-scores').disabled = name==='think';
+}
+FF.mainButton=()=>FF.usable($('main')) ? $('main') : null;
+
+function showFlip(){
+  g.hands=[]; g.hinted=false;
+  [...$('table').children].forEach((seat,k)=>{
+    seat.dataset.win='false'; seat.dataset.out='false';
+    setCard(`c${k}a`,null,false); setCard(`c${k}b`,null,false);
+    $('eq'+k).innerHTML='';
+    $('mark'+k).hidden=true;
+  });
+  paintSeats(); paintBoard();
+  $('line').textContent=`Round ${g.round+1} of ${g.rounds}`;
+  $('sub').textContent = g.op==='frac' ? 'Everyone flips two cards: the first goes on top.' : 'Everyone flips two cards at once.';
+  paintPot();
+  $('hints').hidden=true;
+  $('hint-btn').hidden=true;
+  FF.setLabel($('main'),'Flip the cards');
+  setState('flip',$('main'));
+}
+function paintPot(){
+  $('pot').hidden=!g.pot;
+  $('pot').textContent=`War! ${FF.plural(g.pot,'card is','cards are')} waiting in the middle for the winner of this round.`;
+}
+function flip(){
+  if(g.state!=='flip') return;
+  g.hands=g.piles.map(p=>[p.shift(),p.shift()]);
+  g.hands.forEach((h,k)=>{
+    setCard(`c${k}a`,h[0],false); setCard(`c${k}b`,h[1],false);
+    /* a frame later, so the flip animates */
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      $(`c${k}a`).classList.add('up');
+      setTimeout(()=>$(`c${k}b`).classList.add('up'),FF.reduced.matches ? 0 : 120);
+    }));
+    $('eq'+k).innerHTML=eqHTML(h,false);
+  });
+  paintSeats();
+  FF.sfx('flip'); setTimeout(()=>FF.sfx('flip'),120);
+  $('line').textContent = g.op==='frac' ? 'Which fraction is the biggest?' : 'Work out your answer and say it out loud!';
+  $('sub').textContent = g.op==='frac' ? 'Talk it through, then check.' : 'Everyone says their answer before anyone checks.';
+  $('hint-btn').hidden=false;
+  FF.setLabel($('hint-btn'),'Stuck? Show a tip');
+  FF.setLabel($('main'),'Check the answers');
+  setState('think',$('main'));
+  FF.announce(g.players.map((p,k)=>`${p.name}: ${spoken(g.hands[k])}`).join('. ')+'.');
+}
+function spoken(hand){
+  const [a,b]=hand.map(cardValue);
+  return g.op==='frac' ? `${a} over ${b}` : `${a} ${g.op==='add'?'plus':'times'} ${b}`;
+}
+function showTips(){
+  if(g.state!=='think') return;
+  if(!$('hints').hidden){ $('hints').hidden=true; FF.setLabel($('hint-btn'),'Stuck? Show a tip'); return; }
+  $('hints').innerHTML=g.players.map((p,k)=>`<p><b>${FF.esc(p.name)}:</b> ${FF.esc(tip(g.hands[k]))}</p>`).join('');
+  $('hints').hidden=false;
+  FF.setLabel($('hint-btn'),'Hide the tips');
+}
+function check(){
+  if(g.state!=='think') return;
+  g.right=g.players.map(()=>true);
+  g.hands.forEach((h,k)=>{
+    $('eq'+k).innerHTML=eqHTML(h,true);
+    if(g.op!=='frac'){ $('mark'+k).hidden=false; paintMark(k); }
+  });
+  if(g.op==='frac'){
+    const line=commonLine();
+    if(line){ $('hints').innerHTML=`<p>${FF.esc(line)}</p>`; $('hints').hidden=false; }
+    else $('hints').hidden=true;
+  }else $('hints').hidden=true;
+  $('hint-btn').hidden=true;
+  setState('check',$('main'));
+  paintOutcome(true);
+}
+/* Who takes the cards: the biggest answer among those who said it right */
+function outcome(){
+  const ok=g.players.map((p,k)=>k).filter(k=>g.right[k]);
+  if(!ok.length) return {kind:'none'};
+  let best=[ok[0]];
+  ok.slice(1).forEach(k=>{
+    const c=compareHands(k,best[0]);
+    if(c>0) best=[k]; else if(c===0) best.push(k);
+  });
+  return best.length>1 ? {kind:'war',who:best} : {kind:'win',who:best[0]};
+}
+function paintOutcome(first){
+  const o=outcome(), cards=g.players.length*2+g.pot;
+  [...$('table').children].forEach((seat,k)=>{
+    seat.dataset.win=String(o.kind==='win' && o.who===k);
+    seat.dataset.out=String(!g.right[k]);
+  });
+  let line, label;
+  if(o.kind==='win'){
+    const p=g.players[o.who];
+    line = g.right.every(Boolean) ? `${p.name} has the biggest answer!` : `${p.name} wins the round!`;
+    label=`${p.name} takes ${FF.plural(cards,'card','cards')}`;
+  }else if(o.kind==='war'){
+    line=`It’s a tie between ${FF.listNames(o.who.map(k=>g.players[k].name))}. War!`;
+    label='The cards stay in the middle';
+  }else{
+    line='Nobody said it right this time.';
+    label='The cards stay in the middle';
+  }
+  $('line').textContent=line;
+  $('sub').textContent = g.op==='frac' ? '' : 'Tap anyone who said their answer wrong.';
+  const last=g.round+1>=g.rounds;
+  if(last && o.kind!=='win') label='See who won';
+  else if(last) label+=' and see who won';
+  FF.setLabel($('main'),label);
+  if(first) FF.sfx(o.kind==='win' ? 'yes' : 'no');
+  FF.announce(line);
+}
+function toggleRight(k){
+  if(g.state!=='check' || g.op==='frac' || k>=g.players.length) return;
+  g.right[k]=!g.right[k];
+  paintMark(k);
+  paintOutcome(false);
+}
+function nextRound(){
+  if(g.state!=='check') return;
+  const o=outcome(), cards=g.players.length*2+g.pot;
+  if(o.kind==='win'){ g.players[o.who].score+=cards; g.pot=0; FF.sfx('bonus'); }
+  else g.pot=cards;
+  g.round++;
+  g.done = g.round>=g.rounds || g.piles.some(p=>p.length<2);
+  if(g.done){ saved=null; store(); finish(); return; }
+  saveGame();
+  showFlip();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function deal(n,deckTop){
+  const deck=[];
+  for(let v=1;v<=deckTop;v++) for(let s=0;s<4;s++) deck.push([v,s]);
+  FF.shuffle(deck);
+  const each=Math.floor(deck.length/n/2)*2;     // whole rounds only
+  return Array.from({length:n},(_,k)=>deck.slice(k*each,(k+1)*each));
+}
+function newGame(){
+  const n=settings.players;
+  const piles=deal(n,settings.deck);
+  const full=piles[0].length/2;
+  Object.assign(g,{players:FF.teamsFrom(settings.names,n,k=>`Player ${k+1}`),piles,op:settings.op,deck:settings.deck,
+    round:0,rounds:settings.length==='half' ? Math.max(1,Math.ceil(full/2)) : full,pot:0,
+    across:n===2 && settings.seat==='across',done:false});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{players:saved.players.map(p=>({name:p.name,score:p.score})),piles:saved.piles.map(p=>p.map(c=>c.slice())),
+    op:saved.op,deck:saved.deck,round:saved.round,rounds:saved.rounds,pot:saved.pot,across:!!saved.across && saved.players.length===2,done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  $('game').dataset.across=String(g.across);
+  buildTable();
+  FF.step('play');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  showFlip();
+}
+/* Leaving mid-round: the flipped cards go back on top of each pile */
+function leaveGame(){
+  if(g.live && !g.done){
+    if(g.state!=='flip') g.hands.forEach((h,k)=>{ if(h && h[0]) g.piles[k].unshift(h[0],h[1]); });
+    saveGame();
+  }
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  g.live=false; saved=null; store(); FF.letSleep();
+  const res=FF.finalRows($('frows'),g.players,['card','cards']);
+  $('final-title').textContent=FF.winTitle(g.players,res);
+  $('final-sub').textContent=`${FF.plural(g.round,'round','rounds')} of ${OPS[g.op].word.toLowerCase()}.`+
+    (g.pot ? ` ${FF.plural(g.pot,'card was','cards were')} left in the middle.` : '');
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${g.players.map(p=>`${p.name} ${p.score}`).join(', ')}.`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied ? g.players.map((p,k)=>k) : res.winners));
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || $('open-scores').disabled) return;
+  FF.scoreRows($('srows'),g.players,()=>{ saveGame(); paintBoard(); },['card','cards']);
+  $('scores-sub').textContent=`Round ${Math.min(g.round+1,g.rounds)} of ${g.rounds}`+(g.pot ? ` · ${FF.plural(g.pot,'card','cards')} in the middle` : '');
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{flip:{enter:'main'},think:{enter:'main',t:'hint-btn'},check:{enter:'main'}},
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state==='check' && /^[1-4]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat) toggleRight(+k-1);
+      return true;
+    }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('plist'), add:$('add-player'), names:()=>settings.names, max:MAX_PLAYERS, min:2, maxLen:14, teams:true,
+  count:()=>settings.players, setCount:n=>{ settings.players=n; paintHints(); },
+  placeholder:k=>`Player ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintHints(){
+  $('op-hint').textContent=OPS[settings.op].hint;
+  $('deck-hint').textContent=DECKS[settings.deck];
+  const per=Math.floor(settings.deck*4/settings.players/2);
+  const rounds = settings.length==='half' ? Math.max(1,Math.ceil(per/2)) : per;
+  $('length-hint').textContent=`${FF.plural(rounds,'round','rounds')} with ${FF.plural(settings.players,'player','players')}.`;
+  $('seat-field').hidden = settings.players!==2;
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  $('resume-score').textContent=saved.players.map(p=>`${p.name} ${p.score}`).join(' · ')+` · Round ${saved.round+1} of ${saved.rounds}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="op"][value="${settings.op}"]`).checked=true;
+  document.querySelector(`input[name="deck"][value="${settings.deck}"]`).checked=true;
+  document.querySelector(`input[name="length"][value="${settings.length}"]`).checked=true;
+  document.querySelector(`input[name="seat"][value="${settings.seat}"]`).checked=true;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintHints(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+document.querySelectorAll('input[name="op"]').forEach(r=>r.addEventListener('change',()=>{ settings.op=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="deck"]').forEach(r=>r.addEventListener('change',()=>{ settings.deck=+r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="length"]').forEach(r=>r.addEventListener('change',()=>{ settings.length=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="seat"]').forEach(r=>r.addEventListener('change',()=>{ settings.seat=r.value; store(); }));
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('main').addEventListener('click',()=>{
+  if(g.state==='flip') flip();
+  else if(g.state==='think') check();
+  else if(g.state==='check') nextRound();
+});
+$('hint-btn').addEventListener('click',e=>{ showTips(); FF.backToMain(e); });
+$('table').addEventListener('click',e=>{ const b=e.target.closest('.mark'); if(b) toggleRight(+b.dataset.k); });
+$('scores-end').addEventListener('click',()=>{
+  FF.closeDialog($('scores'));
+  if(g.state!=='flip') g.hands.forEach((h,k)=>{ if(h && h[0]) g.piles[k].unshift(h[0],h[1]); });
+  g.done=true; finish();
+});
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

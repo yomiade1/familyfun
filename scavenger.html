@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Colour &amp; Shape Scavenger Hunt</title>
+<meta name="description" content="Call out a colour or a shape, race to find something that matches, then sort the finds into piles and count them. For ages 3 to 7. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   SCAVENGER HUNT
+   Pictures for every call, so children who can't read yet can
+   play: a paint blob for a colour, an outline for a shape.
+   ============================================================ */
+.crest .k-basket{fill:#b07a45}
+.crest .k-weave{fill:none;stroke:#7d5128;stroke-width:2;stroke-linecap:round}
+.crest .k-rim{fill:#8a5a2e}
+
+/* The call: one or two pictures with their words */
+.call{
+  display:flex;flex-direction:column;align-items:center;gap:var(--s3);
+  padding:var(--s5) var(--s4);text-align:center;
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);
+}
+.call-say{font-size:1.375rem;font-weight:800;line-height:1.25;text-wrap:balance}
+.pics{display:flex;align-items:center;justify-content:center;gap:var(--s2)}
+.pic{display:flex;flex-direction:column;align-items:center;gap:var(--s1);min-width:0}
+.pic svg{width:min(116px,30vw);height:auto;display:block}
+.pic-word{font-size:1rem;font-weight:800;color:var(--navy);line-height:1.2;max-width:9em}
+.and{font-size:1rem;font-weight:800;color:var(--ink-2)}
+.call.small{padding:var(--s3) var(--s4);gap:var(--s2)}
+.call.small .call-say{font-size:1.125rem}
+.call.small .pic svg{width:min(64px,18vw)}
+.call.small .pic-word{display:none}
+
+/* Picture parts */
+.i-edge{stroke:var(--edge);stroke-width:1.5}
+.i-line{fill:var(--surface);stroke:var(--navy);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.i-thin{fill:none;stroke:var(--navy);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.i-solid{fill:var(--navy)}
+.i-rock{fill:#bdb5a8;stroke:var(--navy);stroke-width:4;stroke-linejoin:round}
+.i-dash{fill:none;stroke:var(--navy);stroke-width:3;stroke-dasharray:6 5;stroke-linecap:round}
+.i-hole{fill:var(--card);stroke:var(--navy);stroke-width:3;stroke-dasharray:4 4}
+
+/* Who found one? */
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.hunter{
+  position:relative;display:flex;align-items:center;gap:var(--s2);min-height:60px;
+  padding:var(--s2) var(--s3);border-radius:var(--r2);cursor:pointer;text-align:left;
+  background:var(--surface);border:2px solid var(--line);
+  font-size:1.0625rem;font-weight:800;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.hunter .dot{width:14px;height:14px;border-radius:var(--rf);background:var(--tc);flex:none}
+.hunter .h-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hunter .tick{
+  flex:none;width:30px;height:30px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  border:2px solid var(--line-strong);color:transparent;font-size:1.125rem;line-height:1;
+}
+.hunter[aria-pressed="true"]{background:var(--tc-soft);border-color:var(--tc)}
+.hunter[aria-pressed="true"] .tick{background:var(--tc-strong);border-color:var(--tc-strong);color:var(--on-team)}
+.hunter .kb{position:absolute;top:4px;right:6px;margin:0;font-size:.6875rem}
+@media (hover:hover){ .hunter:hover{border-color:var(--line-strong)} }
+
+/* How many? */
+.stepper{display:flex;align-items:center;justify-content:center;gap:var(--s4)}
+.stepper .icon-btn{width:64px;height:64px;font-size:2rem;border-radius:var(--r2)}
+.stepper output{min-width:2.5ch;text-align:center;font-size:3.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+
+/* Sorting: pick how, then count each pile */
+.ways{display:flex;flex-direction:column;gap:var(--s2)}
+.way{
+  display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);min-height:72px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);cursor:pointer;text-align:left;
+}
+.way .w-pics{display:flex;gap:2px;flex:none}
+.way .w-pics svg{width:28px;height:28px}
+.way .w-t{display:block;font-size:1.125rem;font-weight:800}
+.way .w-d{display:block;font-size:.875rem;color:var(--ink-2)}
+@media (hover:hover){ .way:hover{border-color:var(--line-strong);background:var(--sunken)} }
+
+.piles{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:var(--s2)}
+.pile{position:relative}
+.pile-add{
+  width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:var(--s2) var(--s2) var(--s3);border-radius:var(--r2);cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);
+  transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.pile-add:active{transform:scale(.97)}
+.pile-add svg{width:48px;height:48px}
+.pile-add .p-name{font-size:.875rem;font-weight:800;color:var(--ink-2)}
+.pile-add .p-n{font-size:1.75rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.pile-add[data-has="true"]{border-color:var(--navy)}
+.pile-less{
+  position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:var(--rf);cursor:pointer;
+  background:var(--sunken);border:0;font-size:1.125rem;font-weight:800;line-height:1;color:var(--ink-2);
+}
+.pile-less:disabled{visibility:hidden}
+@media (hover:hover){ .pile-add:hover{border-color:var(--line-strong)} .pile-add[data-has="true"]:hover{border-color:var(--navy)} }
+.bar .b-name svg{width:22px;height:22px;vertical-align:-5px;margin-right:4px}
+.compare{display:flex;flex-direction:column;gap:var(--s2);font-size:1.0625rem;font-weight:700;line-height:1.4}
+
+@media (pointer:coarse){ .pile-less{width:40px;height:40px} }
+@media (max-width:380px){
+  .pic svg{width:min(96px,28vw)}
+  .call-say{font-size:1.25rem}
+  .hunter{min-height:56px;font-size:1rem}
+}
+@media (min-width:700px) and (min-height:600px){
+  .call{padding:var(--s6);gap:var(--s4)}
+  .call-say{font-size:clamp(1.75rem,4.2vmin,3rem)}
+  .pic svg{width:clamp(130px,26vmin,260px)}
+  .pic-word{font-size:clamp(1.125rem,2.2vmin,1.75rem)}
+  .and{font-size:clamp(1.125rem,2.2vmin,1.75rem)}
+  .call.small .call-say{font-size:clamp(1.25rem,2.6vmin,1.75rem)}
+  .call.small .pic svg{width:clamp(64px,9vmin,96px)}
+  .hunter{min-height:72px;font-size:clamp(1.125rem,1.6vmin + 6px,1.5rem)}
+  .stepper .icon-btn{width:80px;height:80px;font-size:2.5rem}
+  .stepper output{font-size:clamp(4rem,10vmin,7rem)}
+  .way{min-height:88px}
+  .way .w-t{font-size:1.375rem}
+  .way .w-d{font-size:1rem}
+  .way .w-pics svg{width:36px;height:36px}
+  .piles{--cols:4;gap:var(--s3)}
+  .pile-add svg{width:clamp(48px,7vmin,72px);height:clamp(48px,7vmin,72px)}
+  .pile-add .p-name{font-size:1rem}
+  .pile-add .p-n{font-size:clamp(2rem,4.5vmin,3rem)}
+  .compare{font-size:clamp(1.125rem,2vmin,1.5rem)}
+  #s-count,#s-compare{max-width:860px;width:100%;margin:0 auto}
+}
+@media (min-width:960px) and (min-height:600px){
+  .piles{--cols:6}
+}
+/* On a tablet or computer, the judges' card has room to be full size again */
+@media (min-width:700px) and (min-height:600px){
+  #judge-card{padding:var(--s6);gap:var(--s4)}
+  #judge-card .call-say{font-size:clamp(1.75rem,4.2vmin,3rem)}
+  #judge-card .pic svg{width:clamp(130px,26vmin,260px)}
+  #judge-card .pic-word{display:block}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-3-7.html">&larr; Ages 3 to 7</a>
+
+      <header class="masthead">
+        <!-- A basket of finds: a ball, a block and a triangle -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <circle cx="58" cy="38" r="17" fill="#e5484d"/>
+          <rect x="74" y="20" width="30" height="30" rx="3" fill="#3d8fd6" transform="rotate(8 89 35)"/>
+          <path d="M112 50 124 24 136 50Z" fill="#f2c230" stroke="#f2c230" stroke-width="4" stroke-linejoin="round"/>
+          <path class="k-basket" d="M34 50H134L124 92H44Z"/>
+          <path class="k-weave" d="M40 62H128M43 74H125M46 86H122M60 52 64 90M84 52V90M108 52 104 90"/>
+          <rect class="k-rim" x="30" y="46" width="108" height="9" rx="4.5"/>
+        </svg>
+        <h1>Colour &amp; Shape Scavenger Hunt</h1>
+        <p class="lede">Call out a colour or a shape, and race to find something that matches. Then sort your finds into piles and count them.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Colours</li><li>Shapes</li><li>Comparing words</li><li>Counting</li>
+        </ul>
+        <blockquote class="opening">
+          “O LORD, how manifold are thy works! in wisdom hast thou made them all: the earth is full of thy riches.”
+          <cite>Psalm 104:24</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Hunt in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Play</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="mode" id="m-each" value="each"/><label for="m-each">Each child</label>
+          <input type="radio" name="mode" id="m-together" value="together"/><label for="m-together">All together</label>
+        </div>
+        <p class="hint" id="mode-hint"></p>
+      </fieldset>
+
+      <fieldset id="hunters-field">
+        <legend>Hunters</legend>
+        <div class="nlist two" id="hlist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-hunter">+ Add a hunter</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Calls</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="level" id="l-colours" value="colours"/><label for="l-colours">Colours</label>
+          <input type="radio" name="level" id="l-shapes" value="shapes"/><label for="l-shapes">Colours and shapes</label>
+          <input type="radio" name="level" id="l-tricky" value="tricky"/><label for="l-tricky">Tricky words</label>
+        </div>
+        <p class="hint" id="level-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Calls in a hunt</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="length" id="n5" value="5"/><label for="n5">5</label>
+          <input type="radio" name="length" id="n8" value="8"/><label for="n8">8</label>
+          <input type="radio" name="length" id="n12" value="12"/><label for="n12">12</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Race timer</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="secs" id="t0" value="0"/><label for="t0">No timer</label>
+          <input type="radio" name="secs" id="t30" value="30"/><label for="t30">30s</label>
+          <input type="radio" name="secs" id="t60" value="60"/><label for="t60">60s</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read the calls aloud</span>
+            <span class="sw-d">For hunters who can’t read yet. Every call is spoken, and you can hear it again.</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A whistle to start, a buzzer when time’s up, and a pop for each thing you count.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>A basket, box or bag for the finds</li>
+          <li>A grown-up or older child as the judge</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start the hunt</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Scavenger Hunt</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- The call -->
+    <section class="step" id="s-call" aria-labelledby="call-say" hidden>
+      <div class="call hero" id="call-card">
+        <p class="call-say" id="call-say"></p>
+        <div class="pics" id="call-pics" aria-hidden="true"></div>
+      </div>
+      <div class="side">
+        <p class="kicker" id="call-num"></p>
+        <button class="btn btn-primary big" type="button" id="go"><span class="bl">Ready, set, go!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary say-btn" type="button" id="say-call" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="swap" aria-keyshortcuts="S"><span class="bl">A different one</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hunting -->
+    <section class="step" id="s-hunt" aria-labelledby="hunt-title" hidden>
+      <div class="call small top" id="hunt-card">
+        <p class="call-say" id="hunt-say"></p>
+        <div class="pics" id="hunt-pics" aria-hidden="true"></div>
+      </div>
+      <div class="stage hero" id="hunt-stage">
+        <div class="timer" id="timer" data-low="false"></div>
+      </div>
+      <div class="side">
+        <h2 class="center" id="hunt-title">Off you go!</h2>
+        <button class="btn btn-primary big" type="button" id="back"><span class="bl">Everyone’s back</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- The judges check the finds -->
+    <section class="step" id="s-judge" aria-labelledby="judge-title" hidden>
+      <div class="call small hero" id="judge-card">
+        <p class="call-say" id="judge-say"></p>
+        <div class="pics" id="judge-pics" aria-hidden="true"></div>
+      </div>
+      <div class="side">
+        <h2 id="judge-title">Judges, check each find. Does it match?</h2>
+        <div id="judge-each">
+          <p class="lead" id="judge-lead">Tap everyone who found one.</p>
+          <div class="who" id="who" style="margin-top:var(--s3)"></div>
+        </div>
+        <div id="judge-together">
+          <p class="lead center">How many finds match? Count them together.</p>
+          <div class="stepper" style="margin-top:var(--s3)">
+            <button class="icon-btn" type="button" id="less" aria-label="One fewer">−</button>
+            <output id="found" aria-live="polite">0</output>
+            <button class="icon-btn" type="button" id="more" aria-label="One more">+</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" type="button" id="judged"><span class="bl">Into the basket!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Sort the finds -->
+    <section class="step single" id="s-sort" aria-labelledby="sort-title" hidden>
+      <h2 class="center" id="sort-title">That was the last call! Now tip out the basket and sort your finds into piles.</h2>
+      <p class="lead center">How shall we sort them?</p>
+      <div class="ways">
+        <button class="way" type="button" data-way="colour">
+          <span class="w-pics" id="way-colour" aria-hidden="true"></span>
+          <span><span class="w-t">By colour</span><span class="w-d">A red pile, a blue pile…</span></span>
+        </button>
+        <button class="way" type="button" data-way="shape">
+          <span class="w-pics" id="way-shape" aria-hidden="true"></span>
+          <span><span class="w-t">By shape</span><span class="w-d">Round things, square things…</span></span>
+        </button>
+        <button class="way" type="button" data-way="size">
+          <span class="w-pics" id="way-size" aria-hidden="true"></span>
+          <span><span class="w-t">By size</span><span class="w-d">Big, middle-sized and small</span></span>
+        </button>
+      </div>
+      <button class="btn btn-quiet" type="button" id="skip-sort" style="align-self:center">Skip sorting</button>
+    </section>
+
+    <!-- Count each pile -->
+    <section class="step single" id="s-count" aria-labelledby="count-title" hidden>
+      <h2 class="center" id="count-title">Count each pile</h2>
+      <p class="lead center" id="count-lead">Tap a pile once for every thing in it, and count out loud.</p>
+      <div class="piles" id="piles"></div>
+      <button class="btn btn-primary" type="button" id="counted"><span class="bl">We’ve counted them all</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- Which pile has the most? -->
+    <section class="step single" id="s-compare" aria-labelledby="compare-title" hidden>
+      <h2 class="center" id="compare-title">Which pile has the most?</h2>
+      <div class="bars" id="bars"></div>
+      <div class="compare" id="compare"></div>
+      <div class="row">
+        <button class="btn btn-secondary say-btn" type="button" id="say-compare" aria-keyshortcuts="R"><span class="bl">Read it aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        <button class="btn btn-primary" type="button" id="finish"><span class="bl">Finish the hunt</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Stars</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a count.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep hunting</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Sort the finds</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“O LORD, how manifold are thy works! in wisdom hast thou made them all.” <cite>Psalm 104:24</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Hunt again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Choose a judge: a grown-up or an older brother or sister. The judge holds the phone or tablet.</li>
+          <li>The judge shows the hunters the call: a colour, a shape, or a word like <b>soft</b> or <b>bigger than your hand</b>. It’s read aloud too.</li>
+          <li>Ready, set, go! The hunters race to find something that matches and bring it back.</li>
+          <li>The judge checks each find. Every match goes in the basket and earns a star.</li>
+          <li>After the last call, tip out the basket, sort the finds into piles, and count each pile.</li>
+        </ol>
+        <h3 class="label">Talk about it</h3>
+        <ul class="tips">
+          <li>Ask “How do you know it’s red?” or “Is it bigger than your hand? Let’s check!”</li>
+          <li>When sorting, ask which pile has the most, which has the fewest, and how many more.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Safe hunting</h3>
+        <ul class="tips">
+          <li>Walk, don’t run, and choose the rooms where hunting is allowed before you start.</li>
+          <li>Nothing sharp, nothing breakable, and nothing small enough to go in a mouth.</li>
+          <li>Ask before borrowing from someone else’s room, and put everything back at the end.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Older children make great judges. They can also hunt with a rule of their own, like finding two things.</li>
+          <li>Pair a little one with a big one, or play <b>All together</b> so everyone fills one basket.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button on each screen.</li>
+          <li>Call: <b>R</b> say it again, <b>S</b> a different one. Judging: <b>1</b> to <b>6</b> tick a hunter, or <b>+</b> and <b>−</b> to count.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+const COLOURS=[
+  {id:'red',    word:'red',    hex:'#e5484d'},
+  {id:'orange', word:'orange', hex:'#f1843a'},
+  {id:'yellow', word:'yellow', hex:'#f2c230'},
+  {id:'green',  word:'green',  hex:'#4fb35b'},
+  {id:'blue',   word:'blue',   hex:'#3d8fd6'},
+  {id:'purple', word:'purple', hex:'#8e5bd0'},
+  {id:'pink',   word:'pink',   hex:'#f07fb2'},
+  {id:'brown',  word:'brown',  hex:'#8b5a2b'},
+  {id:'black',  word:'black',  hex:'#1d1c20'},
+  {id:'white',  word:'white',  hex:'#ffffff'}
+];
+/* say: the words in "something ___"; word: under the picture */
+const SHAPES=[
+  {id:'round',  word:'round',          say:'round',                 svg:'<circle class="i-line" cx="32" cy="32" r="21"/>'},
+  {id:'square', word:'square',         say:'square',                svg:'<rect class="i-line" x="12" y="12" width="40" height="40" rx="2"/>'},
+  {id:'rect',   word:'rectangle',      say:'shaped like a rectangle',svg:'<rect class="i-line" x="5" y="17" width="54" height="30" rx="2"/>'},
+  {id:'tri',    word:'triangle',       say:'shaped like a triangle',svg:'<path class="i-line" d="M32 9 57 53H7Z"/>'},
+  {id:'long',   word:'long and thin',  say:'long and thin',         svg:'<rect class="i-line" x="3" y="27" width="58" height="10" rx="5" transform="rotate(-32 32 32)"/>'}
+];
+const FEELS=[
+  {id:'soft',    word:'soft',    svg:'<path class="i-line" d="M17 46a10 10 0 0 1-1.5-19.9A14 14 0 0 1 42 21a11 11 0 0 1 8.5 16A9 9 0 0 1 47 46Z"/>'},
+  {id:'hard',    word:'hard',    svg:'<path class="i-rock" d="M8 48 14 27 29 15 46 19 57 35 50 49Z"/><path class="i-thin" d="M29 15 32 32 14 27M32 32 50 49M32 32 57 35"/>'},
+  {id:'bumpy',   word:'bumpy',   svg:'<rect class="i-line" x="7" y="30" width="50" height="22" rx="3"/><circle class="i-line" cx="17" cy="27" r="6"/><circle class="i-line" cx="32" cy="27" r="6"/><circle class="i-line" cx="47" cy="27" r="6"/>'},
+  {id:'shiny',   word:'shiny',   svg:'<path class="i-line" d="M30 8C31 22 34 26 48 27C34 28 31 32 30 47C29 32 26 28 12 27C26 26 29 22 30 8Z"/><path class="i-thin" d="M50 38v12M44 44h12M14 46v8M10 50h8"/>'},
+  {id:'stretchy',word:'stretchy',svg:'<path class="i-thin" d="M14 32c0-6 8-8 18-8s18 2 18 8-8 8-18 8-18-2-18-8z" stroke-width="5"/><path class="i-thin" d="M4 32h6M8 28l-4 4 4 4M54 32h6M56 28l4 4-4 4"/>'}
+];
+const HAND='<g class="i-solid"><rect x="20" y="28" width="23" height="25" rx="9"/><rect x="20" y="12" width="5.5" height="22" rx="2.75"/><rect x="26.5" y="8" width="5.5" height="26" rx="2.75"/><rect x="33" y="10" width="5.5" height="24" rx="2.75"/><rect x="39" y="15" width="5" height="20" rx="2.5"/><rect x="9" y="31" width="16" height="6" rx="3" transform="rotate(-38 17 34)"/></g>';
+const FOOT='<g class="i-solid"><path d="M22 58c-7 0-9-6-8-14 1-9 3-17 9-21s12-2 12 6c0 6-3 10-3 16 0 8-3 13-10 13z"/><circle cx="25" cy="15" r="4"/><circle cx="32" cy="16" r="3"/><circle cx="37.5" cy="19" r="2.6"/><circle cx="41.5" cy="23" r="2.2"/><circle cx="44" cy="28" r="2"/></g>';
+const SIZES=[
+  {id:'bigger', word:'bigger than your hand', svg:'<rect class="i-dash" x="3" y="3" width="58" height="58" rx="8"/><g transform="translate(17 17) scale(.5)">'+HAND+'</g>'},
+  {id:'smaller',word:'smaller than your hand',svg:HAND+'<circle class="i-hole" cx="31.5" cy="40" r="7"/>'},
+  {id:'longer', word:'longer than your foot', svg:'<g transform="translate(-4 4) scale(.85)">'+FOOT+'</g><rect class="i-dash" x="40" y="4" width="16" height="56" rx="6"/>'}
+];
+/* Sorting by size */
+const SIZE_PILES=[
+  {id:'big',   word:'Big',           svg:'<rect class="i-line" x="6" y="6" width="52" height="52" rx="6"/>'},
+  {id:'middle',word:'Middle-sized',  svg:'<rect class="i-line" x="15" y="15" width="34" height="34" rx="5"/>'},
+  {id:'small', word:'Small',         svg:'<rect class="i-line" x="23" y="23" width="18" height="18" rx="4"/>'}
+];
+const OTHER={id:'other',word:'Other',svg:'<circle class="i-line" cx="20" cy="32" r="5"/><circle class="i-line" cx="32" cy="32" r="5"/><circle class="i-line" cx="44" cy="32" r="5"/>'};
+
+const LEVELS={
+  colours:'A colour each time, like “something red”. Best for 3 and 4 year olds.',
+  shapes: 'A colour, a shape, or both, like “something blue and square”.',
+  tricky: 'Adds words like soft, bumpy and shiny, and comparing words like “bigger than your hand”.'
+};
+const MODES={
+  each:    'Each hunter collects stars for the matches they find.',
+  together:'One shared basket. Everyone hunts as one team and counts the finds together.'
+};
+const LENGTHS=[5,8,12], TIMES=[0,30,60];
+const MAX_HUNTERS=6;
+
+/* Every picture tile: kind letter + id → its picture and words */
+const ATTR={};
+COLOURS.forEach(c=>{ ATTR['c:'+c.id]={kind:'c',word:c.word,say:c.word,svg:blob(c.hex)}; });
+SHAPES.forEach(s=>{ ATTR['s:'+s.id]={kind:'s',word:s.word,say:s.say,svg:s.svg}; });
+FEELS.forEach(f=>{ ATTR['f:'+f.id]={kind:'f',word:f.word,say:f.word,svg:f.svg}; });
+SIZES.forEach(z=>{ ATTR['z:'+z.id]={kind:'z',word:z.word,say:z.word,svg:z.svg}; });
+
+function blob(hex){
+  return `<path class="i-edge" fill="${hex}" d="M32 6C42 6 46 12 52 16S60 28 57 36 58 50 50 55 36 56 30 58 12 58 9 50 10 38 8 30 12 14 20 10 27 6 32 6Z"/>`;
+}
+const svg=(inner,label)=>`<svg viewBox="0 0 64 64" focusable="false"${label?` role="img" aria-label="${label}"`:' aria-hidden="true"'}>${inner}</svg>`;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='scavengerHunt';
+const settings={mode:'each',names:[],hunters:2,level:'colours',length:8,secs:30,speak:true,sound:true};
+let saved=null;
+const g={live:false,state:'',mode:'each',hunters:[],level:'colours',calls:[],pos:0,secs:30,basket:0,
+  found:0,ticked:[],way:'colour',piles:{},done:false};
+
+function validGame(d){
+  return !!d && (d.mode==='each' || d.mode==='together') && !!LEVELS[d.level] &&
+    Array.isArray(d.hunters) && d.hunters.length>=1 && d.hunters.length<=MAX_HUNTERS &&
+    d.hunters.every(h=>h && typeof h.name==='string' && Number.isInteger(h.score) && h.score>=0) &&
+    Array.isArray(d.calls) && d.calls.length>=1 && d.calls.length<=12 &&
+    d.calls.every(c=>Array.isArray(c) && c.length>=1 && c.length<=2 && c.every(a=>!!ATTR[a])) &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<=d.calls.length &&
+    TIMES.includes(d.secs) && Number.isInteger(d.basket) && d.basket>=0;
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.mode=FF.oneOf(settings.mode,['each','together'],'each');
+  settings.names=FF.names(settings.names,MAX_HUNTERS,14);
+  settings.hunters=FF.int(settings.hunters,1,MAX_HUNTERS,2);
+  settings.level=FF.oneOf(settings.level,Object.keys(LEVELS),'colours');
+  settings.length=FF.oneOf(+settings.length,LENGTHS,8);
+  settings.secs=FF.oneOf(+settings.secs,TIMES,30);
+  settings.speak=settings.speak!==false;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={mode:g.mode,hunters:g.hunters.map(h=>({name:h.name,score:h.score})),level:g.level,
+    calls:g.calls.map(c=>c.slice()),pos:g.pos,secs:g.secs,basket:g.basket};
+  store();
+}
+
+/* ============================================================
+   CALLS
+   ============================================================ */
+const ids=(list,kind)=>list.map(x=>kind+':'+x.id);
+function makeCall(level,prev){
+  const C=ids(COLOURS,'c'), S=ids(SHAPES,'s'), SB=ids(SHAPES.filter(s=>s.id!=='tri'),'s'),
+        F=ids(FEELS,'f'), Z=ids(SIZES,'z');
+  const prevColour=(prev||[]).find(a=>a[0]==='c');
+  const pc=()=>FF.pick(C.filter(c=>c!==prevColour));
+  const r=Math.random();
+  if(level==='colours') return [pc()];
+  if(level==='shapes'){
+    if(r<.25) return [pc()];
+    if(r<.55) return [FF.pick(S)];
+    return [pc(),FF.pick(SB)];
+  }
+  if(r<.18) return [FF.pick(F)];
+  if(r<.34) return [FF.pick(Z)];
+  if(r<.52) return [pc(),FF.pick(F)];
+  if(r<.66) return [pc(),FF.pick(Z)];
+  if(r<.84) return [FF.pick(F),FF.pick(Z)];
+  return [FF.pick(SB.filter(s=>s!=='s:long')),FF.pick(F.filter(f=>f!=='f:stretchy'))];
+}
+const same=(a,b)=>!!a && !!b && a.join()===b.join();
+function makeCalls(level,n){
+  const out=[];
+  while(out.length<n){
+    const c=makeCall(level,out[out.length-1]);
+    if(out.some(x=>same(x,c))) continue;   // no call twice in one hunt
+    out.push(c);
+  }
+  return out;
+}
+/* "something red and round" */
+function words(call){ return 'something '+call.map(a=>ATTR[a].say).join(' and '); }
+function sentence(call){ return `Find ${words(call)}!`; }
+function paintPics(box,call){
+  box.innerHTML=call.map((a,k)=>(k ? '<span class="and">and</span>' : '')+
+    `<span class="pic">${svg(ATTR[a].svg)}<span class="pic-word">${FF.esc(ATTR[a].word)}</span></span>`).join('');
+}
+const callNow=()=>g.calls[g.pos];
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+const timer=FF.timer($('timer'),{ticks:5,onEnd:timeUp});
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('open-scores').disabled = !['call','sort','count','compare'].includes(name);
+  paintBoard();
+}
+function paintBoard(){
+  const box=$('board');
+  if(g.mode==='each') FF.chips(box,g.hunters,-1,['star','stars']);
+  else FF.chips(box,[{name:'Our basket',score:g.basket}],-1,['find','finds']);
+}
+FF.mainButton=()=>{
+  const id={call:'go',hunt:'back',judge:'judged',count:'counted',compare:'finish'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+
+function showCall(){
+  timer.stop(); FF.stopSpeech();
+  const call=callNow();
+  $('call-say').textContent=FF.cap(sentence(call));
+  paintPics($('call-pics'),call);
+  $('call-num').textContent=`Call ${g.pos+1} of ${g.calls.length}`;
+  $('say-call').hidden=!FF.canSpeak;
+  setState('call',$('go'));
+  if(settings.speak) FF.say(sentence(call),{rate:.85});
+  FF.announce(`Call ${g.pos+1}. ${sentence(call)}`);
+}
+function swapCall(){
+  if(g.state!=='call') return;
+  let c;
+  do{ c=makeCall(g.level,g.calls[g.pos-1]); }while(g.calls.some(x=>same(x,c)));
+  g.calls[g.pos]=c;
+  saveGame();
+  showCall();
+}
+function startHunt(){
+  if(g.state!=='call') return;
+  FF.stopSpeech();
+  const call=callNow();
+  $('hunt-say').textContent=FF.cap(sentence(call));
+  paintPics($('hunt-pics'),call);
+  $('hunt-stage').hidden=!g.secs;
+  $('s-hunt').classList.toggle('fill',!!g.secs);
+  $('s-hunt').classList.toggle('single',!g.secs);
+  $('hunt-title').textContent = g.secs ? 'Off you go!' : 'Off you go! Come back when you’ve found one.';
+  setState('hunt',$('back'));
+  if(g.secs) timer.start(g.secs);
+  FF.sfx('go');
+  FF.announce(g.secs ? `Go! ${g.secs} seconds.` : 'Go!');
+}
+function timeUp(){
+  if(g.state!=='hunt') return;
+  FF.sfx('buzz'); FF.vibrate();
+  $('hunt-title').textContent='Time’s up! Come back, hunters!';
+  if(settings.speak) FF.say('Time’s up! Come back, hunters!');
+  FF.announce('Time’s up! Come back, hunters!');
+}
+function judge(){
+  if(g.state!=='hunt') return;
+  timer.stop(); FF.stopSpeech();
+  const call=callNow();
+  $('judge-say').textContent=`Does it match ${words(call)}?`;
+  paintPics($('judge-pics'),call);
+  const each=g.mode==='each';
+  $('judge-each').hidden=!each;
+  $('judge-together').hidden=each;
+  if(each){
+    g.ticked=g.hunters.map(()=>false);
+    paintWho();
+    $('judge-lead').textContent = g.hunters.length>1 ? 'Tap everyone who found one.' : `Did ${g.hunters[0].name} find one?`;
+  }else{
+    g.found=0; paintFound();
+  }
+  setState('judge', each ? $('who').querySelector('.hunter') : $('more'));
+  FF.announce(`Judges, check each find. Does it match ${words(call)}?`);
+}
+function paintWho(){
+  const box=$('who');
+  box.innerHTML='';
+  box.style.gridTemplateColumns = g.hunters.length===1 ? '1fr' : '';
+  g.hunters.forEach((h,k)=>{
+    const b=document.createElement('button');
+    b.type='button'; b.className='hunter'; b.dataset.team=k; b.dataset.k=k;
+    b.setAttribute('aria-pressed',String(g.ticked[k]));
+    b.innerHTML='<span class="dot" aria-hidden="true"></span><span class="h-name"></span><span class="tick" aria-hidden="true">✓</span>'+
+      (g.hunters.length>1 ? `<kbd class="kb" aria-hidden="true">${k+1}</kbd>` : '');
+    b.querySelector('.h-name').textContent=h.name;
+    box.appendChild(b);
+  });
+  paintJudged();
+}
+function tick(k){
+  if(g.state!=='judge' || g.mode!=='each' || k>=g.hunters.length) return;
+  g.ticked[k]=!g.ticked[k];
+  const b=$('who').children[k];
+  b.setAttribute('aria-pressed',String(g.ticked[k]));
+  if(g.ticked[k]) FF.sfx('tap');
+  paintJudged();
+}
+function paintJudged(){
+  const n=g.ticked.filter(Boolean).length;
+  FF.setLabel($('judged'), n ? `Into the basket! ${n===1?'One star':`${n} stars`}` : 'Nobody this time');
+}
+function paintFound(){
+  $('found').textContent=g.found;
+  $('less').disabled=g.found===0;
+  FF.setLabel($('judged'), g.found ? `Into the basket! ${FF.plural(g.found,'find','finds')}` : 'Nobody this time');
+}
+function changeFound(d){
+  if(g.state!=='judge' || g.mode!=='together') return;
+  g.found=Math.max(0,Math.min(20,g.found+d));
+  paintFound();
+  if(d>0){ FF.sfx('count'); if(settings.speak) FF.say(String(g.found),{rate:1}); }
+}
+function judged(){
+  if(g.state!=='judge') return;
+  let n;
+  if(g.mode==='each'){
+    g.ticked.forEach((t,k)=>{ if(t) g.hunters[k].score++; });
+    n=g.ticked.filter(Boolean).length;
+  }else{ n=g.found; g.basket+=n; }
+  if(n) FF.sfx('yes');
+  g.pos++;
+  saveGame();
+  if(g.pos>=g.calls.length) showSort();
+  else showCall();
+}
+
+/* ---------- sorting and counting ---------- */
+function showSort(){
+  timer.stop(); FF.stopSpeech();
+  $('way-colour').innerHTML=['red','yellow','blue'].map(c=>svg(blob(COLOURS.find(x=>x.id===c).hex))).join('');
+  $('way-shape').innerHTML=['round','square','tri'].map(s=>svg(SHAPES.find(x=>x.id===s).svg)).join('');
+  $('way-size').innerHTML=SIZE_PILES.map(s=>svg(s.svg)).join('');
+  $('sort-title').textContent = g.pos>=g.calls.length
+    ? 'That was the last call! Now tip out the basket and sort your finds into piles.'
+    : 'Tip out the basket and sort your finds into piles.';
+  setState('sort',document.querySelector('.way'));
+  if(settings.speak) FF.say('Tip out the basket and sort your finds into piles. How shall we sort them?');
+}
+function pilesFor(way){
+  if(way==='colour') return COLOURS.map(c=>({id:c.id,word:FF.cap(c.word),svg:blob(c.hex)})).concat(OTHER);
+  if(way==='shape') return SHAPES.map(s=>({id:s.id,word:FF.cap(s.word),svg:s.svg})).concat(OTHER);
+  return SIZE_PILES.slice();
+}
+function startCount(way){
+  if(g.state!=='sort') return;
+  g.way=way; g.piles={};
+  const list=pilesFor(way);
+  list.forEach(p=>{ g.piles[p.id]=0; });
+  const box=$('piles');
+  box.innerHTML='';
+  box.style.setProperty('--cols',way==='size' ? 3 : '');
+  list.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='pile';
+    d.innerHTML=`<button class="pile-add" type="button" data-id="${p.id}">${svg(p.svg)}<span class="p-name"></span><span class="p-n">0</span></button>`+
+      `<button class="pile-less" type="button" data-id="${p.id}" disabled>−</button>`;
+    d.querySelector('.p-name').textContent=p.word;
+    d.querySelector('.pile-add').setAttribute('aria-label',`${p.word} pile: 0. Tap to count one more.`);
+    d.querySelector('.pile-less').setAttribute('aria-label',`One fewer in the ${p.word.toLowerCase()} pile`);
+    box.appendChild(d);
+  });
+  $('count-title').textContent={colour:'Count each colour pile',shape:'Count each shape pile',size:'Count each pile'}[way];
+  setState('count',box.querySelector('.pile-add'));
+  if(settings.speak) FF.say('Tap a pile once for every thing in it, and count out loud.');
+}
+function countPile(id,d){
+  if(g.state!=='count' || !(id in g.piles)) return;
+  g.piles[id]=Math.max(0,Math.min(99,g.piles[id]+d));
+  const n=g.piles[id];
+  const add=$('piles').querySelector(`.pile-add[data-id="${id}"]`);
+  const word=add.querySelector('.p-name').textContent;
+  add.querySelector('.p-n').textContent=n;
+  add.dataset.has=String(n>0);
+  add.setAttribute('aria-label',`${word} pile: ${n}. Tap to count one more.`);
+  $('piles').querySelector(`.pile-less[data-id="${id}"]`).disabled=n===0;
+  if(d>0){ FF.sfx('count'); if(settings.speak) FF.say(String(n),{rate:1.05}); }
+  FF.announce(`${word}: ${n}`);
+}
+function compare(){
+  if(g.state!=='count') return;
+  FF.stopSpeech();
+  const list=pilesFor(g.way).map(p=>({...p,n:g.piles[p.id]||0})).filter(p=>p.n>0).sort((a,b)=>b.n-a.n);
+  const box=$('bars'), out=$('compare');
+  box.innerHTML=''; out.innerHTML='';
+  const max=list.length ? list[0].n : 1;
+  list.forEach(p=>{
+    const row=document.createElement('div');
+    row.className='bar';
+    row.innerHTML=`<span class="b-name">${svg(p.svg)}<span></span></span><span class="b-track"><span class="b-fill" style="background:var(--navy)"></span></span><span class="b-val">${p.n}</span>`;
+    row.querySelector('.b-name span').textContent=p.word;
+    box.appendChild(row);
+    requestAnimationFrame(()=>{ row.querySelector('.b-fill').style.width=(p.n/max*100)+'%'; });
+  });
+  const lines=compareLines(list);
+  lines.forEach(t=>{ const p=document.createElement('p'); p.textContent=t; out.appendChild(p); });
+  $('compare-title').textContent = list.length>1 ? 'Which pile has the most?' : 'Your piles';
+  $('say-compare').hidden=!FF.canSpeak;
+  $('say-compare').dataset.text=lines.join(' ');
+  setState('compare',$('finish'));
+  if(settings.speak) FF.say(lines.join(' '));
+}
+function compareLines(list){
+  const name=p=>`the ${p.word.toLowerCase()} pile`;
+  const things=n=>FF.plural(n,'thing','things');
+  if(!list.length) return ['No piles counted this time. That’s all right!'];
+  const total=list.reduce((s,p)=>s+p.n,0);
+  if(list.length===1) return [`Everything is in ${name(list[0])}: ${things(total)}.`];
+  const most=list[0], least=list[list.length-1];
+  if(most.n===least.n) return [`All the piles are the same size! Each one has ${things(most.n)}.`,`Altogether that’s ${things(total)}.`];
+  const tops=list.filter(p=>p.n===most.n), lows=list.filter(p=>p.n===least.n);
+  const out=[];
+  out.push(tops.length>1 ? `${FF.cap(FF.listNames(tops.map(name)))} have the most, with ${things(most.n)} each.`
+                         : `${FF.cap(name(most))} has the most: ${things(most.n)}.`);
+  out.push(lows.length>1 ? `${FF.cap(FF.listNames(lows.map(name)))} have the fewest, with ${things(least.n)} each.`
+                         : `${FF.cap(name(least))} has the fewest: ${things(least.n)}.`);
+  out.push(`${most.n} is ${most.n-least.n} more than ${least.n}.`);
+  out.push(`Altogether that’s ${things(total)}.`);
+  return out;
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const n = settings.mode==='each' ? settings.hunters : 1;
+  Object.assign(g,{mode:settings.mode,level:settings.level,secs:settings.secs,pos:0,basket:0,done:false,
+    hunters:FF.teamsFrom(settings.names,n,k=>`Hunter ${k+1}`),
+    calls:makeCalls(settings.level,settings.length)});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{mode:saved.mode,level:saved.level,secs:saved.secs,pos:saved.pos,basket:saved.basket,done:false,
+    hunters:saved.hunters.map(h=>({name:h.name,score:h.score})),calls:saved.calls.map(c=>c.slice())});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  $('open-scores').hidden = g.mode!=='each';
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(g.pos>=g.calls.length) showSort(); else showCall();
+}
+function leaveGame(){
+  timer.stop(); FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  timer.stop(); FF.stopSpeech();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const list=$('frows');
+  if(g.mode==='each'){
+    const res=FF.finalRows(list,g.hunters,['star','stars']);
+    const total=g.hunters.reduce((s,h)=>s+h.score,0);
+    $('final-title').textContent='Great hunting, everyone!';
+    $('final-sub').textContent = total
+      ? `${FF.plural(total,'match','matches')} found in ${FF.plural(g.pos,'call','calls')}.`+
+        (g.hunters.length>1 && !res.allTied && res.top>0 ? ` ${FF.listNames(res.winners.map(k=>g.hunters[k].name))} found the most.` : '')
+      : 'Every hunt is good practice. Try again!';
+    FF.celebrate(FF.teamVars(res.winners));
+  }else{
+    list.innerHTML='';
+    $('final-title').textContent = g.basket ? `You found ${FF.plural(g.basket,'thing','things')} together!` : 'Great hunting, everyone!';
+    $('final-sub').textContent=`${FF.plural(g.pos,'call','calls')}, one basket, and a lot of looking.`;
+    FF.celebrate(['--t1','--t2','--t3']);
+  }
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${$('final-sub').textContent}`);
+  FF.sfx('end');
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || g.mode!=='each' || $('open-scores').disabled) return;
+  FF.scoreRows($('srows'),g.hunters,()=>{ saveGame(); paintBoard(); },['star','stars']);
+  $('scores-sub').textContent=`Call ${Math.min(g.pos+1,g.calls.length)} of ${g.calls.length}`;
+  $('scores-end').hidden = g.pos>=g.calls.length;
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    call:   {enter:'go', r:'say-call', s:'swap'},
+    hunt:   {enter:'back'},
+    judge:  {enter:'judged'},
+    count:  {enter:'counted'},
+    compare:{enter:'finish', r:'say-compare'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state!=='judge') return false;
+    if(g.mode==='each' && /^[1-6]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat) tick(+k-1);
+      return true;
+    }
+    if(g.mode==='together'){
+      const d={'+':1,'=':1,ArrowUp:1,ArrowRight:1,'-':-1,'_':-1,ArrowDown:-1,ArrowLeft:-1}[k];
+      if(d){ e.preventDefault(); changeFound(d); return true; }
+    }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('hlist'), add:$('add-hunter'), names:()=>settings.names, max:MAX_HUNTERS, min:1, maxLen:14, teams:true,
+  count:()=>settings.hunters, setCount:n=>{ settings.hunters=n; },
+  placeholder:k=>`Hunter ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintMode(){
+  $('mode-hint').textContent=MODES[settings.mode];
+  $('hunters-field').hidden = settings.mode!=='each';
+  $('level-hint').textContent=LEVELS[settings.level];
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const at = saved.pos>=saved.calls.length ? 'Ready to sort the finds' : `Call ${saved.pos+1} of ${saved.calls.length}`;
+  const score = saved.mode==='each'
+    ? saved.hunters.map(h=>`${h.name} ${h.score}`).join(' · ')
+    : `${FF.plural(saved.basket,'find','finds')} in the basket`;
+  $('resume-score').textContent=`${score} · ${at}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="mode"][value="${settings.mode}"]`).checked=true;
+  document.querySelector(`input[name="level"][value="${settings.level}"]`).checked=true;
+  document.querySelector(`input[name="length"][value="${settings.length}"]`).checked=true;
+  document.querySelector(`input[name="secs"][value="${settings.secs}"]`).checked=true;
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintMode(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener('change',()=>{ settings.mode=r.value; paintMode(); store(); }));
+document.querySelectorAll('input[name="level"]').forEach(r=>r.addEventListener('change',()=>{ settings.level=r.value; paintMode(); store(); }));
+document.querySelectorAll('input[name="length"]').forEach(r=>r.addEventListener('change',()=>{ settings.length=+r.value; store(); }));
+document.querySelectorAll('input[name="secs"]').forEach(r=>r.addEventListener('change',()=>{ settings.secs=+r.value; store(); }));
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('Find something red!',{rate:.85}); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('go').addEventListener('click',startHunt);
+$('say-call').addEventListener('click',e=>{ FF.say(sentence(callNow()),{rate:.85}); FF.backToMain(e); });
+$('swap').addEventListener('click',swapCall);
+$('back').addEventListener('click',judge);
+$('who').addEventListener('click',e=>{ const b=e.target.closest('.hunter'); if(b) tick(+b.dataset.k); });
+$('less').addEventListener('click',()=>changeFound(-1));
+$('more').addEventListener('click',()=>changeFound(1));
+$('judged').addEventListener('click',judged);
+document.querySelectorAll('.way').forEach(b=>b.addEventListener('click',()=>startCount(b.dataset.way)));
+$('skip-sort').addEventListener('click',()=>{ if(g.state==='sort') finish(); });
+$('piles').addEventListener('click',e=>{
+  const add=e.target.closest('.pile-add'), less=e.target.closest('.pile-less');
+  if(add) countPile(add.dataset.id,1);
+  else if(less && !less.disabled){
+    countPile(less.dataset.id,-1);
+    if(less.disabled) $('piles').querySelector(`.pile-add[data-id="${less.dataset.id}"]`).focus();
+  }
+});
+$('counted').addEventListener('click',compare);
+$('say-compare').addEventListener('click',function(e){ FF.readAloud(this,this.dataset.text); FF.backToMain(e); });
+$('finish').addEventListener('click',()=>{ if(g.state==='compare') finish(); });
+$('scores-end').addEventListener('click',()=>{ FF.closeDialog($('scores')); g.pos=g.calls.length; saveGame(); showSort(); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>
