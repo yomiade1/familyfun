@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Family History Timeline</title>
+<meta name="description" content="Interview your elders about dates, places and moves, then build a family timeline and a map of your family’s journeys to keep. For ages 12 and up. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   FAMILY HISTORY TIMELINE
+   Three parts: an interview guide, a timeline by decade, and the
+   family's journeys drawn as a route. Every event is coloured by
+   its kind or by its branch of the family.
+   ============================================================ */
+.crest .k-roll{fill:#fbf7ee;stroke:#cfc8bb;stroke-width:1.5}
+.crest .k-curl{fill:#efe6d2;stroke:#cfc8bb;stroke-width:1.5}
+.crest .k-axis{fill:none;stroke:#5e5b57;stroke-width:3;stroke-linecap:round}
+.crest .k-stem{fill:none;stroke:#8a8680;stroke-width:1.5}
+.crest .k-photo{fill:#d9c496}
+.crest .k-ink{fill:#bdb6a9}
+
+/* Long screens grow with their content */
+#game{height:auto;min-height:100vh;min-height:100dvh}
+.err{font-size:.9375rem;font-weight:700;color:var(--hot)}
+.msg{font-size:.875rem;font-weight:700;color:var(--ink-2)}
+.msg:empty{display:none}
+.news{font-size:1rem;font-weight:700;line-height:1.4;padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--good-soft);border:1px solid var(--good)}
+.keep-box{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3) var(--s4) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.keep-box p:first-child{font-size:.9375rem;color:var(--ink-2)}
+.keep-box .row{flex-wrap:wrap}
+.keep-box .row .btn{min-height:44px;font-size:.9375rem;flex:1 1 auto}
+.field{display:flex;flex-direction:column;gap:6px}
+.field .label{margin:0}
+.btn-danger{background:var(--hot);color:var(--on-team)}
+@media (hover:hover){ .btn-danger:hover{filter:brightness(1.1)} }
+
+/* The three parts */
+.tabs{
+  width:100%;max-width:440px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s1);
+  padding:var(--s1);background:var(--sunken);border-radius:var(--r2);
+}
+.tab{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:var(--s1);border:0;border-radius:var(--r1);
+  background:none;cursor:pointer;font-size:.9375rem;font-weight:800;color:var(--ink-2);
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.tab[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(23,22,26,.08)}
+.tab .ct{min-width:1.6em;padding:0 5px;border-radius:var(--rf);background:var(--line);font-size:.75rem;line-height:1.5;color:var(--ink-2)}
+.tab .ct:empty{display:none}
+.tab .kb{margin-left:2px}
+@media (hover:hover){ .tab:hover{color:var(--ink)} }
+
+/* Interview */
+.iv-card{justify-content:center;min-height:240px}
+.iv-card .paper-title{font-size:clamp(1.625rem,6.6vw,2.125rem)}
+.iv-follow .label{display:block;margin-bottom:2px}
+.iv-follow ul{padding-left:1.1em;display:flex;flex-direction:column;gap:2px;font-size:1rem;font-weight:700;color:var(--ink-2)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.chip{
+  min-height:38px;padding:var(--s1) var(--s3);border-radius:var(--rf);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line-strong);font-size:.875rem;font-weight:800;color:var(--ink-2);
+}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+@media (hover:hover){ .chip:hover:not([aria-pressed="true"]){color:var(--ink);background:var(--sunken)} }
+.add-ev{display:flex;align-items:center;justify-content:center;gap:var(--s2)}
+.add-ev svg{width:22px;height:22px;flex:none}
+
+/* Kind icons */
+.ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Timeline and journeys: a heading, then the tools */
+.part-head{display:flex;flex-direction:column;gap:2px}
+.part-head .lead{font-weight:600}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.tools .wide-tool{grid-column:1 / -1}
+.tools .btn{padding-left:var(--s3);padding-right:var(--s3)}
+.tog{display:flex;align-items:center;justify-content:center;gap:var(--s2)}
+.tog .box{width:20px;height:20px;border-radius:5px;border:2px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:.75rem;color:transparent;flex:none}
+.tog[aria-pressed="true"]{border-color:var(--ink-3)}
+.tog[aria-pressed="true"] .box{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);font-size:.875rem;font-weight:700;color:var(--ink-2)}
+.legend li{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:var(--rf);background:var(--kc);flex:none}
+.legend svg{width:18px;height:18px;color:var(--kc);flex:none}
+.empty-note{padding:var(--s5);text-align:center;color:var(--ink-2);font-weight:600;border:1.5px dashed var(--line-strong);border-radius:var(--r2)}
+
+/* The timeline, top to bottom on phones and portrait tablets */
+.tl{display:flex;flex-direction:column;gap:var(--s5)}
+.dec-h{font-size:1.375rem;font-weight:800;letter-spacing:-.01em;margin-bottom:var(--s2)}
+.dec-list{list-style:none;position:relative;display:flex;flex-direction:column;gap:var(--s3);padding-left:30px}
+.dec-list::before{content:"";position:absolute;left:9px;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--line-strong)}
+.dec-none{font-size:.9375rem;font-weight:600;font-style:italic;color:var(--ink-3)}
+.dec.gap .dec-h{font-size:1.0625rem;color:var(--ink-3)}
+.ev{position:relative}
+.ev::before{
+  content:"";position:absolute;left:-28px;top:16px;width:17px;height:17px;border-radius:var(--rf);
+  background:var(--kc);box-shadow:0 0 0 3px var(--bg);
+}
+.ev.world::before{background:var(--bg);box-shadow:inset 0 0 0 2.5px var(--kc),0 0 0 3px var(--bg)}
+.ev-card{
+  width:100%;display:flex;flex-direction:column;gap:2px;padding:var(--s3) var(--s4);text-align:left;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--kc);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+@media (hover:hover){ button.ev-card:hover{box-shadow:var(--lift);border-color:var(--line-strong);border-left-color:var(--kc)} }
+.ev.world .ev-card{cursor:default;background:none;border:1.5px dashed var(--line-strong)}
+.ev-top{display:flex;align-items:center;gap:var(--s2);font-size:.875rem;font-weight:800;color:var(--ink-2)}
+.ev-top svg{width:20px;height:20px;color:var(--kc);flex:none}
+.ev-tag{margin-left:auto;font-size:.6875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.ev-title{font-size:1.0625rem;font-weight:800;line-height:1.3}
+.ev.world .ev-title{font-weight:700;color:var(--ink-2)}
+.ev-meta{font-size:.875rem;font-weight:700;color:var(--ink-2)}
+.ev-story{font-size:.875rem;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tl-hint{font-size:.8125rem;font-weight:700;color:var(--ink-3);text-align:right}
+
+/* Journeys: a stylised route for each branch, then every move */
+.routes{display:flex;flex-direction:column;gap:var(--s4)}
+.route{padding:var(--s3) var(--s4) var(--s2);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--rc);border-radius:var(--r2)}
+.route h3{font-size:1.0625rem;font-weight:800}
+.route .who{font-size:.875rem;font-weight:600;color:var(--ink-2)}
+.route svg{display:block;width:100%;height:auto;margin-top:var(--s2)}
+.rt-line{fill:none;stroke:var(--rc);stroke-width:4;stroke-linecap:round}
+.rt-gap{stroke-dasharray:1 9;stroke-width:3.5}
+.rt-arrow{fill:none;stroke:var(--rc);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.rt-dot{fill:var(--rc);stroke:var(--surface);stroke-width:3}
+.rt-start{fill:var(--surface);stroke:var(--rc);stroke-width:3.5}
+.rt-place{fill:var(--ink);font-family:var(--ff);font-weight:800;font-size:13.5px}
+.rt-year{fill:var(--ink-2);font-family:var(--ff);font-weight:700;font-size:12px}
+.moves{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.mv{
+  width:100%;display:flex;flex-direction:column;gap:2px;padding:var(--s3) var(--s4);text-align:left;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--kc);border-radius:var(--r2);
+}
+.mv-route{font-size:1.0625rem;font-weight:800;line-height:1.3}
+.mv-meta{font-size:.875rem;font-weight:700;color:var(--ink-2)}
+@media (hover:hover){ .mv:hover{border-color:var(--line-strong);border-left-color:var(--kc)} }
+
+/* Editing an event */
+#edit .sheet{max-width:560px}
+.ed-form{gap:var(--s4);margin-top:var(--s4)}
+.when-row{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr) minmax(0,.8fr);gap:var(--s2)}
+.when-row .field label{font-size:.8125rem;font-weight:700;color:var(--ink-2)}
+select.input{padding-right:var(--s2)}
+select.input:disabled{opacity:.5}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s1)}
+.kinds input{position:absolute;opacity:0;pointer-events:none}
+.kinds label{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:var(--s1) 2px;
+  border-radius:var(--r1);border:1.5px solid var(--line);background:var(--surface);cursor:pointer;
+  font-size:.75rem;font-weight:800;line-height:1.15;text-align:center;color:var(--ink-2);
+}
+.kinds label svg{width:22px;height:22px;color:var(--kc)}
+.kinds input:checked + label{border-color:var(--kc);background:var(--sunken);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--kc)}
+.kinds input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
+.sheet .del{align-self:center;margin-top:var(--s2);color:var(--hot)}
+
+/* Save and print */
+.prints{display:flex;flex-direction:column;gap:var(--s2)}
+.pr-opt{
+  display:flex;flex-direction:column;gap:2px;padding:var(--s3) var(--s4);text-align:left;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+}
+.pr-opt .t{font-weight:800}
+.pr-opt .d{font-size:.875rem;color:var(--ink-2)}
+.pr-opt:disabled{opacity:.45;cursor:not-allowed}
+@media (hover:hover){ .pr-opt:hover:not(:disabled){border-color:var(--line-strong);background:var(--sunken)} }
+.keep-row{display:flex;gap:var(--s2)}
+.keep-row .btn{flex:1}
+#confirm .actions{flex-wrap:wrap}
+
+/* ---------- printed pages (only inside #print-area) ----------
+   A dark-mode device would otherwise print dark page margins and
+   light ink, so the printed pages carry their own colours. */
+@media print{ :root{color-scheme:light !important} }
+.fh-print{
+  --t1:#2d6ca8;--t2:#a8741a;--t3:#2f8a4f;--t4:#c0463a;--t5:#7651b5;--t6:#1d8584;
+  --ink:#000;--ink-2:#333;--ink-3:#6f6b65;--navy:#1f3a5f;--surface:#fff;--bg:#fff;--line-strong:#999;color:#000;
+}
+.fh-print .ico{stroke-width:2.2}
+.roll{height:182mm;display:flex;flex-direction:column}
+.roll-head{display:flex;justify-content:space-between;align-items:baseline;gap:12pt;font-size:9pt;border-bottom:1pt solid #000;padding-bottom:2pt}
+.roll-head b{font-size:13pt}
+.roll-strip{position:relative;flex:1}
+.roll-axis{position:absolute;left:0;right:0;top:50%;border-top:2.5pt solid #000}
+.roll-dot{position:absolute;top:50%;width:5mm;height:5mm;border-radius:50%;background:var(--kc);border:1.2pt solid #fff;transform:translate(-50%,-50%)}
+.roll-dot.world{background:#fff;border:1.5pt solid var(--kc)}
+.roll-stem{position:absolute;height:6mm;border-left:1pt solid #000}
+.roll-stem.up{top:calc(50% - 6mm)}
+.roll-stem.down{top:50%}
+.roll-year{position:absolute;top:50%;transform:translate(3.2mm,-50%);font-size:9pt;font-weight:800;line-height:1;background:#fff;padding:.6mm 1mm}
+.roll-card{
+  position:absolute;width:calc(100% * 2 / 7 - 4mm);height:calc(50% - 7mm);transform:translateX(-50%);
+  display:flex;flex-direction:column;gap:1mm;padding:2.5mm;overflow:hidden;
+  border:1pt solid #000;border-top:3pt solid var(--kc);border-radius:2mm;background:#fff;
+}
+.roll-card.up{bottom:calc(50% + 6mm)}
+.roll-card.down{top:calc(50% + 6mm)}
+.roll-card.world{border:1pt dashed #666;border-top:3pt dashed var(--kc)}
+.rc-when{display:flex;align-items:center;gap:1.5mm;font-size:9pt;font-weight:800;color:#333}
+.rc-when svg{width:4.2mm;height:4.2mm;color:var(--kc)}
+.rc-title{font-size:11.5pt;font-weight:800;line-height:1.2}
+.rc-meta{font-size:8.5pt;font-weight:700;color:#333}
+.rc-story{font-size:8.5pt;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.rc-photo{flex:1;min-height:12mm;border:1pt dashed #aaa;border-radius:1.5mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7.5pt;color:#888}
+.roll-card.up .rc-photo{order:-1}
+.roll-cut{position:absolute;left:0;top:0;bottom:0;border-left:1pt dashed #888}
+.roll-cut span{position:absolute;left:1mm;bottom:2mm;font-size:7.5pt;color:#555;writing-mode:vertical-rl;transform:rotate(180deg)}
+.pl .p-table td{font-size:9.5pt}
+.pl .p-table tr{break-inside:avoid;page-break-inside:avoid}
+.pl .w td{color:#555;font-style:italic}
+.pl .k{display:block;font-size:8pt;font-weight:700;color:#555}
+.pj-route{break-inside:avoid;page-break-inside:avoid;margin-bottom:8mm;--rc:var(--ink)}
+.pj-route h2{font-size:14pt;margin-bottom:1mm}
+.pj-route svg{display:block;width:100%;height:auto;margin:2mm 0}
+.pg-theme{font-size:13pt;font-weight:800;margin:4mm 0 2mm;border-bottom:1pt solid #000;break-after:avoid;page-break-after:avoid}
+.pg-q{break-inside:avoid;page-break-inside:avoid;margin-bottom:5mm}
+.pg-q b{font-size:11pt}
+.pg-q .f{font-size:9pt;color:#444;margin-top:1mm}
+.pg-q .p-lines{gap:14pt}
+.poster{display:flex;flex-direction:column;gap:3.5mm}
+.po-head{text-align:center;border-bottom:2pt solid #000;padding-bottom:3mm}
+.po-k{font-size:9pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.po-title{font-family:var(--serif);font-size:34pt;font-weight:700;line-height:1.05;margin:1.5mm 0}
+.po-sub{font-size:11pt;font-weight:700}
+.po-tl{columns:2;column-gap:9mm;column-rule:.75pt solid #bbb;font-size:var(--po,10.5pt)}
+.po-dh{font-size:1.25em;font-weight:800;border-bottom:.75pt solid #999;margin:2.5mm 0 1.5mm;break-after:avoid;page-break-after:avoid}
+.po-dh:first-child{margin-top:0}
+.po-ev{display:flex;gap:2mm;align-items:baseline;line-height:1.3;margin-bottom:1.2mm;break-inside:avoid;page-break-inside:avoid}
+.po-ev i{width:2.6mm;height:2.6mm;border-radius:50%;background:var(--kc);flex:none}
+.po-ev b{min-width:9mm}
+.po-ev small{color:#444;font-size:.88em}
+.po-jr{break-inside:avoid;page-break-inside:avoid}
+.po-jr h2{font-size:13pt;font-weight:800;border-bottom:.75pt solid #999;margin-bottom:2mm}
+.po-jr .pj-route{margin-bottom:3mm}
+.po-jr .pj-route h2{font-size:10.5pt;border:0;margin:0}
+.po-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:1mm 5mm;font-size:8.5pt}
+.po-legend span{display:inline-flex;align-items:center;gap:1.5mm}
+.po-legend i{width:2.6mm;height:2.6mm;border-radius:50%;background:var(--kc)}
+.po-foot{text-align:center;font-size:9.5pt;font-style:italic;border-top:1pt solid #000;padding-top:2mm}
+
+@media (max-width:380px){
+  .tab{font-size:.875rem}
+  .kinds label{font-size:.6875rem}
+}
+@media (pointer:coarse){ .chip{min-height:44px} }
+@media (min-width:700px) and (min-height:600px){
+  .tabs{max-width:800px}
+  .tab{min-height:52px;font-size:1.125rem}
+  .tab .ct{font-size:.875rem}
+  .iv-card{min-height:340px}
+  .iv-card .paper-title{font-size:clamp(2.25rem,5vmin + 4px,3.25rem)}
+  .iv-follow ul{font-size:clamp(1.0625rem,1.2vmin + 6px,1.375rem)}
+  .chip{font-size:1rem;min-height:44px;padding:var(--s1) var(--s4)}
+  .news{font-size:1.125rem}
+  .tools{display:flex;flex-wrap:wrap;align-items:center}
+  .tools .btn{flex:0 0 auto;width:auto;padding-left:var(--s5);padding-right:var(--s5)}
+  .tools .seg{flex:1 1 300px;max-width:440px}
+  .legend{font-size:1rem}
+  .dec-h{font-size:1.75rem}
+  .ev-title{font-size:1.25rem}
+  .ev-top,.ev-meta,.ev-story{font-size:1rem}
+  .mv-route{font-size:1.25rem}
+  .mv-meta{font-size:1rem}
+  .route h3{font-size:1.25rem}
+  .route .who{font-size:1rem}
+  .kinds label{font-size:.8125rem;min-height:64px}
+  .pr-opt .t{font-size:1.0625rem}
+  .pr-opt .d{font-size:.9375rem}
+  #keep .sheet{max-width:600px}
+}
+/* Laptops and landscape tablets: the timeline runs left to right, a column for each decade */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .tabs{max-width:1240px}
+  #s-timeline,#s-journeys{max-width:1240px}
+  #s-journeys .moves{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+  .tl{flex-direction:row;align-items:stretch;gap:0;overflow-x:auto;padding:var(--s1) var(--s1) var(--s4);scroll-snap-type:x proximity;border-radius:var(--r2)}
+  .dec{flex:none;width:clamp(260px,22vw,320px);padding:0 var(--s2);scroll-snap-align:start}
+  .dec.empty{width:150px}
+  .dec.gap{width:190px}
+  .dec-h{position:relative;margin:0 calc(-1 * var(--s2)) var(--s4);padding:0 var(--s2) var(--s3);border-bottom:3px solid var(--line-strong)}
+  .dec-h::after{content:"";position:absolute;left:0;bottom:-9px;width:3px;height:15px;border-radius:2px;background:var(--ink-3)}
+  .dec-list{padding-left:0}
+  .dec-list::before{display:none}
+  .ev::before{display:none}
+  .dec-none{padding-top:var(--s1)}
+  #s-interview > .hero{align-self:center}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-12-up.html">&larr; Ages 12 and up</a>
+
+      <header class="masthead">
+        <!-- A long roll of paper with the timeline on it -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-roll" x="14" y="16" width="140" height="70" rx="2"/>
+          <ellipse class="k-curl" cx="14" cy="51" rx="7" ry="35"/>
+          <ellipse class="k-curl" cx="154" cy="51" rx="7" ry="35"/>
+          <path class="k-axis" d="M26 54H142"/>
+          <path class="k-stem" d="M40 54V40M68 54V66M96 54V40M124 54V66"/>
+          <rect class="k-photo" x="30" y="24" width="20" height="16" rx="1.5"/>
+          <rect class="k-photo" x="86" y="24" width="20" height="16" rx="1.5"/>
+          <rect class="k-ink" x="58" y="66" width="20" height="4" rx="2"/><rect class="k-ink" x="58" y="73" width="14" height="4" rx="2"/>
+          <rect class="k-ink" x="114" y="66" width="20" height="4" rx="2"/><rect class="k-ink" x="114" y="73" width="14" height="4" rx="2"/>
+          <circle cx="40" cy="54" r="5.5" fill="#2f8a4f"/>
+          <circle cx="68" cy="54" r="5.5" fill="#c0463a"/>
+          <circle cx="96" cy="54" r="5.5" fill="#2d6ca8"/>
+          <circle cx="124" cy="54" r="5.5" fill="#7651b5"/>
+        </svg>
+        <h1>Family History Timeline</h1>
+        <p class="lede">Interview your elders about dates, places and moves. Build a timeline of your family’s story and a map of its journeys, to keep.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>History</li><li>Geography</li><li>Interviewing</li><li>Family stories</li>
+        </ul>
+        <blockquote class="opening">
+          “Remember the days of old, consider the years of many generations: ask thy father, and he will shew thee; thy elders, and they will tell thee.”
+          <cite>Deuteronomy 32:7</cite>
+        </blockquote>
+      </header>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Family name</legend>
+        <label class="sr-only" for="family">Family name</label>
+        <input class="input" id="family" type="text" maxlength="40" autocomplete="off" placeholder="Like Smith or MacLeod"/>
+        <p class="hint" id="family-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Family branches</legend>
+        <div class="nlist" id="blist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-branch">+ Add a branch</button>
+        <p class="hint">Like “Grandpa Joe’s side” or “the Okafors”. Each branch gets its own colour on the timeline and its own route on the map. Leave blank if you like.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Keep it safe</legend>
+        <div class="keep-box">
+          <p id="deck-text"></p>
+          <div class="row">
+            <button class="btn btn-secondary" type="button" id="deck-save">Save to a file</button>
+            <button class="btn btn-secondary" type="button" id="deck-open">Open a file</button>
+          </div>
+          <p class="msg" id="deck-msg" role="status"></p>
+        </div>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>An elder to interview, and time to listen</li>
+          <li>A notebook and pencil</li>
+          <li>A long roll of paper (brown paper or lining paper), or sheets taped together</li>
+          <li>Markers, tape, and copies of old photos (not the originals)</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start with the interview</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Family History</h1>
+    <button class="btn btn-quiet" type="button" id="open-keep" aria-keyshortcuts="S">Save &amp; print<kbd class="kb" aria-hidden="true">S</kbd></button>
+  </div>
+
+  <nav class="tabs" aria-label="Parts">
+    <button class="tab" type="button" data-tab="interview" aria-pressed="true" aria-keyshortcuts="I">Interview<kbd class="kb" aria-hidden="true">I</kbd></button>
+    <button class="tab" type="button" data-tab="timeline" aria-pressed="false" aria-keyshortcuts="T">Timeline <span class="ct" id="ct-events"></span><kbd class="kb" aria-hidden="true">T</kbd></button>
+    <button class="tab" type="button" data-tab="journeys" aria-pressed="false" aria-keyshortcuts="J">Journeys <span class="ct" id="ct-moves"></span><kbd class="kb" aria-hidden="true">J</kbd></button>
+  </nav>
+
+  <div class="panel">
+    <!-- The interview guide -->
+    <section class="step" id="s-interview" aria-labelledby="iv-q" hidden>
+      <div class="top field">
+        <label class="label" for="iv-talk">Talking with</label>
+        <input class="input" id="iv-talk" type="text" maxlength="40" autocomplete="off" placeholder="Like Grandpa Joe or Great-Aunt May"/>
+      </div>
+      <div class="paper hero iv-card">
+        <div class="paper-top"><span id="iv-theme"></span><span class="num" id="iv-num"></span></div>
+        <p class="paper-title" id="iv-q"></p>
+        <div class="iv-follow"><span class="label">Then ask</span><ul id="iv-follow"></ul></div>
+      </div>
+      <div class="side">
+        <div class="chips" id="iv-themes" role="group" aria-label="Topics"></div>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="iv-prev" aria-keyshortcuts="B"><span class="bl">Back</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+          <button class="btn btn-primary" type="button" id="iv-next"><span class="bl">Next question</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        </div>
+        <button class="btn btn-secondary add-ev" type="button" id="iv-add" aria-keyshortcuts="E"><span class="bl">Add this as an event</span><kbd class="kb" aria-hidden="true">E</kbd></button>
+        <p class="news" id="iv-news" role="status" hidden></p>
+        <p class="hint">A date, a place or a move? Add it to the timeline. Some memories are sad or private; it’s fine to skip a question.</p>
+      </div>
+    </section>
+
+    <!-- The timeline -->
+    <section class="step single" id="s-timeline" aria-labelledby="tl-title" hidden>
+      <div class="part-head">
+        <h2 id="tl-title" tabindex="-1"></h2>
+        <p class="lead" id="tl-lead"></p>
+      </div>
+      <div class="tools">
+        <button class="btn btn-primary wide-tool" type="button" id="tl-add"><span class="bl">Add an event</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="seg wide-tool" style="--n:2" id="by-seg" role="radiogroup" aria-label="Colour the timeline">
+          <input type="radio" name="by" id="by-kind" value="kind"/><label for="by-kind">Colour by kind</label>
+          <input type="radio" name="by" id="by-branch" value="branch"/><label for="by-branch">Colour by branch</label>
+        </div>
+        <button class="btn btn-secondary tog" type="button" id="tl-world" aria-pressed="false" aria-keyshortcuts="W"><span class="box" aria-hidden="true">✓</span><span class="bl">World events</span><kbd class="kb" aria-hidden="true">W</kbd></button>
+        <button class="btn btn-secondary" type="button" id="tl-poster" aria-keyshortcuts="P"><span class="bl">Make the poster</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+      </div>
+      <ul class="legend" id="legend" aria-label="Colours"></ul>
+      <p class="tl-hint" id="tl-hint" hidden>Scroll sideways for more →</p>
+      <div class="tl" id="tl"></div>
+    </section>
+
+    <!-- Journeys -->
+    <section class="step single" id="s-journeys" aria-labelledby="jr-title" hidden>
+      <div class="part-head">
+        <h2 id="jr-title" tabindex="-1">Family journeys</h2>
+        <p class="lead" id="jr-lead"></p>
+      </div>
+      <div class="tools">
+        <button class="btn btn-primary" type="button" id="jr-add"><span class="bl">Add a move</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary" type="button" id="jr-print"><span class="bl">Print the journeys</span></button>
+      </div>
+      <div class="routes" id="routes"></div>
+      <div id="moves-box">
+        <h3 class="label">Every move</h3>
+        <ol class="moves" id="moves"></ol>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= ADD OR EDIT AN EVENT ================= -->
+<div class="scrim" id="edit" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <h2 id="edit-title">Add an event</h2>
+    <form class="scroll ed-form" id="edit-form" novalidate>
+      <div class="when-row">
+        <div class="field">
+          <label for="e-y">Year</label>
+          <input class="input num" id="e-y" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1952"/>
+        </div>
+        <div class="field">
+          <label for="e-m">Month</label>
+          <select class="input" id="e-m"></select>
+        </div>
+        <div class="field">
+          <label for="e-d">Day</label>
+          <select class="input" id="e-d"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="e-title">What happened?</label>
+        <input class="input" id="e-title" type="text" maxlength="80" autocomplete="off" placeholder="Like: Grandpa Joe is born"/>
+      </div>
+      <fieldset>
+        <legend>Kind</legend>
+        <div class="kinds" id="e-kinds"></div>
+      </fieldset>
+      <div class="field" id="e-from-f">
+        <label class="label" for="e-from">Moved from</label>
+        <input class="input" id="e-from" type="text" maxlength="80" autocomplete="off" placeholder="Like: Glasgow, Scotland"/>
+      </div>
+      <div class="field">
+        <label class="label" for="e-place" id="e-place-l">Where?</label>
+        <input class="input" id="e-place" type="text" maxlength="80" autocomplete="off" placeholder="Like: Halifax, Nova Scotia"/>
+      </div>
+      <div class="field">
+        <label class="label" for="e-people">Who?</label>
+        <input class="input" id="e-people" type="text" maxlength="120" autocomplete="off" placeholder="Like: Joe and Mary"/>
+      </div>
+      <div class="field" id="e-branch-f">
+        <label class="label" for="e-branch">Family branch</label>
+        <select class="input" id="e-branch"></select>
+      </div>
+      <div class="field">
+        <label class="label" for="e-story">The story</label>
+        <textarea class="input" id="e-story" rows="4" maxlength="1500" placeholder="A few sentences, in their words if you can"></textarea>
+      </div>
+      <p class="err" id="e-err" role="alert" hidden></p>
+    </form>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit" form="edit-form" id="e-save">Save</button>
+      <button class="btn btn-secondary" type="button" data-close>Cancel</button>
+    </div>
+    <button class="btn btn-quiet del" type="button" id="e-delete">Delete this event</button>
+  </div>
+</div>
+
+<!-- ================= SAVE AND PRINT ================= -->
+<div class="scrim" id="keep" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="keep-title">
+    <h2 id="keep-title">Save and print</h2>
+    <div class="scroll" style="margin-top:var(--s3)">
+      <p class="sub" id="keep-sub"></p>
+      <div class="keep-row">
+        <button class="btn btn-primary" type="button" id="k-save">Save to a file</button>
+        <button class="btn btn-secondary" type="button" id="k-open">Open a file</button>
+      </div>
+      <p class="msg" id="keep-msg" role="status"></p>
+      <h3 class="label" style="margin:var(--s2) 0 0">Print</h3>
+      <div class="prints">
+        <button class="pr-opt" type="button" id="p-roll"><span class="t">The long timeline</span><span class="d" id="p-roll-d"></span></button>
+        <button class="pr-opt" type="button" id="p-poster"><span class="t">The poster</span><span class="d">One page: your family’s events and journeys, with a title. Lovely for a frame or the fridge.</span></button>
+        <button class="pr-opt" type="button" id="p-list"><span class="t">The list</span><span class="d">Every event in date order, with the stories.</span></button>
+        <button class="pr-opt" type="button" id="p-jr"><span class="t">The journeys</span><span class="d">Each branch’s route from place to place, and every move.</span></button>
+        <button class="pr-opt" type="button" id="p-guide"><span class="t">The question guide</span><span class="d">All the interview questions, with room for notes.</span></button>
+      </div>
+      <p class="hint">No printer? Copy the timeline from the screen onto your roll of paper, one event at a time, leaving room for drawings and photos.</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ARE YOU SURE? ================= -->
+<div class="scrim" id="confirm" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-sub">
+    <h2 id="cf-title"></h2>
+    <p class="sub" id="cf-sub"></p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="cf-yes"><span class="bl"></span></button>
+      <button class="btn btn-danger" type="button" id="cf-alt" hidden><span class="bl"></span></button>
+      <button class="btn btn-secondary" type="button" id="cf-no" data-close><span class="bl">Cancel</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Sit down with an elder, like a grandparent or a great-aunt, with a notebook and time to listen.</li>
+          <li>In <b>Interview</b>, ask one question at a time, then the follow-ups. When an answer has a date, a place or a move, tap <b>Add this as an event</b>.</li>
+          <li>Give each event a year (and a month or day if they remember), what happened, where and who. A move has a <b>from</b> and a <b>to</b>.</li>
+          <li>In <b>Timeline</b>, see the family’s story decade by decade. Turn on <b>World events</b> to see what was happening in Canada and the world at the same time.</li>
+          <li>In <b>Journeys</b>, follow each branch of the family from place to place.</li>
+          <li>Make the keepsake: print the long timeline, tape the pages into one long roll, and add drawings and photos. Or print the poster.</li>
+        </ol>
+        <h3 class="label">Good interviewing</h3>
+        <ul class="tips">
+          <li>Ask “How old were you?” or “Who was Prime Minister?” to pin down a year. “About 1950” is fine; say so in the story.</li>
+          <li>Old photos, letters and certificates help people remember. Handle them gently and use copies.</li>
+          <li>Some memories are sad or private. Let the elder choose what to share.</li>
+          <li>Write a favourite saying word for word.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Teens ask the questions and type. Younger ones draw pictures for the roll.</li>
+          <li>Grown-ups can help check dates and how places are spelled.</li>
+          <li>Take care with scissors when you trim the pages of the roll.</li>
+        </ul>
+        <h3 class="label">Keeping it safe</h3>
+        <ul class="tips">
+          <li>Everything is kept in this browser, on this device only. Use <b>Save to a file</b> often, and keep a copy somewhere safe or send it to relatives.</li>
+          <li><b>Open a file</b> on another device to carry on there. You can add its events to yours or replace yours.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>I</b>, <b>T</b> and <b>J</b> switch between Interview, Timeline and Journeys. <b>Enter</b> presses the main button. <b>S</b> opens Save and print.</li>
+          <li>Interview: <b>←</b> and <b>→</b> move between questions, <b>E</b> adds an event. Timeline: <b>W</b> shows world events, <b>P</b> makes the poster.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+const esc=FF.esc;
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+const KINDS={
+  birth:   {name:'Birth',      c:'--t3', svg:'<circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/><path d="M3 5h2.4l1.4 5H21a6 6 0 0 1-6 6h-4a6 6 0 0 1-4.2-6M13 10V4a6.5 6.5 0 0 1 7.6 6"/>'},
+  marriage:{name:'Marriage',   c:'--t4', svg:'<circle cx="9" cy="14.5" r="5.5"/><circle cx="15" cy="14.5" r="5.5"/><path d="M10 6.5 12 3.5l2 3"/>'},
+  move:    {name:'Move',       c:'--t1', svg:'<path d="M2 6.5h11.5v10H2zM13.5 10H18l3.5 3.5v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'},
+  school:  {name:'School',     c:'--t2', svg:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.2V16c3.2 2.4 8.8 2.4 12 0v-4.8M22 9v6"/>'},
+  work:    {name:'Work',       c:'--t6', svg:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18M12 12v2"/>'},
+  faith:   {name:'Faith',      c:'--t5', svg:'<path d="M12 2.5v5M9.6 4.6h4.8M5 21V12l7-4.5 7 4.5v9M3 21h18M10 21v-4.5a2 2 0 0 1 4 0V21"/>'},
+  world:   {name:'World event',c:'--ink-3', svg:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'},
+  other:   {name:'Other',      c:'--ink', svg:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>'}
+};
+const KIND_IDS=Object.keys(KINDS);
+const icon=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${KINDS[k].svg}</svg>`;
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+/* The interview guide. t is a title for the event, with the elder's name. */
+const GUIDE=[
+  {name:'Births and family',kind:'birth',qs:[
+    {q:'When and where were you born?',f:['Were you born at home or in a hospital?','Who told you the story of the day you were born?'],t:'{who} is born'},
+    {q:'What were your parents’ names, and where were they from?',f:['What work did they do?','What is one thing you remember about each of them?']},
+    {q:'Did you have brothers and sisters? What were their names?',f:['Who was the oldest, and who was the youngest?','Who were you closest to?']},
+    {q:'What do you know about your grandparents?',f:['Did you ever meet them?','Where did they live, and what did they do?']}
+  ]},
+  {name:'Growing up',kind:'other',qs:[
+    {q:'Where did you grow up?',f:['What was the house like? Can you draw it for us?','What could you see from the window?']},
+    {q:'What was your town or neighbourhood like?',f:['Where did your family shop?','Who were the neighbours?']},
+    {q:'What did you do for fun?',f:['What games did you play, and with whom?','What was your favourite toy?']},
+    {q:'What chores did you have?',f:['Which one did you dislike most?','Did you earn any pocket money?']}
+  ]},
+  {name:'School',kind:'school',qs:[
+    {q:'Where did you go to school?',f:['How did you get there each day?','How many children were in your class?'],t:'{who} starts school'},
+    {q:'Which teacher do you remember best?',f:['What made them memorable?','What did they teach you that you still use?']},
+    {q:'What were your best and worst subjects?',f:['What did a school day look like?','Did you ever get in trouble?']},
+    {q:'Did you go on to more school or training after that?',f:['What did you study, and where?','Who helped you decide?'],t:'{who} finishes school'}
+  ]},
+  {name:'Work',kind:'work',qs:[
+    {q:'What was your first job?',f:['How old were you?','How much were you paid?'],t:'{who}’s first job'},
+    {q:'What other jobs have you had?',f:['Which one did you like best, and why?','What was hard about it?']},
+    {q:'What did a normal working day look like?',f:['What time did you start?','How did you get to work?']}
+  ]},
+  {name:'Marriage',kind:'marriage',qs:[
+    {q:'If you married, how did you meet?',f:['What did you first notice about them?','Where did you go together?']},
+    {q:'When and where was the wedding?',f:['Who was there?','What did you wear, and what did you eat?'],t:'{who}’s wedding'},
+    {q:'Where was your first home together?',f:['What was it like?','How much was the rent?']}
+  ]},
+  {name:'Moving',kind:'move',qs:[
+    {q:'Did you ever move to a new town or country? When?',f:['Why did you move?','How did you travel, and how long did it take?'],t:'{who} moves'},
+    {q:'What did you bring with you, and what did you leave behind?',f:['Do you still have anything you brought?','What did you miss most?']},
+    {q:'What was hard about the new place, and what was good?',f:['Who helped you settle in?','How long until it felt like home?']}
+  ]},
+  {name:'Faith',kind:'faith',qs:[
+    {q:'Where did your family go to church when you were young?',f:['What was a Sunday like?','Who do you remember from church?']},
+    {q:'When did your faith become your own?',f:['Who helped you?','Where were you?'],t:'{who} comes to faith'},
+    {q:'Is there a Bible verse or hymn that has meant a lot to you?',f:['Why does it matter to you?','Can you say or sing it for us?']},
+    {q:'When have you seen God’s help in a hard time?',f:['What happened?','What did you learn?']}
+  ]},
+  {name:'World events',kind:'world',qs:[
+    {q:'What big news do you remember from when you were young?',f:['Where were you when you heard?','How did people get the news then?']},
+    {q:'How did a war, a hard time or a big change affect your family?',f:['What did people have to go without?','How did people help each other?']},
+    {q:'What new inventions came along in your lifetime?',f:['What was your first telephone, television or car like?','Which invention changed life the most?']},
+    {q:'How much did things cost when you were young?',f:['A loaf of bread? A bus ride? A movie?','What did you save up for?']}
+  ]},
+  {name:'Recipes and sayings',kind:'other',qs:[
+    {q:'What dish does everyone remember you making?',f:['Who taught you to make it?','Can we write the recipe down together?']},
+    {q:'What did your family eat at Christmas, Easter or other special days?',f:['Who did the cooking?','What was always on the table?']},
+    {q:'What sayings did your parents or grandparents use?',f:['What did they mean?','When would they say it?']},
+    {q:'What advice would you give our family?',f:['What do you hope we’ll remember?','What are you most thankful for?']}
+  ]}
+];
+
+/* Well-known dates, each one checked: [year, month, day, what happened, Canada or the world].
+   A 0 means the month or day isn't shown. */
+const WORLD=[
+  [1867,7,1,'Confederation: Canada becomes a country','ca'],
+  [1876,3,7,'Alexander Graham Bell patents the telephone','w'],
+  [1885,11,7,'The last spike of the Canadian Pacific Railway is driven','ca'],
+  [1901,12,12,'Marconi receives the first radio signal sent across the Atlantic, at St. John’s','w'],
+  [1903,12,17,'The Wright brothers fly the first powered airplane','w'],
+  [1905,9,1,'Alberta and Saskatchewan become provinces','ca'],
+  [1912,4,15,'The Titanic sinks in the North Atlantic','w'],
+  [1914,8,4,'Canada enters the First World War','ca'],
+  [1917,4,9,'The Battle of Vimy Ridge begins','ca'],
+  [1917,12,6,'The Halifax Explosion','ca'],
+  [1918,11,11,'Armistice: the fighting in the First World War ends','w'],
+  [1921,0,0,'Insulin is discovered at the University of Toronto','ca'],
+  [1928,0,0,'Alexander Fleming discovers penicillin','w'],
+  [1929,10,0,'The stock market crashes and the Great Depression begins','w'],
+  [1939,9,10,'Canada enters the Second World War','ca'],
+  [1944,6,6,'D-Day: Canadian soldiers land at Juno Beach','ca'],
+  [1945,5,8,'VE Day: the Second World War ends in Europe','w'],
+  [1947,1,1,'Canadian citizenship begins','ca'],
+  [1949,3,31,'Newfoundland joins Canada','ca'],
+  [1952,2,6,'Elizabeth II becomes Queen','w'],
+  [1953,5,29,'Edmund Hillary and Tenzing Norgay reach the top of Mount Everest','w'],
+  [1957,10,4,'Sputnik 1, the first satellite, is launched','w'],
+  [1965,2,15,'Canada’s maple leaf flag flies for the first time','ca'],
+  [1967,0,0,'Canada turns 100, and Expo 67 opens in Montreal','ca'],
+  [1969,7,20,'Apollo 11 lands on the Moon','w'],
+  [1972,9,28,'Paul Henderson’s goal wins the Summit Series','ca'],
+  [1980,4,12,'Terry Fox begins his Marathon of Hope','ca'],
+  [1982,4,17,'Canada’s Constitution comes home, with the Charter of Rights and Freedoms','ca'],
+  [1984,10,5,'Marc Garneau becomes the first Canadian in space','ca'],
+  [1989,11,9,'The Berlin Wall falls','w'],
+  [1991,0,0,'The World Wide Web opens to the public','w'],
+  [1999,4,1,'Nunavut becomes a territory','ca'],
+  [2010,2,12,'The Winter Olympics open in Vancouver','ca'],
+  [2017,7,1,'Canada’s 150th birthday','ca'],
+  [2020,3,11,'COVID-19 is declared a pandemic','w']
+].map(([y,m,d,title,where])=>({y,m,d,title,place:where==='ca' ? 'Canada' : 'The world',people:'',story:'',kind:'world',world:true}));
+
+const MAX_BRANCHES=6, MAX_EVENTS=1000, MIN_Y=1000, MAX_Y=2100, PER_PAGE=6;
+const LIMIT={title:80,place:80,from:80,people:120,story:1500};
+
+/* ============================================================
+   STATE
+   The family's events are the keepsake: checked one by one on
+   load and on opening a file, and saved after every change.
+   ============================================================ */
+const KEY='familyHistory';
+const settings={family:'',names:[],branches:1,by:'kind',world:false,tab:'interview',talk:'',theme:0,qi:0};
+let events=[], fileAt='';
+const g={live:false,state:'',editing:null,news:''};
+
+const str=(v,max)=>typeof v==='string' ? v.slice(0,max) : '';
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ID_RE=/^[a-z0-9]{4,24}$/;
+const daysIn=(y,m)=>new Date(y,m,0).getDate();
+
+/* An event from storage or a file: tidied to size, or null if it isn't one */
+function cleanEvent(e){
+  if(!e || typeof e!=='object') return null;
+  const y=FF.int(e.y,MIN_Y,MAX_Y,0), title=str(e.title,LIMIT.title).trim();
+  if(!y || !title || (typeof e.y!=='number' && typeof e.y!=='string')) return null;
+  const m=FF.int(e.m,0,12,0), d=m ? FF.int(e.d,0,daysIn(y,m),0) : 0;
+  return {id:typeof e.id==='string' && ID_RE.test(e.id) ? e.id : newId(),y,m,d,title,
+    place:str(e.place,LIMIT.place),from:str(e.from,LIMIT.from),people:str(e.people,LIMIT.people),story:str(e.story,LIMIT.story),
+    kind:FF.oneOf(e.kind,KIND_IDS,'other'),branch:FF.int(e.branch,-1,MAX_BRANCHES-1,-1)};
+}
+function cleanEvents(list){
+  const seen=new Set();
+  return (Array.isArray(list) ? list : []).map(cleanEvent).filter(e=>e && !seen.has(e.id) && seen.add(e.id)).slice(0,MAX_EVENTS);
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  events=cleanEvents(d.events);
+  fileAt=typeof d.fileAt==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d.fileAt) ? d.fileAt : '';
+  settings.family=str(settings.family,40);
+  settings.names=FF.names(settings.names,MAX_BRANCHES,24);
+  settings.branches=FF.int(settings.branches,1,MAX_BRANCHES,1);
+  settings.by=FF.oneOf(settings.by,['kind','branch'],'kind');
+  settings.world=settings.world===true;
+  settings.tab=FF.oneOf(settings.tab,['interview','timeline','journeys'],'interview');
+  settings.talk=str(settings.talk,40);
+  settings.theme=FF.int(settings.theme,0,GUIDE.length-1,0);
+  settings.qi=FF.int(settings.qi,0,GUIDE[settings.theme].qs.length-1,0);
+}
+function store(){
+  clearTimeout(soonTimer); soonTimer=0;
+  if(!FF.save(KEY,{s:settings,events,fileAt})) FF.announce('This device is full, so the newest change wasn’t kept. Save to a file now.');
+}
+/* While someone types a name, save a moment after they stop */
+let soonTimer=0;
+function storeSoon(){ clearTimeout(soonTimer); soonTimer=setTimeout(store,500); }
+const flush=()=>{ if(soonTimer) store(); };
+
+/* ---------- names and dates ---------- */
+function familyTitle(){
+  const f=settings.family.trim();
+  if(!f) return 'Our family';
+  return /^the\s/i.test(f) || /\bfamily$/i.test(f) ? FF.cap(f) : `The ${f} family`;
+}
+const branchNames=()=>settings.names.slice(0,settings.branches).map(n=>String(n||'').trim());
+const hasBranches=()=>branchNames().some(Boolean);
+const branchOf=e=>e.branch>=0 && branchNames()[e.branch] ? e.branch : -1;
+function when(e){ return e.d ? `${MONTHS[e.m-1]} ${e.d}, ${e.y}` : e.m ? `${MONTHS[e.m-1]} ${e.y}` : String(e.y); }
+const keyOf=e=>e.y*10000+e.m*100+e.d;
+const byDate=(a,b)=>keyOf(a)-keyOf(b);
+const whereOf=e=>e.kind==='move' && e.from.trim() ? `${e.from.trim()} → ${e.place.trim()||'?'}` : e.place.trim();
+const decade=y=>Math.floor(y/10)*10;
+function longToday(){ return new Date().toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'}); }
+
+function colourOf(e){
+  if(e.world) return `var(${KINDS.world.c})`;
+  if(settings.by==='branch' && hasBranches()){ const b=branchOf(e); return b>=0 ? `var(--t${b+1})` : 'var(--ink)'; }
+  return `var(${KINDS[e.kind].c})`;
+}
+/* The family's events, with the world's beside them when switched on */
+function timeline(){
+  const fam=events.slice().sort(byDate);
+  if(!settings.world) return fam;
+  const w = fam.length ? WORLD.filter(x=>x.y>=decade(fam[0].y) && x.y<=decade(fam[fam.length-1].y)+9) : WORLD;
+  return fam.concat(w).sort((a,b)=>byDate(a,b) || (a.world?1:0)-(b.world?1:0));
+}
+
+/* ============================================================
+   THE PARTS
+   ============================================================ */
+FF.mainButton=()=>{
+  const b=$({interview:'iv-next',timeline:'tl-add',journeys:'jr-add'}[g.state]);
+  return FF.usable(b) ? b : null;
+};
+function showTab(name,focus){
+  g.state=name; settings.tab=name; store();
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===name)));
+  FF.step(name);
+  paintCounts();
+  if(name==='interview') paintInterview();
+  else if(name==='timeline') paintTimeline();
+  else paintJourneys();
+  if(focus) (FF.mainButton()||$('to-menu')).focus({preventScroll:true});
+}
+function paintCounts(){
+  const moves=events.filter(e=>e.kind==='move').length;
+  $('ct-events').textContent=events.length||'';
+  $('ct-moves').textContent=moves||'';
+}
+
+/* ---------- the interview ---------- */
+function paintInterview(){
+  const t=GUIDE[settings.theme], q=t.qs[settings.qi];
+  $('iv-talk').value=settings.talk;
+  $('iv-theme').textContent=t.name;
+  $('iv-num').textContent=`Question ${settings.qi+1} of ${t.qs.length}`;
+  $('iv-q').textContent=q.q;
+  $('iv-follow').innerHTML=q.f.map(f=>`<li>${esc(f)}</li>`).join('');
+  $('iv-themes').innerHTML=GUIDE.map((x,i)=>`<button class="chip" type="button" data-i="${i}" aria-pressed="${i===settings.theme}">${esc(x.name)}</button>`).join('');
+  const first=settings.theme===0 && settings.qi===0, last=settings.theme===GUIDE.length-1 && settings.qi===t.qs.length-1;
+  $('iv-prev').disabled=first;
+  FF.setLabel($('iv-next'), last ? 'Back to the start' : settings.qi===t.qs.length-1 ? `Next: ${GUIDE[settings.theme+1].name}` : 'Next question');
+  $('iv-news').hidden=!g.news;
+  $('iv-news').textContent=g.news;
+  if(!$('iv-add').querySelector('svg')) $('iv-add').insertAdjacentHTML('afterbegin','<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>');
+}
+function ivMove(d){
+  if(g.state!=='interview') return;
+  let t=settings.theme, i=settings.qi+d;
+  if(i>=GUIDE[t].qs.length){ t=(t+1)%GUIDE.length; i=0; }
+  else if(i<0){ if(t===0) return; t--; i=GUIDE[t].qs.length-1; }
+  settings.theme=t; settings.qi=i; g.news='';
+  store(); paintInterview();
+  FF.arm(250);
+  FF.announce(`${GUIDE[t].name}. ${GUIDE[t].qs[i].q}`);
+  if($('iv-prev').disabled) $('iv-next').focus({preventScroll:true});
+}
+function ivTheme(i){
+  settings.theme=i; settings.qi=0; g.news='';
+  store(); paintInterview();
+  $('iv-themes').querySelector(`.chip[data-i="${i}"]`).focus();
+  FF.announce(`${GUIDE[i].name}. ${GUIDE[i].qs[0].q}`);
+}
+function ivAdd(){
+  if(g.state!=='interview') return;
+  const t=GUIDE[settings.theme], q=t.qs[settings.qi], who=settings.talk.trim();
+  openEdit(null,{kind:t.kind,people:who,title:q.t && who ? q.t.replace('{who}',who) : ''});
+}
+
+/* ---------- the timeline ---------- */
+function evHTML(e){
+  const where=whereOf(e), meta=e.world ? '' : [where,e.people.trim()].filter(Boolean).join(' · ');
+  const inner=`<span class="ev-top">${icon(e.kind)}<span>${esc(when(e))}</span>${e.world ? `<span class="ev-tag">${e.place}</span>` : ''}</span>`+
+    `<span class="ev-title">${esc(e.title)}</span>`+(meta ? `<span class="ev-meta">${esc(meta)}</span>` : '')+
+    (e.story.trim() ? `<span class="ev-story">${esc(e.story)}</span>` : '');
+  return `<li class="ev${e.world ? ' world' : ''}" style="--kc:${colourOf(e)}">`+
+    (e.world ? `<div class="ev-card">${inner}</div>` : `<button class="ev-card" type="button" data-id="${e.id}">${inner}</button>`)+'</li>';
+}
+/* Decades in order; a run of empty ones becomes one gap */
+function decades(list){
+  if(!list.length) return [];
+  const out=[], lo=decade(list[0].y), hi=decade(list[list.length-1].y);
+  for(let d=lo;d<=hi;d+=10){
+    const items=list.filter(e=>decade(e.y)===d), last=out[out.length-1];
+    if(!items.length && last && !last.items.length){ last.to=d; continue; }
+    out.push({d,to:d,items});
+  }
+  return out;
+}
+function paintTimeline(){
+  const list=timeline(), fam=events.length;
+  $('tl-title').textContent=`${familyTitle()} timeline`;
+  const sorted=events.slice().sort(byDate);
+  $('tl-lead').textContent = fam ? `${FF.plural(fam,'event','events')}, ${sorted[0].y} to ${sorted[fam-1].y}`+(settings.world ? ', with world events beside them' : '')
+    : 'Start with the interview, or add an event: a birth, a wedding, a move.';
+  document.querySelector(`input[name="by"][value="${settings.by}"]`).checked=true;
+  $('by-seg').hidden=!hasBranches();
+  $('tl-world').setAttribute('aria-pressed',String(settings.world));
+  $('tl-poster').disabled=!fam;
+  paintLegend();
+  const box=$('tl');
+  if(!list.length){
+    box.innerHTML='<p class="empty-note">No events yet. Tap <b>Add an event</b>, or start with the interview.</p>';
+    box.removeAttribute('tabindex'); $('tl-hint').hidden=true;
+    return;
+  }
+  box.innerHTML=decades(list).map(x=>{
+    if(!x.items.length){
+      const name = x.to>x.d ? `${x.d}s to ${x.to}s` : `${x.d}s`;
+      return `<section class="dec ${x.to>x.d ? 'gap' : 'empty'}"><h3 class="dec-h">${name}</h3><p class="dec-none">Nothing yet. What happened ${x.to>x.d ? 'in these years' : `in the ${x.d}s`}?</p></section>`;
+    }
+    return `<section class="dec"><h3 class="dec-h">${x.d}s</h3><ol class="dec-list">${x.items.map(evHTML).join('')}</ol></section>`;
+  }).join('');
+  requestAnimationFrame(()=>{
+    const sideways=box.scrollWidth>box.clientWidth+4;
+    $('tl-hint').hidden=!sideways;
+    if(sideways){ box.tabIndex=0; box.setAttribute('aria-label','The timeline. Scroll sideways for more.'); }
+    else{ box.removeAttribute('tabindex'); box.removeAttribute('aria-label'); }
+  });
+}
+function legendItems(){
+  if(settings.by==='branch' && hasBranches())
+    return branchNames().map((n,k)=>n ? [n,`var(--t${k+1})`] : null).filter(Boolean).concat([['Whole family','var(--ink)']]);
+  return KIND_IDS.filter(k=>k!=='world' || settings.world || events.some(e=>e.kind==='world')).map(k=>[KINDS[k].name,`var(${KINDS[k].c})`,k]);
+}
+function paintLegend(){
+  $('legend').innerHTML=legendItems().map(([n,c,k])=>`<li style="--kc:${c}">${k ? icon(k) : '<i aria-hidden="true"></i>'}${esc(n)}</li>`).join('');
+}
+
+/* ---------- journeys ---------- */
+/* Each branch's moves become one route. When a move starts somewhere other
+   than where the last one ended, that start is added as a stop too. */
+function routes(){
+  const names=branchNames(), groups=new Map();
+  events.filter(e=>e.kind==='move').sort(byDate).forEach(e=>{
+    const b=branchOf(e);
+    if(!groups.has(b)) groups.set(b,[]);
+    groups.get(b).push(e);
+  });
+  return [...groups].map(([b,moves])=>{
+    const stops=[], norm=s=>s.trim().toLowerCase();
+    moves.forEach(e=>{
+      const last=stops[stops.length-1], from=e.from.trim();
+      if(from && (!last || norm(last.place)!==norm(from))) stops.push({place:from,year:'',gap:!!last});
+      stops.push({place:e.place.trim()||'Somewhere new',year:String(e.y),gap:false});
+    });
+    const people=[...new Set(moves.map(e=>e.people.trim()).filter(Boolean))];
+    return {b,name: b>=0 ? names[b] : hasBranches() ? 'Whole family' : familyTitle(),colour: b>=0 ? `var(--t${b+1})` : 'var(--ink)',moves,stops,people};
+  });
+}
+/* A stylised route, not a map: the stops in order along a path that
+   snakes left to right, then right to left. */
+function routeSVG(stops,W){
+  const pad=82, rowH=100, top=24;
+  const per=Math.max(2,Math.min(6,Math.floor((W-2*pad)/150)+1,stops.length)), step=Math.min(240,(W-2*pad)/(per-1));
+  const x0=(W-(per-1)*step)/2;
+  const pts=stops.map((s,i)=>{ const r=Math.floor(i/per), c=i%per; return {x:x0+(r%2 ? per-1-c : c)*step,y:top+r*rowH,r}; });
+  const H=top+(Math.ceil(stops.length/per)-1)*rowH+62;
+  const max=Math.max(8,Math.floor((Math.min(step,2*pad)-10)/7.4));
+  const cut=s=>s.length>max ? s.slice(0,max-1).trim()+'…' : s;
+  let lines='', marks='', dots='', words='';
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1], b=pts[i], cls=stops[i].gap ? 'rt-line rt-gap' : 'rt-line';
+    if(a.r===b.r){
+      const mx=(a.x+b.x)/2, dir=b.x>a.x ? 1 : -1;
+      lines+=`<path class="${cls}" d="M${a.x} ${a.y}H${b.x}"/>`;
+      marks+=`<path class="rt-arrow" d="M${mx-5*dir} ${a.y-6}L${mx+3*dir} ${a.y}L${mx-5*dir} ${a.y+6}"/>`;
+    }else{
+      const side=a.r%2 ? -1 : 1, bx=a.x+side*(pad-14), mx=a.x+side*(pad-14)*.75, my=(a.y+b.y)/2;
+      lines+=`<path class="${cls}" d="M${a.x} ${a.y}C${bx} ${a.y} ${bx} ${b.y} ${b.x} ${b.y}"/>`;
+      marks+=`<path class="rt-arrow" d="M${mx-6} ${my-4}L${mx} ${my+3}L${mx+6} ${my-4}"/>`;
+    }
+  }
+  pts.forEach((p,i)=>{
+    const s=stops[i];
+    dots+=`<circle class="${i===0 ? 'rt-start' : 'rt-dot'}" cx="${p.x}" cy="${p.y}" r="${i===0 ? 7 : 8}"/>`;
+    words+=`<text class="rt-place" x="${p.x}" y="${p.y+28}" text-anchor="middle"><title>${esc(s.place)}</title>${esc(cut(s.place))}</text>`+
+      (s.year ? `<text class="rt-year" x="${p.x}" y="${p.y+44}" text-anchor="middle">${s.year}</text>` : '');
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Route: ${esc(stops.map(s=>s.place).join(', then '))}">${lines}${marks}${dots}${words}</svg>`;
+}
+function paintJourneys(){
+  const list=routes(), box=$('routes'), moves=events.filter(e=>e.kind==='move').sort(byDate);
+  $('jr-lead').textContent = moves.length
+    ? `${FF.plural(moves.length,'move','moves')}${list.length>1 ? `, in ${list.length} branches of the family` : ''}. Tap a move to change it.`
+    : 'Every move on the timeline becomes part of a journey. Add a move with where it started and where it ended.';
+  $('jr-print').disabled=!moves.length;
+  box.innerHTML='';
+  if(!moves.length){
+    box.innerHTML='<p class="empty-note">No moves yet. Ask: “Did you ever move to a new town or country?”</p>';
+    $('moves-box').hidden=true;
+    return;
+  }
+  list.forEach(r=>{
+    const d=document.createElement('section');
+    d.className='route'; d.style.setProperty('--rc',r.colour);
+    d.innerHTML='<h3></h3><p class="who"></p>';
+    d.querySelector('h3').textContent=r.name;
+    d.querySelector('.who').textContent = r.people.length ? r.people.join(' · ') : FF.plural(r.moves.length,'move','moves');
+    box.appendChild(d);
+    const W=Math.max(300,Math.round(d.clientWidth-32));
+    d.insertAdjacentHTML('beforeend',routeSVG(r.stops,W));
+  });
+  $('moves-box').hidden=false;
+  $('moves').innerHTML=moves.map(e=>`<li><button class="mv" type="button" data-id="${e.id}" style="--kc:${colourOf(e)}">`+
+    `<span class="mv-route">${esc(e.from.trim() ? `${e.from.trim()} → ${e.place.trim()||'?'}` : `To ${e.place.trim()||'?'}`)}</span>`+
+    `<span class="mv-meta">${esc([when(e),e.people.trim()].filter(Boolean).join(' · '))}</span></button></li>`).join('');
+}
+/* Only a change of width redraws, not a phone's address bar sliding away */
+let resizeTimer=0, lastW=innerWidth;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    if(innerWidth===lastW || !g.live || $('game').hidden) return;
+    lastW=innerWidth;
+    if(g.state==='journeys') paintJourneys(); else if(g.state==='timeline') paintTimeline();
+  },200);
+});
+
+/* ============================================================
+   ADDING AND EDITING EVENTS
+   ============================================================ */
+function paintDays(keep){
+  const y=+$('e-y').value, m=+$('e-m').value, n=m ? daysIn(Number.isInteger(y) && y>0 ? y : 2000,m) : 0;
+  const was=keep!=null ? keep : +$('e-d').value;
+  $('e-d').innerHTML='<option value="0">–</option>'+Array.from({length:n},(_,k)=>`<option value="${k+1}">${k+1}</option>`).join('');
+  $('e-d').disabled=!m;
+  $('e-d').value=String(was<=n ? was : 0);
+}
+function paintKindFields(){
+  const move=document.querySelector('input[name="kind"]:checked').value==='move';
+  $('e-from-f').hidden=!move;
+  $('e-place-l').textContent = move ? 'Moved to' : 'Where?';
+}
+function openEdit(id,preset){
+  const e = id ? events.find(x=>x.id===id) : Object.assign({y:'',m:0,d:0,title:'',place:'',from:'',people:'',story:'',kind:'other',branch:-1},preset||{});
+  if(!e) return;
+  g.editing=id||null;
+  $('edit-title').textContent = id ? 'Change this event' : e.kind==='move' ? 'Add a move' : 'Add an event';
+  $('e-y').value=e.y||'';
+  $('e-m').value=String(e.m||0);
+  paintDays(e.d||0);
+  ['title','place','from','people','story'].forEach(f=>{ $('e-'+f).value=e[f]||''; });
+  document.querySelector(`input[name="kind"][value="${e.kind}"]`).checked=true;
+  paintKindFields();
+  const names=branchNames();
+  $('e-branch').innerHTML='<option value="-1">Whole family</option>'+names.map((n,k)=>n ? `<option value="${k}">${esc(n)}</option>` : '').join('');
+  $('e-branch').value=String(branchOf(e));
+  $('e-branch-f').hidden=!hasBranches();
+  $('e-delete').hidden=!id;
+  $('e-err').hidden=true;
+  FF.openDialog($('edit'),$('e-y'));
+}
+function editErr(text,field){ $('e-err').textContent=text; $('e-err').hidden=false; $(field).focus(); }
+function saveEdit(){
+  const yt=$('e-y').value.trim(), y=/^\d{3,4}$/.test(yt) ? +yt : NaN;
+  if(!(y>=MIN_Y && y<=MAX_Y)){ editErr('Type the year with four numbers, like 1952. A good guess is fine.','e-y'); return; }
+  const kind=document.querySelector('input[name="kind"]:checked').value;
+  const e={id:g.editing||newId(),y,m:+$('e-m').value||0,d:+$('e-d').value||0,title:$('e-title').value.trim().replace(/\s+/g,' '),
+    place:$('e-place').value.trim(),from:kind==='move' ? $('e-from').value.trim() : '',people:$('e-people').value.trim(),
+    story:$('e-story').value.trim(),kind,branch:hasBranches() ? +$('e-branch').value : -1};
+  if(!e.title){ editErr('What happened? Give it a short title, like “Joe and Mary’s wedding”.','e-title'); return; }
+  if(kind==='move' && !e.place){ editErr('Where did they move to?','e-place'); return; }
+  const clean=cleanEvent(e);
+  const at=events.findIndex(x=>x.id===clean.id);
+  if(at>=0) events[at]=clean;
+  else{ if(events.length>=MAX_EVENTS){ editErr('That’s the most this page can hold. Save to a file and start a new one.','e-title'); return; } events.push(clean); }
+  store();
+  FF.closeDialog($('edit'));
+  FF.sfx('yes');
+  const text=`${at>=0 ? 'Changed' : 'Added to the timeline'}: ${when(clean)}, ${clean.title}.`;
+  afterChange(clean.id,text);
+}
+/* Repaint the part on screen and put focus back somewhere sensible */
+function afterChange(id,text){
+  paintCounts();
+  if(g.state==='interview'){ g.news=text; paintInterview(); $('iv-add').focus({preventScroll:true}); }
+  else if(g.state==='timeline'){ paintTimeline(); const b=id && $('tl').querySelector(`[data-id="${id}"]`); (b||$('tl-add')).focus(); if(b) b.scrollIntoView({block:'nearest',inline:'nearest'}); }
+  else{ paintJourneys(); const b=id && $('moves').querySelector(`[data-id="${id}"]`); (b||$('jr-add')).focus(); }
+  FF.announce(text);
+}
+function deleteEdit(){
+  const e=events.find(x=>x.id===g.editing);
+  if(!e) return;
+  FF.closeDialog($('edit'));
+  ask({title:`Delete “${e.title}”?`,sub:'It will be gone from this device. This can’t be undone, unless it’s in a file you saved.',yes:'Delete it',danger:true,
+    ok(){ events=events.filter(x=>x.id!==e.id); store(); afterChange(null,`Deleted: ${e.title}.`); },
+    cancel(){ FF.openDialog($('edit'),$('e-delete')); }});
+}
+
+/* ---------- are you sure? ---------- */
+let pending=null;
+function ask(o){
+  $('cf-title').textContent=o.title;
+  $('cf-sub').textContent=o.sub;
+  FF.setLabel($('cf-yes'),o.yes);
+  $('cf-yes').className='btn '+(o.danger ? 'btn-danger' : 'btn-primary');
+  $('cf-alt').hidden=!o.alt;
+  if(o.alt) FF.setLabel($('cf-alt'),o.alt);
+  pending=o;
+  FF.openDialog($('confirm'),$('cf-no'));
+}
+$('confirm').onclosed=()=>{ const o=pending; pending=null; if(o && o.cancel) o.cancel(); };
+$('cf-yes').addEventListener('click',()=>{ const o=pending; pending=null; FF.closeDialog($('confirm')); if(o) o.ok(); });
+$('cf-alt').addEventListener('click',()=>{ const o=pending; pending=null; FF.closeDialog($('confirm')); if(o && o.altOk) o.altOk(); });
+
+/* ============================================================
+   KEEPSAKE FILES
+   ============================================================ */
+function say(id,text){ $(id).textContent=text; FF.announce(text); }
+function slug(){ return (settings.family.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'our-family').slice(0,30); }
+function saveFile(msgId){
+  if(!events.length){ say(msgId,'There’s nothing to save yet. Add an event first.'); return; }
+  const data={app:'familyHistory',version:1,saved:FF.today(),family:settings.family,branches:branchNames(),events};
+  const ok=FF.download(`family-history-${slug()}-${FF.today()}.json`,JSON.stringify(data,null,1));
+  if(ok){ fileAt=FF.today(); store(); }
+  say(msgId, ok ? `Saved ${FF.plural(events.length,'event','events')} to a file. Keep it somewhere safe, and send a copy to a relative.` : 'Saving didn’t work on this device. Try printing instead.');
+  paintDeck(); paintKeep();
+}
+async function openFile(msgId){
+  const text=await FF.openFile();
+  if(text==null) return;
+  let d=null;
+  try{ d=JSON.parse(text); }catch(e){ d=null; }
+  if(!d || typeof d!=='object' || d.app!=='familyHistory' || !Array.isArray(d.events)){
+    say(msgId,'That file isn’t a family history saved from here. Choose a file that ends in .json and was saved from this page.');
+    FF.sfx('no');
+    return;
+  }
+  const list=cleanEvents(d.events), theirs=FF.names(d.branches,MAX_BRANCHES,24).map(n=>n.trim());
+  if(!list.length){ say(msgId,'That file has no events in it.'); return; }
+  const replace=()=>{
+    events=list;
+    settings.family=str(d.family,40)||settings.family;
+    if(theirs.some(Boolean)){ settings.names=FF.names(theirs,MAX_BRANCHES,24); settings.branches=Math.max(1,theirs.reduce((n,b,k)=>b ? k+1 : n,0)); }
+    done(`Opened the file: ${FF.plural(list.length,'event','events')}.`);
+  };
+  const add=()=>{
+    /* Branches match by name, so "Mum’s side" in the file is "Mum’s side" here */
+    const ours=branchNames();
+    let added=0;
+    list.forEach(e=>{
+      if(events.some(x=>x.id===e.id) || events.length>=MAX_EVENTS) return;
+      const name=e.branch>=0 ? theirs[e.branch] : '';
+      let b=-1;
+      if(name){
+        b=ours.findIndex(n=>n.toLowerCase()===name.toLowerCase());
+        if(b<0 && ours.length<MAX_BRANCHES){ const free=ours.findIndex(n=>!n); b=free>=0 ? free : ours.length; ours[b]=name; }
+      }
+      events.push(Object.assign(e,{branch:b}));
+      added++;
+    });
+    settings.names=FF.names(ours,MAX_BRANCHES,24);
+    settings.branches=Math.max(settings.branches,ours.reduce((n,b,k)=>b ? k+1 : n,0));
+    if(!settings.family) settings.family=str(d.family,40);
+    done(`Added ${FF.plural(added,'event','events')} from the file`+(list.length>added ? `; ${list.length-added} were already here.` : '.'));
+  };
+  const done=text=>{
+    store(); paintDeck(); paintKeep();
+    if(!$('menu').hidden) paintMenu();
+    if(g.live && !$('game').hidden) showTab(g.state,false);
+    say(msgId,text);
+    FF.sfx('yes');
+  };
+  if(!events.length){ replace(); return; }
+  const from=$('keep').hidden ? null : $('keep');
+  if(from) FF.closeDialog(from);
+  ask({title:'Add these events to yours?',sub:`The file has ${FF.plural(list.length,'event','events')}. You have ${events.length} here. Adding keeps everything you have; replacing swaps yours for the file’s.`,
+    yes:'Add them',alt:'Replace mine',ok(){ add(); if(from) openKeep(true); },altOk(){ replace(); if(from) openKeep(true); },cancel(){ if(from) openKeep(); }});
+}
+function paintDeck(){
+  const n=events.length;
+  $('deck-text').textContent=(n ? `${FF.plural(n,'event','events')} so far. ` : '')+
+    'Your family history is kept in this browser, on this device only. Save it to a file to keep it safe, share it with relatives, or carry on with it on another device.';
+}
+function paintKeep(){
+  const n=events.length, pages=Math.ceil(timeline().length/PER_PAGE);
+  $('keep-sub').textContent=`${n ? FF.plural(n,'event is','events are') : 'Everything is'} kept in this browser, on this device only. `+
+    (fileAt ? `Last saved to a file on ${longDate(fileAt)}.` : 'It hasn’t been saved to a file yet.');
+  $('p-roll-d').textContent = n ? `${FF.plural(pages,'page','pages')}, printed sideways. Tape them end to end into one long roll, then add drawings and photos.` : 'Add some events first.';
+  ['p-roll','p-poster','p-list'].forEach(id=>{ $(id).disabled=!n; });
+  $('p-jr').disabled=!events.some(e=>e.kind==='move');
+}
+function longDate(d){ const [y,m,day]=d.split('-').map(Number); return new Date(y,m-1,day).toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'}); }
+function openKeep(keepMsg){
+  if(!g.live) return;
+  if(keepMsg!==true) $('keep-msg').textContent='';
+  paintKeep();
+  FF.openDialog($('keep'),$('k-save'));
+}
+
+/* ============================================================
+   PRINTING
+   Printed pages carry their own colours (see .fh-print).
+   ============================================================ */
+function printRoll(){
+  const list=timeline();
+  if(!list.length) return;
+  const pages=Math.ceil(list.length/PER_PAGE);
+  let html='<style>@page{size:landscape;margin:10mm}</style>';
+  for(let p=0;p<pages;p++){
+    const part=list.slice(p*PER_PAGE,(p+1)*PER_PAGE);
+    html+=`<div class="p-page fh-print roll"><div class="roll-head"><b>${esc(familyTitle())}</b>`+
+      `<span>${part[0].y} to ${part[part.length-1].y} · page ${p+1} of ${pages}${p ? ` · tape to the right of page ${p}` : ' · tape the next page to the right'}</span></div><div class="roll-strip">`+
+      (p ? '<div class="roll-cut"><span>✂ Trim here, then tape over the last page</span></div>' : '')+'<div class="roll-axis"></div>';
+    part.forEach((e,i)=>{
+      const up=i%2===0, x=`left:${((i+1)/7*100).toFixed(3)}%`, c=`--kc:${colourOf(e)}`, side=up ? 'up' : 'down';
+      const meta=e.world ? e.place : [whereOf(e),e.people.trim()].filter(Boolean).join(' · ');
+      html+=`<div class="roll-stem ${side}" style="${x}"></div><div class="roll-dot${e.world ? ' world' : ''}" style="${x};${c}"></div>`+
+        `<div class="roll-year" style="${x}">${e.y}</div>`+
+        `<div class="roll-card ${side}${e.world ? ' world' : ''}" style="${x};${c}">`+
+        `<div class="rc-when">${icon(e.kind)}${esc(when(e))}</div><div class="rc-title">${esc(e.title)}</div>`+
+        (meta ? `<div class="rc-meta">${esc(meta)}</div>` : '')+(e.story.trim() ? `<div class="rc-story">${esc(e.story)}</div>` : '')+
+        `<div class="rc-photo">${e.world ? '' : 'Draw a picture or stick a photo here'}</div></div>`;
+    });
+    html+='</div></div>';
+  }
+  FF.print(html);
+}
+function printList(){
+  const list=timeline();
+  if(!list.length) return;
+  FF.print(`<div class="fh-print pl">${FF.printHead(`${familyTitle()}: our timeline`,`Printed ${longToday()}`)}`+
+    '<table class="p-table"><thead><tr><th>When</th><th>What happened</th><th>Where</th><th>Who</th><th>The story</th></tr></thead><tbody>'+
+    list.map(e=>`<tr${e.world ? ' class="w"' : ''}><td class="nw">${esc(when(e))}</td><td><b>${esc(e.title)}</b><span class="k">${KINDS[e.kind].name}</span></td>`+
+      `<td>${esc(e.world ? e.place : whereOf(e))}</td><td>${esc(e.people)}</td><td>${esc(e.story)}</td></tr>`).join('')+
+    '</tbody></table></div>');
+}
+function routesHTML(W,small){
+  return routes().map(r=>`<div class="pj-route" style="--rc:${r.colour}"><h2>${esc(r.name)}</h2>`+
+    (small ? '' : `<p class="p-note">${esc(r.people.length ? r.people.join(' · ') : FF.plural(r.moves.length,'move','moves'))}</p>`)+
+    routeSVG(r.stops,W)+'</div>').join('');
+}
+function printJourneys(){
+  const moves=events.filter(e=>e.kind==='move').sort(byDate);
+  if(!moves.length) return;
+  FF.print(`<div class="fh-print">${FF.printHead(`${familyTitle()}: our journeys`,`Printed ${longToday()}`)}${routesHTML(680)}`+
+    '<table class="p-table"><thead><tr><th>When</th><th>From → to</th><th>Who</th></tr></thead><tbody>'+
+    moves.map(e=>`<tr><td class="nw">${esc(when(e))}</td><td>${esc(e.from.trim() ? `${e.from.trim()} → ${e.place.trim()}` : `To ${e.place.trim()}`)}</td><td>${esc(e.people)}</td></tr>`).join('')+
+    '</tbody></table></div>');
+}
+function printGuide(){
+  FF.print(`<div class="fh-print">${FF.printHead('Questions for our elders',familyTitle())}`+
+    '<p class="p-note">Ask one question at a time, then the follow-ups. Write down dates, places and names, and copy favourite sayings word for word.</p>'+
+    GUIDE.map(t=>`<h2 class="pg-theme">${esc(t.name)}</h2>`+t.qs.map(q=>`<div class="pg-q"><b>${esc(q.q)}</b><div class="f">Then ask: ${esc(q.f.join(' '))}</div>`+
+      '<div class="p-lines"><span></span><span></span></div></div>').join('')).join('')+'</div>');
+}
+/* One page: the family's own events (world events stay on the screen, the roll
+   and the list), with type sized to fit Letter and A4 alike */
+function printPoster(){
+  const fam=events.slice().sort(byDate);
+  if(!fam.length) return;
+  const n=fam.length, moves=fam.some(e=>e.kind==='move'), more=moves ? routes().length*4 : 0;
+  const size=[[18,'11pt'],[30,'10pt'],[42,'9pt'],[56,'8pt']].find(([max])=>n+more<=max);
+  const tl=decades(fam).filter(x=>x.items.length).map(x=>`<div class="po-dh">${x.d}s</div>`+x.items.map(e=>{
+    const where=whereOf(e);
+    return `<div class="po-ev" style="--kc:${colourOf(e)}"><i></i><b>${e.y}</b><span>${esc(e.title)}${where ? ` <small>· ${esc(where)}</small>` : ''}</span></div>`;
+  }).join('')).join('');
+  const legend=legendItems().filter(([name,c,k])=>k!=='world' || fam.some(e=>e.kind==='world')).map(([name,c])=>`<span style="--kc:${c}"><i></i>${esc(name)}</span>`).join('');
+  FF.print(`<div class="p-page fh-print poster"><div class="po-head"><div class="po-k">Our family history</div>`+
+    `<div class="po-title">${esc(familyTitle())}</div><div class="po-sub">${fam[0].y} to ${fam[fam.length-1].y} · ${FF.plural(fam.length,'event','events')}</div></div>`+
+    `<div class="po-legend">${legend}</div><div class="po-tl" style="--po:${size ? size[1] : '7.5pt'}">${tl}</div>`+
+    (moves ? `<div class="po-jr"><h2>Our journeys</h2>${routesHTML(940,true)}</div>` : '')+
+    `<p class="po-foot">“One generation shall praise thy works to another, and shall declare thy mighty acts.” Psalm 145:4 · Made together, ${longToday()}</p></div>`);
+}
+
+/* ============================================================
+   GAMES
+   There's no score here: the family history is always open, and
+   picks up on the part you were working on.
+   ============================================================ */
+function begin(tab){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.keepAwake();
+  showTab(tab||settings.tab,true);
+}
+function leave(){
+  g.live=false; g.news='';
+  FF.letSleep();
+  showMenu(true);
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    interview:{enter:'iv-next',e:'iv-add',b:'iv-prev'},
+    timeline: {enter:'tl-add',w:'tl-world',p:'tl-poster'},
+    journeys: {enter:'jr-add'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    const tab={i:'interview',t:'timeline',j:'journeys'}[k];
+    if(tab && !e.shiftKey){ e.preventDefault(); if(!e.repeat) showTab(tab,true); return true; }
+    if(k==='s' && !e.shiftKey){ e.preventDefault(); if(!e.repeat) openKeep(); return true; }
+    if(g.state==='interview' && (k==='ArrowRight' || k==='ArrowLeft')){
+      e.preventDefault();
+      if(!e.repeat) ivMove(k==='ArrowRight' ? 1 : -1);
+      return true;
+    }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('blist'), add:$('add-branch'), names:()=>settings.names, max:MAX_BRANCHES, min:1, maxLen:24, teams:true,
+  count:()=>settings.branches, setCount:n=>{ settings.branches=n; },
+  placeholder:k=>`Branch ${k+1}`, onChange:storeSoon, next:()=>$('start-btn')
+});
+function paintMenu(){
+  $('family').value=settings.family;
+  $('family-hint').textContent=`Your timeline and poster will be called “${familyTitle()}”.`;
+  FF.setLabel($('start-btn'), events.length ? 'Open the family history' : 'Start with the interview');
+  names.paint(); paintDeck();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $('start-btn').focus({preventScroll:true});
+}
+
+$('family').addEventListener('input',e=>{ settings.family=e.target.value.slice(0,40); $('family-hint').textContent=`Your timeline and poster will be called “${familyTitle()}”.`; storeSoon(); });
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); begin(events.length ? settings.tab : 'interview'); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('deck-save').addEventListener('click',()=>saveFile('deck-msg'));
+$('deck-open').addEventListener('click',()=>openFile('deck-msg'));
+
+/* ---------- the parts ---------- */
+$('to-menu').addEventListener('click',leave);
+$('open-keep').addEventListener('click',openKeep);
+document.querySelector('.tabs').addEventListener('click',e=>{ const b=e.target.closest('.tab'); if(b) showTab(b.dataset.tab,false); });
+$('iv-talk').addEventListener('input',e=>{ settings.talk=e.target.value.slice(0,40); storeSoon(); });
+$('iv-themes').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(b) ivTheme(+b.dataset.i); });
+$('iv-next').addEventListener('click',()=>ivMove(1));
+$('iv-prev').addEventListener('click',e=>{ ivMove(-1); FF.backToMain(e); });
+$('iv-add').addEventListener('click',ivAdd);
+$('tl-add').addEventListener('click',()=>openEdit(null));
+document.querySelectorAll('input[name="by"]').forEach(r=>r.addEventListener('change',()=>{ settings.by=r.value; store(); paintTimeline(); }));
+$('tl-world').addEventListener('click',e=>{
+  settings.world=!settings.world; store(); paintTimeline();
+  FF.announce(settings.world ? 'World events are shown beside yours.' : 'World events are hidden.');
+  FF.backToMain(e);
+});
+$('tl-poster').addEventListener('click',printPoster);
+$('tl').addEventListener('click',e=>{ const b=e.target.closest('button.ev-card'); if(b) openEdit(b.dataset.id); });
+$('jr-add').addEventListener('click',()=>openEdit(null,{kind:'move',people:settings.talk.trim()}));
+$('jr-print').addEventListener('click',printJourneys);
+$('moves').addEventListener('click',e=>{ const b=e.target.closest('.mv'); if(b) openEdit(b.dataset.id); });
+
+/* ---------- the event form ---------- */
+$('e-kinds').innerHTML=KIND_IDS.map(k=>`<input type="radio" name="kind" id="kind-${k}" value="${k}"/>`+
+  `<label for="kind-${k}" style="--kc:var(${KINDS[k].c})">${icon(k)}<span>${KINDS[k].name}</span></label>`).join('');
+$('e-m').innerHTML='<option value="0">Not sure</option>'+MONTHS.map((m,k)=>`<option value="${k+1}">${m}</option>`).join('');
+$('e-m').addEventListener('change',()=>paintDays());
+$('e-y').addEventListener('input',()=>paintDays());
+$('e-kinds').addEventListener('change',paintKindFields);
+$('edit-form').addEventListener('submit',e=>{ e.preventDefault(); saveEdit(); });
+$('edit-form').addEventListener('input',()=>{ $('e-err').hidden=true; });
+$('e-delete').addEventListener('click',deleteEdit);
+
+/* ---------- save and print ---------- */
+$('k-save').addEventListener('click',()=>saveFile('keep-msg'));
+$('k-open').addEventListener('click',()=>openFile('keep-msg'));
+$('p-roll').addEventListener('click',printRoll);
+$('p-poster').addEventListener('click',printPoster);
+$('p-list').addEventListener('click',printList);
+$('p-jr').addEventListener('click',printJourneys);
+$('p-guide').addEventListener('click',printGuide);
+
+/* ---------- init ---------- */
+window.addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flush(); });
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

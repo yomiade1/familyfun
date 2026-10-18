@@ -768,7 +768,21 @@ textarea.input{resize:vertical;min-height:96px;line-height:1.5}
 #print-area{display:none}
 @media print{
   @page{margin:12mm}
-  :root{color-scheme:light}
+  /* Paper is always light: these selectors match the dark-mode ones above, so they win */
+  :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{
+    --bg:#ffffff; --surface:#ffffff; --sunken:#eceae6; --line:#e2dfda; --line-strong:#cfcbc4;
+    --ink:#17161a; --ink-2:#5e5b57; --ink-3:#6f6b65;
+    --navy:#1f3a5f; --gold:#a8741a; --card:#fbf5e8; --card-line:#d9c496;
+    --t1:#2d6ca8; --t1-soft:#e3eef9; --t1-strong:#2d6ca8;
+    --t2:#a8741a; --t2-soft:#fcf1d2; --t2-strong:#8a5f12;
+    --t3:#2f8a4f; --t3-soft:#e2f3e7; --t3-strong:#2a7a46;
+    --t4:#c0463a; --t4-soft:#fbe6e3; --t4-strong:#b23f34;
+    --t5:#7651b5; --t5-soft:#eee8f8; --t5-strong:#7651b5;
+    --t6:#1d8584; --t6-soft:#dff2f1; --t6-strong:#17706f;
+    --on-team:#ffffff; --good:#2f8a4f; --good-soft:#e2f3e7; --hot:#c2412d; --hot-soft:#fbe6e3;
+    --edge:rgba(23,22,26,.25);
+    color-scheme:light;
+  }
   html,body{height:auto;background:#fff !important;color:#000}
   body > *:not(#print-area){display:none !important}
   #print-area{display:block;font-family:var(--ff);color:#000;font-size:11pt;line-height:1.4}

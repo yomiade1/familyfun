@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Reporter for a Day</title>
+<meta name="description" content="Interview a grandparent or aunt with five good questions, write up the best story, then give a one-minute news report to the family. For ages 8 to 12. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   REPORTER FOR A DAY
+   A newsroom: a desk that shows each reporter's progress, then
+   questions, the interview, the write-up and the news on air.
+   Reports look like newspaper cuttings: serif headlines on cream.
+   ============================================================ */
+.crest .k-paper{fill:#fbf7ee;stroke:#cfc8bb;stroke-width:1.5}
+.crest .k-head{fill:#1f3a5f}
+.crest .k-photo{fill:#d9c496}
+.crest .k-lines{fill:none;stroke:#bdb6a9;stroke-width:3;stroke-linecap:round}
+.crest .k-mic{fill:#3d3c44;stroke:var(--edge);stroke-width:1.5}
+.crest .k-grille{fill:none;stroke:#6e6d76;stroke-width:2;stroke-linecap:round}
+.crest .k-handle{fill:#2b2a30;stroke:var(--edge);stroke-width:1.5}
+.crest .k-flag{fill:#c0392b}
+.crest .k-flagt{fill:#fff;font-family:Nunito,system-ui,sans-serif;font-weight:800;font-size:8.5px;letter-spacing:.06em}
+
+/* The archive on the menu */
+.deck .row{margin-top:var(--s3);flex-wrap:wrap}
+.deck .row .btn{min-height:44px;font-size:.9375rem;flex:1 1 auto}
+.msg{font-size:.875rem;font-weight:700;color:var(--ink-2);margin-top:var(--s2)}
+.msg:empty{display:none}
+
+/* Long screens grow with their content instead of fitting the window */
+#game.tall{height:auto;min-height:100vh;min-height:100dvh}
+
+.news{font-size:1rem;font-weight:700;line-height:1.4;padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--surface);border:1px solid var(--line)}
+.news[data-tone="good"]{border-color:var(--good);background:var(--good-soft)}
+.err{font-size:.9375rem;font-weight:700;color:var(--hot)}
+
+/* The newsroom desk: one row per reporter, four steps each */
+.desk{display:flex;flex-direction:column;gap:var(--s3)}
+.dk{
+  display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3) var(--s3) var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--tc);border-radius:var(--r2);
+}
+.dk-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s2)}
+.dk-name{font-size:1.125rem;font-weight:800}
+.dk-sub{font-size:.875rem;font-weight:600;color:var(--ink-2)}
+.dk-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s1)}
+.dk-step{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;min-width:0;
+  padding:var(--s1) 2px;border-radius:var(--r1);border:1.5px solid var(--line);background:var(--bg);cursor:pointer;
+  font-size:.75rem;font-weight:800;line-height:1.15;color:var(--ink-2);
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.dk-step .mk{
+  width:22px;height:22px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--line-strong);font-size:.75rem;line-height:1;
+}
+.dk-step[data-st="done"] .mk{background:var(--tc-strong);border-color:var(--tc-strong);color:var(--on-team)}
+.dk-step[data-st="skip"] .mk{border-style:dashed}
+.dk-step[data-st="next"]{border-color:var(--tc);background:var(--tc-soft);color:var(--ink)}
+.dk-step[data-st="next"] .mk{border-color:var(--tc-strong);color:var(--tc-strong)}
+.dk-step:disabled{opacity:.4;cursor:not-allowed}
+@media (hover:hover){ .dk-step:hover:not(:disabled){border-color:var(--line-strong)} .dk-step[data-st="next"]:hover{border-color:var(--tc)} }
+
+/* Choosing questions */
+.chips{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.chip{
+  min-height:38px;padding:var(--s1) var(--s3);border-radius:var(--rf);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line-strong);font-size:.875rem;font-weight:800;color:var(--ink-2);
+}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+@media (hover:hover){ .chip:hover:not([aria-pressed="true"]){color:var(--ink);background:var(--sunken)} }
+.bank{display:flex;flex-direction:column;gap:var(--s3)}
+.qlist{display:flex;flex-direction:column;gap:var(--s2)}
+.qrow{display:flex;align-items:center;gap:var(--s1)}
+.qpick{
+  flex:1;min-width:0;display:flex;align-items:center;gap:var(--s3);min-height:50px;
+  padding:var(--s2) var(--s3) var(--s2) var(--s4);border-radius:var(--r2);cursor:pointer;text-align:left;
+  background:var(--surface);border:1.5px solid var(--line);font-size:1rem;font-weight:700;line-height:1.3;
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.qpick .qt{flex:1;min-width:0}
+.qpick .tk{
+  flex:none;width:26px;height:26px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  border:2px solid var(--line-strong);color:transparent;font-size:.875rem;line-height:1;
+}
+.qpick[aria-pressed="true"]{border-color:var(--tc);background:var(--tc-soft)}
+.qpick[aria-pressed="true"] .tk{background:var(--tc-strong);border-color:var(--tc-strong);color:var(--on-team)}
+@media (hover:hover){ .qpick:hover{border-color:var(--line-strong)} .qpick[aria-pressed="true"]:hover{border-color:var(--tc)} }
+.own{flex-direction:row;gap:var(--s2)}
+.own .btn{flex:none}
+.chosen{list-style:none;display:flex;flex-direction:column;gap:var(--s1)}
+.chosen li{
+  display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:var(--s1) var(--s1) var(--s1) var(--s3);
+  border-radius:var(--r2);background:var(--surface);border:1px solid var(--line);font-size:.9375rem;font-weight:700;line-height:1.3;
+}
+.chosen li.empty{background:none;border-style:dashed;border-color:var(--line-strong);color:var(--ink-3);font-weight:600}
+.chosen .n{
+  flex:none;width:26px;height:26px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  background:var(--tc-soft);color:var(--tc-strong);font-size:.8125rem;font-weight:800;
+}
+.chosen li.empty .n{background:var(--sunken);color:var(--ink-3)}
+.chosen .q{flex:1;min-width:0;padding:var(--s1) 0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field .label{margin:0}
+.side-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3)}
+.side-head .label{margin:0}
+.count{font-size:.875rem;font-weight:800;color:var(--ink-2)}
+
+/* The interview: one big question at a time */
+.qcard{justify-content:center;min-height:200px}
+.qcard .paper-title{font-size:clamp(1.75rem,7vw,2.25rem)}
+.qcard .follow{font-size:.9375rem;font-weight:700;color:var(--ink-2)}
+
+/* Writing the report */
+.mynotes{
+  display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3) var(--s4);
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);
+}
+.mynotes summary{cursor:pointer;font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);padding:var(--s1) 0}
+.mynotes ol{padding-left:1.3em;display:flex;flex-direction:column;gap:var(--s3);margin-top:var(--s2)}
+.mynotes .nq{display:block;font-weight:800;color:var(--navy);line-height:1.3}
+.mynotes .na{display:block;font-size:.9375rem;color:var(--ink);white-space:pre-line}
+.mynotes .na.none{color:var(--ink-3);font-style:italic}
+.fields{display:flex;flex-direction:column;gap:var(--s4)}
+.fields .hint{margin-top:0}
+.sugs{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.sugs .chip{font-weight:700;min-height:36px}
+.w-head{font-family:var(--serif);font-size:1.25rem;font-weight:700}
+
+/* On air */
+.air-top{display:flex;flex-direction:column;align-items:center;gap:var(--s2)}
+.onair{
+  display:inline-flex;align-items:center;gap:var(--s2);padding:var(--s1) var(--s4);border-radius:var(--r1);
+  border:2px solid var(--line-strong);background:var(--surface);
+  font-size:1rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.onair .lamp{width:12px;height:12px;border-radius:var(--rf);background:var(--line-strong)}
+.onair[data-on="true"]{background:var(--hot);border-color:var(--hot);color:var(--on-team);box-shadow:0 0 0 4px var(--hot-soft),0 0 28px -4px var(--hot)}
+.onair[data-on="true"] .lamp{background:var(--on-team);animation:blink 1.4s steps(2,jump-none) infinite}
+@keyframes blink{50%{opacity:.25}}
+.cue{justify-content:center;min-height:min(34vh,300px)}
+.cue-body{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:var(--s3)}
+.cue-t{font-family:var(--serif);font-size:clamp(1.75rem,7.5vw,2.5rem);font-weight:700;line-height:1.2;color:var(--navy);text-wrap:balance;white-space:pre-line}
+.cue-t.s{font-size:clamp(1.375rem,5.6vw,1.875rem);text-wrap:pretty}
+.cue-t.xs{font-size:clamp(1.125rem,4.6vw,1.5rem);text-wrap:pretty}
+.cue-say{font-size:1rem;font-weight:700;font-style:italic;color:var(--ink-2)}
+.cue-rows{display:flex;flex-direction:column;gap:var(--s3)}
+.cue-rows .k{display:block;font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.cue-rows .v{display:block;font-family:var(--serif);font-size:clamp(1.375rem,6vw,2rem);font-weight:700;line-height:1.2;color:var(--navy)}
+.cue-dots{display:flex;justify-content:center;gap:8px;padding-top:var(--s2)}
+.cue-dots i{width:10px;height:10px;border-radius:var(--rf);background:var(--card-line)}
+.cue-dots i.on{background:var(--tc)}
+.stage.mini{width:min(132px,36vw)}
+.stage.mini .clock{font-size:2rem}
+
+/* Applause */
+.sign{
+  display:flex;align-items:center;justify-content:center;padding:var(--s5) var(--s4);border-radius:var(--r3);
+  background:var(--surface);border:3px solid var(--line-strong);
+  font-size:clamp(2rem,10vw,3rem);font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+  transition:background 300ms var(--ease),color 300ms var(--ease),box-shadow 300ms var(--ease);
+}
+.sign[data-on="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-team);box-shadow:0 0 0 6px var(--t2-soft),0 0 40px -6px var(--gold)}
+
+/* Final */
+.frows .nm{white-space:normal;line-height:1.3}
+.frows .by{font-size:.9375rem;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.final-file{align-self:center}
+
+/* The archive */
+#archive .wrap{max-width:760px;gap:var(--s5)}
+#archive .masthead{align-items:flex-start;text-align:left}
+#archive .masthead h1{font-size:clamp(2rem,8vw,2.75rem)}
+#archive .lede{max-width:none}
+.keep{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.keep p{font-size:.9375rem;color:var(--ink-2)}
+.keep .row{flex-wrap:wrap}
+.keep .row .btn{flex:1 1 auto}
+.eds{display:flex;flex-direction:column;gap:var(--s6)}
+.ed{display:flex;flex-direction:column;gap:var(--s3)}
+.ed-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--s3);border-bottom:1px solid var(--line);padding-bottom:var(--s1)}
+.ed-head .label{margin:0}
+.clips{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+.clip{
+  display:flex;flex-direction:column;gap:var(--s1);padding:var(--s4);text-align:left;cursor:pointer;
+  background:var(--card);border:1px solid var(--card-line);border-radius:var(--r2);
+  transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.clip .h{font-family:var(--serif);font-size:1.3125rem;font-weight:700;line-height:1.2;color:var(--navy);text-wrap:balance}
+.clip .by{font-size:.8125rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.clip .ex{font-size:.9375rem;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (hover:hover){ .clip:hover{border-color:var(--gold)} }
+.empty-note{padding:var(--s5);text-align:center;color:var(--ink-2);font-weight:600;border:1.5px dashed var(--line-strong);border-radius:var(--r2)}
+
+/* One report on screen, like a cutting from the paper */
+#read .sheet{max-width:640px}
+.art{display:flex;flex-direction:column;gap:var(--s3)}
+.art-k{font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);border-bottom:2px solid var(--line-strong);padding-bottom:var(--s1)}
+.art-h{font-family:var(--serif);font-size:1.75rem;font-weight:700;line-height:1.15;color:var(--navy);text-wrap:balance}
+.art-by{font-size:.875rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.art-www{display:grid;grid-template-columns:auto 1fr;gap:2px var(--s3);font-size:.9375rem}
+.art-www dt{font-weight:800;color:var(--ink-2)}
+.art-story{font-family:var(--serif);font-size:1.0625rem;line-height:1.6;white-space:pre-line}
+.art-quote{border-left:3px solid var(--gold);padding-left:var(--s3);font-family:var(--serif);font-style:italic;font-size:1.125rem;line-height:1.5}
+.art-quote cite{display:block;font-family:var(--ff);font-style:normal;font-size:.875rem;font-weight:800;color:var(--ink-2);margin-top:2px}
+.art-close{font-style:italic;font-weight:600;color:var(--ink-2)}
+.art-notes{border-top:1px solid var(--line);padding-top:var(--s3)}
+.art-notes summary{cursor:pointer;font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.art-notes ol{padding-left:1.3em;display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s2);font-size:.9375rem}
+.art-notes b{display:block}
+.art-notes span{white-space:pre-line;color:var(--ink-2)}
+.sheet .del{align-self:center;margin-top:var(--s2);color:var(--hot)}
+.btn-danger{background:var(--hot);color:var(--on-team)}
+@media (hover:hover){ .btn-danger:hover{filter:brightness(1.1)} }
+
+/* Interview sheets on screen, for copying onto paper */
+.copy{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3) var(--s4);background:var(--sunken);border-radius:var(--r2)}
+.copy h3{font-size:1rem;font-weight:800}
+.copy ol{padding-left:1.3em;display:flex;flex-direction:column;gap:2px;font-size:.9375rem}
+
+/* ---------- printed sheets (only inside #print-area) ----------
+   A dark-mode device would otherwise print dark page margins */
+@media print{ :root{color-scheme:light !important} }
+.sh-meta{display:flex;gap:18pt;font-size:11pt;margin-bottom:12pt}
+.sh-meta span{flex:1;border-bottom:.75pt solid #999;padding-bottom:2pt}
+.sh-q{break-inside:avoid;page-break-inside:avoid;margin-bottom:12pt}
+.sh-q b{font-size:12pt}
+.sh .p-lines{gap:16pt}
+.sh-f{break-inside:avoid;page-break-inside:avoid;margin-bottom:10pt}
+.sh-f b{font-size:11pt}
+.sh-tips{border:1pt solid #999;border-radius:4pt;padding:6pt 8pt;font-size:9.5pt;margin-top:4pt}
+.np-mast{text-align:center;border-bottom:3pt double #000;padding-bottom:4pt;margin-bottom:12pt}
+.np-name{font-family:var(--serif);font-size:34pt;font-weight:700;line-height:1.05;letter-spacing:-.01em}
+.np-date{display:flex;justify-content:space-between;gap:12pt;border-top:1pt solid #000;margin-top:6pt;padding-top:3pt;font-size:8.5pt;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.np-arts{column-count:2;column-gap:18pt;column-rule:.75pt solid #aaa}
+.np-arts.one{column-count:1}
+.np-arts.one .np-story{column-count:2;column-gap:18pt}
+.np-art{break-inside:avoid;page-break-inside:avoid;margin-bottom:14pt;padding-bottom:10pt;border-bottom:.75pt solid #aaa}
+.np-head{font-family:var(--serif);font-size:20pt;font-weight:700;line-height:1.1;margin-bottom:4pt}
+.np-arts.one .np-head{font-size:28pt;text-align:center}
+.np-by{font-size:8.5pt;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3pt}
+.np-arts.one .np-by,.np-arts.one .np-www{text-align:center}
+.np-www{font-size:9pt;color:#333;margin-bottom:6pt}
+.np-story{font-family:var(--serif);font-size:11pt;line-height:1.45;white-space:pre-line}
+.np-quote{font-family:var(--serif);font-style:italic;font-size:13pt;line-height:1.35;margin:8pt 0;padding:5pt 0;border-top:1pt solid #000;border-bottom:1pt solid #000;text-align:center}
+.np-quote span{display:block;font-family:var(--ff);font-style:normal;font-size:8.5pt;font-weight:800;margin-top:2pt}
+.np-close{font-size:10pt;font-style:italic}
+
+@media (max-width:380px){
+  .dk-step{font-size:.6875rem}
+  .qpick{font-size:.9375rem}
+}
+@media (pointer:coarse){ .chip{min-height:44px} }
+@media (min-width:700px) and (min-height:600px){
+  .news{font-size:clamp(1.0625rem,1.2vmin + 6px,1.375rem)}
+  .dk{padding:var(--s4) var(--s4) var(--s4) var(--s5);gap:var(--s3)}
+  .dk-name{font-size:1.375rem}
+  .dk-sub{font-size:1.0625rem}
+  .dk-step{min-height:72px;font-size:.9375rem;gap:var(--s1)}
+  .dk-step .mk{width:28px;height:28px;font-size:.875rem}
+  .chip{font-size:1rem;min-height:44px;padding:var(--s1) var(--s4)}
+  .qpick{font-size:1.125rem;min-height:56px}
+  .chosen li{font-size:1.0625rem;min-height:52px}
+  .count{font-size:1rem}
+  .qcard{min-height:320px}
+  .qcard .paper-title{font-size:clamp(2.25rem,5vmin + 4px,3.5rem)}
+  .qcard .follow{font-size:clamp(1rem,1vmin + 8px,1.25rem)}
+  #s-ask textarea{min-height:140px;font-size:1.125rem}
+  .mynotes .nq{font-size:1.0625rem}
+  .mynotes .na{font-size:1rem}
+  .fields .input{font-size:1.0625rem}
+  .w-head{font-size:1.375rem}
+  .onair{font-size:clamp(1.125rem,1.6vmin + 6px,1.5rem);padding:var(--s2) var(--s5)}
+  .onair .lamp{width:16px;height:16px}
+  #s-air{flex:1 1 auto;min-height:0}
+  #s-air .cue{flex:1 1 auto;min-height:240px}
+  .cue-t{font-size:clamp(2.25rem,7.2vmin,4.5rem)}
+  .cue-t.s{font-size:clamp(1.625rem,4.2vmin,2.75rem)}
+  .cue-t.xs{font-size:clamp(1.25rem,3vmin,2rem)}
+  .cue-say{font-size:clamp(1.0625rem,1.4vmin + 6px,1.375rem)}
+  .cue-rows .k{font-size:clamp(.875rem,.8vmin + 6px,1.0625rem)}
+  .cue-rows .v{font-size:clamp(1.75rem,4.4vmin,3rem)}
+  .cue-dots i{width:12px;height:12px}
+  .stage.mini{width:clamp(170px,min(26vmin,100vh - 620px),260px)}
+  .stage.mini .clock{font-size:calc(clamp(170px,min(26vmin,100vh - 620px),260px) * .26)}
+  .sign{font-size:clamp(3rem,9vmin,6rem);padding:clamp(32px,7vmin,80px) var(--s5)}
+  #s-desk{max-width:860px;width:100%;margin:0 auto}
+  .clips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .art-h{font-size:2.25rem}
+  .art-story{font-size:1.1875rem}
+}
+/* Landscape: the long lists start at the top, and the notes stay in view while writing */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  #s-plan > .hero,#s-write > .hero{align-self:start}
+  #s-write > .hero{position:sticky;top:var(--s4);max-height:calc(100vh - 2 * var(--s4));max-height:calc(100dvh - 2 * var(--s4));overflow-y:auto}
+  #s-plan > .top,#s-write > .top{align-self:end}
+  #s-air{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}
+  #s-air > .cue{align-self:stretch;max-height:760px}
+  .stage.mini{width:clamp(170px,min(24vw,100vh - 470px),280px)}
+  .stage.mini .clock{font-size:calc(clamp(170px,min(24vw,100vh - 470px),280px) * .26)}
+}
+/* Wide menu: the archive sits under the settings, beside Start */
+@media (min-width:960px) and (min-height:600px){
+  #setup{grid-row:1}
+  .deck{grid-row:2;align-self:start}
+}
+@media (prefers-reduced-motion: reduce){ .onair[data-on="true"] .lamp{animation:none} }
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-8-12.html">&larr; Ages 8 to 12</a>
+
+      <header class="masthead">
+        <!-- A newspaper and a reporter's microphone -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <g transform="rotate(-7 64 50)">
+            <rect class="k-paper" x="16" y="12" width="94" height="78" rx="3"/>
+            <rect class="k-head" x="24" y="20" width="78" height="10" rx="2"/>
+            <rect class="k-photo" x="70" y="37" width="32" height="27" rx="2"/>
+            <path class="k-lines" d="M24 40h38M24 47h38M24 54h38M24 61h38M24 71h78M24 79h56"/>
+          </g>
+          <g transform="rotate(16 130 58)">
+            <rect class="k-handle" x="123" y="58" width="14" height="40" rx="6"/>
+            <rect class="k-flag" x="114" y="49" width="32" height="18" rx="3"/>
+            <text class="k-flagt" x="130" y="61.5" text-anchor="middle">NEWS</text>
+            <circle class="k-mic" cx="130" cy="31" r="18"/>
+            <path class="k-grille" d="M117 25h26M114 31h32M117 37h26M122 19h16M122 43h16"/>
+          </g>
+        </svg>
+        <h1>Reporter for a Day</h1>
+        <p class="lede">Interview a grandparent or aunt with five good questions, write up the best story, then give a one-minute news report to the family.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Listening</li><li>Note-taking</li><li>Writing</li><li>Family history</li>
+        </ul>
+        <blockquote class="opening">
+          “We will not hide them from their children, shewing to the generation to come the praises of the LORD, and his strength, and his wonderful works that he hath done.”
+          <cite>Psalm 78:4</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Newsroom in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Reporters</legend>
+        <div class="nlist two" id="rlist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-reporter">+ Add a reporter</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your newspaper</legend>
+        <label class="sr-only" for="paper-name">Newspaper name</label>
+        <input class="input" id="paper-name" type="text" maxlength="40" autocomplete="off" placeholder="The Family Times"/>
+        <p class="hint">The name at the top of your printed newspaper.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Time on air</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="mins" id="m1" value="1"/><label for="m1">1 minute</label>
+          <input type="radio" name="mins" id="m2" value="2"/><label for="m2">2 minutes</label>
+        </div>
+        <p class="hint" id="mins-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A news jingle when you go on air, and applause at the end.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>A pencil and paper or a notebook for each reporter</li>
+          <li>A grandparent, aunt, uncle or older friend to interview</li>
+          <li>About 15 minutes for each interview</li>
+          <li>A spot to stand for the news report</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Open the newsroom</button>
+      <div class="menu-links">
+        <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+        <button class="btn btn-quiet" type="button" id="archive-open" aria-keyshortcuts="A">The archive<kbd class="kb" aria-hidden="true">A</kbd></button>
+      </div>
+    </div>
+
+    <section class="deck" aria-labelledby="deck-title">
+      <div class="deck-head">
+        <h2 class="label" id="deck-title">The archive</h2>
+        <span class="count" id="deck-count"></span>
+      </div>
+      <p>Reports are kept in this browser, on this device only. Save them to a file now and then, so they’re safe.</p>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="deck-read">Read them</button>
+        <button class="btn btn-secondary" type="button" id="deck-save">Save to a file</button>
+        <button class="btn btn-secondary" type="button" id="deck-open">Open a file</button>
+      </div>
+      <p class="msg" id="deck-msg" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Reporter for a Day</h1>
+    <button class="btn btn-quiet" type="button" id="open-archive">Archive</button>
+  </div>
+
+  <div class="panel">
+    <!-- The newsroom desk -->
+    <section class="step single" id="s-desk" aria-labelledby="desk-title" hidden>
+      <div class="center">
+        <p class="kicker" id="desk-date"></p>
+        <h2 id="desk-title" tabindex="-1">The newsroom</h2>
+      </div>
+      <p class="news" id="desk-news" hidden></p>
+      <div class="desk" id="desk"></div>
+      <button class="btn btn-primary big" type="button" id="desk-go"><span class="bl"></span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      <button class="btn btn-secondary" type="button" id="open-sheets" aria-keyshortcuts="S"><span class="bl">Interview sheets</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+    </section>
+
+    <!-- Choosing five questions -->
+    <section class="step" id="s-plan" aria-labelledby="plan-title" hidden>
+      <div class="top fields">
+        <div>
+          <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="plan-kicker"></span></p>
+          <h2 id="plan-title" tabindex="-1">Choose five questions</h2>
+        </div>
+        <div class="field">
+          <label class="label" for="subject">Who will you interview?</label>
+          <input class="input" id="subject" type="text" maxlength="40" autocomplete="off" placeholder="Like Grandma Rose or Aunt Jen"/>
+        </div>
+      </div>
+      <div class="hero bank">
+        <div class="chips" id="themes" role="group" aria-label="Question topics"></div>
+        <div class="qlist" id="qlist"></div>
+        <form class="own" id="own-form" novalidate>
+          <label class="sr-only" for="own-q">Write your own question</label>
+          <input class="input" id="own-q" type="text" maxlength="140" autocomplete="off" placeholder="Or write your own question"/>
+          <button class="btn btn-secondary" type="submit">Add</button>
+        </form>
+      </div>
+      <div class="side">
+        <div class="side-head"><h3 class="label">Your questions</h3><span class="count" id="chosen-count"></span></div>
+        <ol class="chosen" id="chosen"></ol>
+        <p class="err" id="plan-err" role="alert" hidden></p>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="plan-pick" aria-keyshortcuts="P"><span class="bl">Pick for me</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+          <button class="btn btn-team" type="button" id="plan-done"><span class="bl">Done</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- The interview -->
+    <section class="step" id="s-ask" aria-labelledby="ask-q" hidden>
+      <div class="top center">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="ask-kicker"></span></p>
+      </div>
+      <div class="paper hero qcard">
+        <div class="paper-top"><span>Ask</span><span class="num" id="ask-num"></span></div>
+        <p class="paper-title" id="ask-q"></p>
+        <p class="follow" id="ask-follow"></p>
+      </div>
+      <div class="side">
+        <div class="field">
+          <label class="label" for="ask-notes">Notes, if you like</label>
+          <textarea class="input" id="ask-notes" rows="3" maxlength="600" placeholder="Key words, names, places and years"></textarea>
+        </div>
+        <p class="tip"><span class="label">Listening tip</span><span id="ask-tip"></span></p>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="ask-back" aria-keyshortcuts="B"><span class="bl">Back</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+          <button class="btn btn-team" type="button" id="ask-next"><span class="bl">Next question</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        </div>
+        <button class="btn btn-quiet" type="button" id="ask-skip" style="align-self:center">We used paper: skip to the report</button>
+      </div>
+    </section>
+
+    <!-- Writing the report -->
+    <section class="step" id="s-write" aria-labelledby="write-title" hidden>
+      <div class="top">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="write-kicker"></span></p>
+        <h2 id="write-title" tabindex="-1">Write your news report</h2>
+      </div>
+      <details class="hero mynotes" id="mynotes">
+        <summary>Your notes</summary>
+        <ol id="notes-list"></ol>
+      </details>
+      <form class="side fields" id="write-form" novalidate>
+        <div class="field">
+          <label class="label" for="w-head">Headline</label>
+          <input class="input w-head" id="w-head" type="text" maxlength="90" autocomplete="off" placeholder="Like: Grandma Rode a Horse to School!"/>
+        </div>
+        <div class="field">
+          <label class="label" for="w-who">Who</label>
+          <input class="input" id="w-who" type="text" maxlength="80" autocomplete="off" placeholder="Like: Grandma Rose, my dad’s mother"/>
+        </div>
+        <div class="field">
+          <label class="label" for="w-where">Where</label>
+          <input class="input" id="w-where" type="text" maxlength="80" autocomplete="off" placeholder="Like: a farm near Brandon, Manitoba"/>
+        </div>
+        <div class="field">
+          <label class="label" for="w-when">When</label>
+          <input class="input" id="w-when" type="text" maxlength="80" autocomplete="off" placeholder="Like: 1962, when she was nine"/>
+        </div>
+        <div class="field">
+          <label class="label" for="w-story">The best story</label>
+          <textarea class="input" id="w-story" rows="5" maxlength="1500" placeholder="Tell the best thing you heard, in a few sentences."></textarea>
+        </div>
+        <div class="field">
+          <label class="label" for="w-quote">A quote</label>
+          <textarea class="input" id="w-quote" rows="2" maxlength="300" placeholder="Something they said, word for word"></textarea>
+        </div>
+        <div class="field">
+          <label class="label" for="w-close">A closing line</label>
+          <input class="input" id="w-close" type="text" maxlength="160" autocomplete="off" placeholder="Like: Back to you in the studio!"/>
+          <div class="sugs" id="sugs" role="group" aria-label="Closing lines to try"></div>
+        </div>
+        <p class="err" id="write-err" role="alert" hidden></p>
+        <button class="btn btn-team" type="submit" id="write-save"><span class="bl">Save the report</span></button>
+      </form>
+    </section>
+
+    <!-- On air -->
+    <section class="step" id="s-air" aria-labelledby="air-kicker" hidden>
+      <div class="top air-top">
+        <p class="onair" id="onair" data-on="false"><span class="lamp" aria-hidden="true"></span><span id="onair-word">On air</span></p>
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="air-kicker"></span></p>
+      </div>
+      <div class="paper hero cue" id="cue">
+        <div class="paper-top"><span id="cue-k"></span><span class="num" id="cue-n"></span></div>
+        <div class="cue-body" id="cue-body" aria-live="polite"></div>
+        <div class="cue-dots" id="cue-dots" aria-hidden="true"></div>
+      </div>
+      <div class="side">
+        <div class="stage mini"><div class="timer" id="timer" data-low="false"></div></div>
+        <p class="left" id="air-msg" aria-live="polite"></p>
+        <button class="btn btn-team big" type="button" id="air-go"><span class="bl">Go on air!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="air-prev" aria-keyshortcuts="B"><span class="bl">Back a card</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+          <button class="btn btn-secondary" type="button" id="air-pause" aria-keyshortcuts="P"><span class="bl">Pause</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Applause -->
+    <section class="step" id="s-clap" aria-labelledby="clap-title" hidden>
+      <div class="hero"><p class="sign" id="sign" data-on="false" aria-hidden="true">Applause</p></div>
+      <div class="side">
+        <h2 class="center" id="clap-title"></h2>
+        <p class="lead center" id="clap-lead"></p>
+        <button class="btn btn-primary big" type="button" id="clap-next"><span class="bl"></span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary" type="button" id="clap-desk" aria-keyshortcuts="N"><span class="bl">Back to the newsroom</span><kbd class="kb" aria-hidden="true">N</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= THE ARCHIVE ================= -->
+<main id="archive" class="view" hidden>
+  <div class="wrap">
+    <button class="btn btn-quiet home" type="button" id="arch-back">&larr; Back</button>
+    <header class="masthead">
+      <h1>The archive</h1>
+      <p class="lede" id="arch-lede"></p>
+    </header>
+    <div class="keep">
+      <p>These reports are kept in this browser, on this device only. Clearing the browser can erase them, so save them to a file and keep it somewhere safe. Opening a file adds its reports here; nothing is removed.</p>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="arch-save">Save to a file</button>
+        <button class="btn btn-secondary" type="button" id="arch-open">Open a file</button>
+      </div>
+      <p class="msg" id="arch-msg" role="status"></p>
+    </div>
+    <div class="eds" id="eds"></div>
+  </div>
+</main>
+
+<!-- ================= INTERVIEW SHEETS ================= -->
+<div class="scrim" id="sheets" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheets-title" aria-describedby="sheets-sub">
+    <h2 id="sheets-title">Interview sheets</h2>
+    <p class="sub" id="sheets-sub">Print a sheet for each reporter, with room for notes and a page to plan the report. No printer? Copy your questions onto paper and leave space under each one.</p>
+    <div class="scroll" id="sheets-list" style="margin-top:var(--s4)"></div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="sheets-print">Print the sheets</button>
+      <button class="btn btn-secondary" type="button" data-close>Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ONE REPORT ================= -->
+<div class="scrim" id="read" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="art-h">
+    <div class="scroll"><article class="art" id="art"></article></div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="read-print">Print it</button>
+      <button class="btn btn-secondary" type="button" data-close>Close</button>
+    </div>
+    <button class="btn btn-quiet del" type="button" id="read-del">Delete this report</button>
+  </div>
+</div>
+
+<!-- ================= ARE YOU SURE? ================= -->
+<div class="scrim" id="confirm" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-sub">
+    <h2 id="cf-title"></h2>
+    <p class="sub" id="cf-sub"></p>
+    <div class="actions">
+      <button class="btn btn-danger" type="button" id="cf-yes"><span class="bl"></span></button>
+      <button class="btn btn-secondary" type="button" id="cf-no" data-close><span class="bl">Cancel</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title">That’s the news!</h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <button class="btn btn-quiet final-file" type="button" id="final-save">Save the archive to a file</button>
+      <p class="msg center" id="final-msg" role="status"></p>
+      <p class="verse">“…shewing to the generation to come the praises of the LORD, and his strength, and his wonderful works that he hath done.” <cite>Psalm 78:4</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="final-print">Print the newspaper</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Each reporter chooses someone to interview, like a grandparent or an aunt, and picks <b>five questions</b>. Stuck? Tap <b>Pick for me</b>.</li>
+          <li>Print the interview sheets, or copy your questions onto paper.</li>
+          <li>Interview! Ask one question at a time, listen well, and jot down key words. You can type notes here too.</li>
+          <li>Write your report: a headline, who, where and when, the best story, a quote, and a closing line.</li>
+          <li>Go on air! Stand up, press <b>Go on air</b>, and tell the family the news while the ON AIR light shines. The cue cards help you remember.</li>
+          <li>Everyone claps, then asks the reporter one question. Every report is kept in the archive, ready to print as a family newspaper.</li>
+        </ol>
+        <h3 class="label">Good interviewing</h3>
+        <ul class="tips">
+          <li>Ask, then wait. Give them time to remember.</li>
+          <li>Ask follow-ups like “What happened next?” or “How did that feel?”</li>
+          <li>Write key words, names, places and years, not whole sentences.</li>
+          <li>Listen for one great sentence and write it word for word. That’s your quote.</li>
+          <li>Say thank you at the end!</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>A younger reporter can team up with an older one who writes the notes.</li>
+          <li>Grown-ups being interviewed: tell the story behind each answer. That’s what makes the news!</li>
+          <li>A grandparent far away? A phone or video call works well.</li>
+        </ul>
+        <h3 class="label">Keeping the reports</h3>
+        <ul class="tips">
+          <li>Reports are kept in this browser, on this device only. Use <b>Save to a file</b> now and then, and keep the file safe.</li>
+          <li>Print the newspaper for the person you interviewed. It makes a lovely thank-you.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button on each screen. <b>A</b> opens the archive from the menu.</li>
+          <li>Questions: <b>P</b> picks for you. Interview: <b>B</b> goes back. On air: <b>B</b> goes back a card and <b>P</b> pauses.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+const THEMES=[
+  {id:'age',name:'When you were my age',qs:[
+    'What did you like to do after school?',
+    'What games did you play with your friends?',
+    'What was your favourite toy?',
+    'What did you want to be when you grew up?',
+    'What was your favourite food?',
+    'What songs did you like to sing?',
+    'How much did a chocolate bar or a bus ride cost?',
+    'What did you do on a snow day?'
+  ]},
+  {id:'school',name:'School and work',qs:[
+    'What was your school like?',
+    'How did you get to school each day?',
+    'Who was your favourite teacher, and why?',
+    'What was your best subject?',
+    'Did you ever get in trouble at school?',
+    'What was your first job?',
+    'How much were you paid at your first job?',
+    'Which job did you like best?'
+  ]},
+  {id:'home',name:'Home and family',qs:[
+    'Where did you grow up?',
+    'What was your house like?',
+    'Who was in your family?',
+    'What chores did you have?',
+    'What did your family do together on holidays?',
+    'What was Christmas like when you were young?',
+    'Did you have a pet?',
+    'What do you still have from your parents?'
+  ]},
+  {id:'faith',name:'Faith',qs:[
+    'What church did you go to when you were young?',
+    'Who taught you about Jesus?',
+    'What is your favourite Bible story or verse?',
+    'Which hymn or song means a lot to you?',
+    'Can you tell me about a time God helped you?',
+    'How did your family pray together?'
+  ]},
+  {id:'funny',name:'Funny stories',qs:[
+    'What is the funniest thing that ever happened to you?',
+    'What was the silliest thing you did as a kid?',
+    'What is a funny story about one of my parents as a child?',
+    'Did you ever get lost?',
+    'What was the biggest mess you ever made?',
+    'What joke always makes you laugh?'
+  ]},
+  {id:'advice',name:'Advice',qs:[
+    'What is the best advice anyone gave you?',
+    'What do you wish you had known at my age?',
+    'What are you most thankful for?',
+    'What makes a good friend?',
+    'What should I never forget?',
+    'What do you hope for our family?'
+  ]}
+];
+const FOLLOWS=['Then ask: “What happened next?”','Then ask: “How did that feel?”','Then ask: “Can you tell me more?”',
+  'Then ask: “Who else was there?”','Then ask: “Why do you think that was?”'];
+const TIPS=[
+  'Look at the person, nod, and let them finish before you write.',
+  'Write key words, not whole sentences.',
+  'If they say a name, a place or a year, write it down.',
+  'It’s fine to be quiet for a moment. Give them time to remember.',
+  'Listen for one great sentence and copy it word for word. That’s your quote!'
+];
+const SIGNOFFS=['Back to you in the studio!','And that’s the news for today!','This is {name}, reporting for {paper}.'];
+const MINS_HINT={1:'One minute is perfect for a first report.',2:'Two minutes gives time for a longer story.'};
+const STAGE_WORDS=['choosing questions','interviewing','writing','ready for air','on air ✓'];
+const STEPS=['Questions','Interview','Report','On air'];
+const MAX_REPORTERS=6, QS=5, MAX_ARCHIVE=500, MAX_OWN=60;
+const FIELDS=['head','who','where','when','story','quote','close'];
+const LIMIT={head:90,who:80,where:80,when:80,story:1500,quote:300,close:160,q:140,note:600,subject:40};
+
+/* ============================================================
+   STATE
+   Reports go into the archive the moment they're saved, so a
+   newsroom left half done never loses a finished report.
+   ============================================================ */
+const KEY='reporter';
+const settings={names:[],reporters:2,paper:'',mins:1,sound:true};
+let saved=null, archive=[], own=[];
+const g={live:false,state:'',reporters:[],cur:0,date:'',sheets:false,done:false,news:null,
+  theme:'age',qpos:0,cards:[],card:0,air:'ready',timeUp:false};
+
+const str=(v,max)=>typeof v==='string' ? v.slice(0,max) : '';
+const strs=(a,n,max)=>Array.isArray(a) ? a.slice(0,n).map(s=>str(s,max)) : [];
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/, ID_RE=/^[a-z0-9]{4,24}$/;
+const blankRep=()=>({head:'',who:'',where:'',when:'',story:'',quote:'',close:''});
+const paperName=()=>settings.paper.trim()||'The Family Times';
+
+function validRep(r){ return !!r && FIELDS.every(f=>typeof r[f]==='string' && r[f].length<=LIMIT[f]); }
+function validReporter(r){
+  return !!r && typeof r.name==='string' && r.name.length<=16 && typeof r.subject==='string' && r.subject.length<=LIMIT.subject &&
+    Array.isArray(r.qs) && r.qs.length<=QS && r.qs.every(q=>typeof q==='string' && q.trim() && q.length<=LIMIT.q) &&
+    Array.isArray(r.notes) && r.notes.length===r.qs.length && r.notes.every(n=>typeof n==='string' && n.length<=LIMIT.note) &&
+    typeof r.asked==='boolean' && typeof r.written==='boolean' && typeof r.aired==='boolean' && validRep(r.rep) &&
+    (!r.written || !!r.rep.head.trim()) && typeof r.rid==='string' && (r.rid==='' || ID_RE.test(r.rid));
+}
+function validGame(d){
+  return !!d && Array.isArray(d.reporters) && d.reporters.length>=1 && d.reporters.length<=MAX_REPORTERS &&
+    d.reporters.every(validReporter) && typeof d.date==='string' && DATE_RE.test(d.date) && typeof d.sheets==='boolean';
+}
+/* A report from storage or a file: trimmed to size, or null if it isn't one */
+function cleanReport(r){
+  if(!r || typeof r!=='object' || typeof r.id!=='string' || !ID_RE.test(r.id) || typeof r.date!=='string' || !DATE_RE.test(r.date)) return null;
+  const o={id:r.id,date:r.date,by:str(r.by,16).trim(),subj:str(r.subj,LIMIT.subject).trim()};
+  FIELDS.forEach(f=>{ o[f]=str(r[f],LIMIT[f]); });
+  o.qs=strs(r.qs,QS,LIMIT.q); o.notes=strs(r.notes,QS,LIMIT.note);
+  return o.by && o.head.trim() ? o : null;
+}
+function cleanReports(list){
+  const seen=new Set();
+  return (Array.isArray(list) ? list : []).map(cleanReport).filter(r=>r && !seen.has(r.id) && seen.add(r.id));
+}
+function cleanOwn(list){
+  return [...new Set((Array.isArray(list) ? list : []).filter(q=>typeof q==='string').map(q=>q.trim().slice(0,LIMIT.q)).filter(Boolean))].slice(-MAX_OWN);
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  archive=cleanReports(d.archive).slice(-MAX_ARCHIVE);
+  own=cleanOwn(d.own);
+  settings.names=FF.names(settings.names,MAX_REPORTERS,16);
+  settings.reporters=FF.int(settings.reporters,1,MAX_REPORTERS,2);
+  settings.paper=str(settings.paper,40);
+  settings.mins=FF.oneOf(+settings.mins,[1,2],1);
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+let storeOk=true;
+function store(){
+  storeOk=FF.save(KEY,{s:settings,game:saved,archive,own});
+  if(!storeOk) FF.announce('This device is full, so the newest changes weren’t kept. Save the archive to a file now.');
+}
+function saveGame(){
+  clearTimeout(soonTimer); soonTimer=0;
+  if(g.live && !g.done){
+    saved={reporters:g.reporters.map(r=>({name:r.name,subject:r.subject,qs:r.qs.slice(),notes:r.notes.slice(),asked:r.asked,
+      written:r.written,rep:Object.assign({},r.rep),rid:r.rid,aired:r.aired})),date:g.date,sheets:g.sheets};
+  }
+  store();
+}
+/* While someone types, save a moment after they stop */
+let soonTimer=0;
+function saveSoon(){ clearTimeout(soonTimer); soonTimer=setTimeout(saveGame,500); }
+const flush=()=>{ if(soonTimer) saveGame(); };
+
+/* ============================================================
+   THE NEWSROOM
+   Each reporter moves through four steps: questions, interview,
+   report and on air. The big button always offers the next one.
+   ============================================================ */
+const timer=FF.timer($('timer'),{onEnd:timeUp});
+const rep=()=>g.reporters[g.cur];
+
+/* 0 questions, 1 interview, 2 report, 3 on air, 4 done */
+function stageOf(r){
+  if(r.written) return r.aired ? 4 : 3;
+  if(r.qs.length<QS || !r.subject) return 0;
+  return r.asked ? 2 : 1;
+}
+function nextUp(){
+  const st=g.reporters.map(stageOf), low=Math.min(...st);
+  if(low>=4) return {act:'finish',k:-1};
+  if(low===1 && !g.sheets) return {act:'sheets',k:-1};
+  return {act:['plan','ask','write','air'][low],k:st.indexOf(low)};
+}
+function setState(name,focusEl){
+  g.state=name;
+  $('game').classList.toggle('tall',['desk','plan','write'].includes(name));
+  FF.step(name,focusEl);
+  $('open-archive').disabled = name==='air';
+}
+FF.mainButton=()=>{
+  const id={desk:'desk-go',plan:'plan-done',ask:'ask-next',write:'write-save',air:'air-go',clap:'clap-next'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+
+function longDate(d){
+  const [y,m,day]=d.split('-').map(Number);
+  return new Date(y,m-1,day).toLocaleDateString('en-CA',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+function showDesk(news){
+  stopAir();
+  if(news!==undefined) g.news=news;
+  $('desk-date').textContent=longDate(g.date);
+  const box=$('desk');
+  box.innerHTML='';
+  g.reporters.forEach((r,k)=>{
+    const st=stageOf(r), row=document.createElement('div');
+    row.className='dk'; row.dataset.team=k%6;
+    row.innerHTML='<div class="dk-who"><span class="dk-name"></span><span class="dk-sub"></span></div><div class="dk-steps"></div>';
+    row.querySelector('.dk-name').textContent=r.name;
+    row.querySelector('.dk-sub').textContent = r.subject ? `interviewing ${r.subject}` : 'hasn’t chosen who to interview yet';
+    const steps=row.querySelector('.dk-steps');
+    STEPS.forEach((word,s)=>{
+      const can = s===0 || (s<3 ? r.qs.length===QS && !!r.subject : r.written);
+      const state = s===1 && st>=2 && !r.asked ? 'skip' : s<st ? 'done' : s===st ? 'next' : 'todo';
+      const b=document.createElement('button');
+      b.type='button'; b.className='dk-step'; b.dataset.k=k; b.dataset.s=s; b.dataset.st=state; b.disabled=!can;
+      b.innerHTML=`<span class="mk" aria-hidden="true">${state==='done' ? '✓' : state==='skip' ? '–' : s+1}</span><span></span>`;
+      b.lastChild.textContent=word;
+      b.setAttribute('aria-label',`${r.name}: ${word}, ${{done:'done',skip:'done on paper',next:'next',todo:'not yet'}[state]}`);
+      steps.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+  const n=$('desk-news');
+  n.hidden=!g.news;
+  if(g.news){ n.textContent=g.news.text; n.dataset.tone=g.news.tone||''; }
+  const up=nextUp(), who=up.k>=0 ? g.reporters[up.k].name : '';
+  FF.setLabel($('desk-go'),{
+    plan:`${who}, choose your questions`, ask:`${who}, start your interview`, write:`${who}, write your report`,
+    air:`${who}, you’re on air!`, sheets:'Get the interview sheets', finish:'That’s the news! Finish up'
+  }[up.act]);
+  $('open-sheets').disabled=!g.reporters.some(r=>r.qs.length);
+  $('open-sheets').hidden = up.act==='sheets';
+  setState('desk',$('desk-go'));
+  if(g.news) FF.announce(g.news.text);
+}
+function deskGo(){
+  if(g.state!=='desk') return;
+  const up=nextUp();
+  if(up.act==='finish') finish();
+  else if(up.act==='sheets') openSheets();
+  else openStep(up.k,['plan','ask','write','air'].indexOf(up.act));
+}
+function openStep(k,s){
+  if(s===0) showPlan(k);
+  else if(s===1) showAsk(k,0);
+  else if(s===2) showWrite(k);
+  else showAir(k);
+}
+
+/* ---------- choosing questions ---------- */
+function themeList(){ return own.length ? THEMES.concat({id:'own',name:'Our questions',qs:own}) : THEMES; }
+function showPlan(k){
+  g.cur=k;
+  const r=rep();
+  if(!themeList().some(t=>t.id===g.theme)) g.theme='age';
+  $('s-plan').dataset.team=k%6;
+  $('plan-kicker').textContent=`${r.name}’s questions`;
+  $('subject').value=r.subject;
+  $('plan-err').hidden=true;
+  paintThemes(); paintBank(); paintChosen();
+  setState('plan',$('plan-title'));
+}
+function paintThemes(){
+  $('themes').innerHTML=themeList().map(t=>`<button class="chip" type="button" data-t="${t.id}" aria-pressed="${t.id===g.theme}">${FF.esc(t.name)}</button>`).join('');
+}
+function paintBank(){
+  const r=rep(), t=themeList().find(x=>x.id===g.theme)||THEMES[0];
+  const box=$('qlist');
+  box.innerHTML='';
+  t.qs.forEach((q,i)=>{
+    const row=document.createElement('div');
+    row.className='qrow';
+    row.innerHTML=`<button class="qpick" type="button" data-i="${i}" aria-pressed="${r.qs.includes(q)}"><span class="qt"></span><span class="tk" aria-hidden="true">✓</span></button>`+
+      (t.id==='own' ? `<button class="x-btn" type="button" data-del="${i}">&times;</button>` : '');
+    row.querySelector('.qt').textContent=q;
+    const x=row.querySelector('.x-btn');
+    if(x) x.setAttribute('aria-label',`Take “${q}” off our list`);
+    box.appendChild(row);
+  });
+}
+function paintChosen(){
+  const r=rep(), box=$('chosen');
+  box.innerHTML='';
+  for(let i=0;i<QS;i++){
+    const li=document.createElement('li'), q=r.qs[i];
+    li.className=q ? '' : 'empty';
+    li.innerHTML=`<span class="n" aria-hidden="true">${i+1}</span><span class="q"></span>`+
+      (q ? `<button class="x-btn" type="button" data-i="${i}">&times;</button>` : '');
+    li.querySelector('.q').textContent = q || (i===r.qs.length ? 'Tap a question to add it' : '');
+    if(q) li.querySelector('.x-btn').setAttribute('aria-label',`Take off question ${i+1}`);
+    box.appendChild(li);
+  }
+  const left=QS-r.qs.length;
+  $('chosen-count').textContent=`${r.qs.length} of ${QS}`;
+  FF.setLabel($('plan-done'), left ? `Choose ${left} more` : 'Done');
+  $('plan-pick').disabled=!left;
+}
+function addQ(q){
+  const r=rep();
+  if(r.qs.includes(q)) return true;
+  if(r.qs.length>=QS) return false;
+  r.qs.push(q); r.notes.push('');
+  return true;
+}
+function toggleQ(i){
+  if(g.state!=='plan') return;
+  const r=rep(), t=themeList().find(x=>x.id===g.theme), q=t && t.qs[i];
+  if(!q) return;
+  const at=r.qs.indexOf(q);
+  if(at>=0){ r.qs.splice(at,1); r.notes.splice(at,1); FF.announce(`Taken off: ${q}`); }
+  else if(!addQ(q)){ planErr('You have five questions already. Take one off first.'); return; }
+  else{ FF.sfx('tap'); FF.announce(`Question ${r.qs.length}: ${q}`); }
+  $('plan-err').hidden=true;
+  saveGame(); paintBank(); paintChosen();
+  const b=$('qlist').querySelector(`.qpick[data-i="${i}"]`);
+  if(b) b.focus({preventScroll:true});
+}
+function dropQ(i){
+  const r=rep();
+  if(g.state!=='plan' || !r.qs[i]) return;
+  const q=r.qs[i];
+  r.qs.splice(i,1); r.notes.splice(i,1);
+  saveGame(); paintBank(); paintChosen();
+  FF.announce(`Taken off: ${q}`);
+  const x=$('chosen').querySelectorAll('.x-btn');
+  if(x.length) x[Math.min(i,x.length-1)].focus(); else $('qlist').querySelector('.qpick').focus();
+}
+/* One from each topic, in a mixed-up order, until there are five */
+function pickForMe(){
+  if(g.state!=='plan') return;
+  const r=rep(), themes=FF.shuffle(THEMES.slice());
+  for(let i=0,guard=0;r.qs.length<QS && guard<300;i++,guard++){
+    const t=themes[i%themes.length];
+    if(i<themes.length && r.qs.some(q=>t.qs.includes(q))) continue;
+    addQ(FF.pick(t.qs));
+  }
+  $('plan-err').hidden=true;
+  saveGame(); paintBank(); paintChosen();
+  FF.sfx('flip');
+  FF.announce('Five questions chosen: '+r.qs.join(' '));
+  $('plan-done').focus({preventScroll:true});
+}
+function addOwn(){
+  let q=$('own-q').value.trim().replace(/\s+/g,' ').slice(0,LIMIT.q-1);
+  if(!q) return;
+  if(!/[?.!]$/.test(q)) q+='?';
+  q=FF.cap(q);
+  if(!own.includes(q) && !THEMES.some(t=>t.qs.includes(q))){ own.push(q); own=own.slice(-MAX_OWN); }
+  const added=addQ(q);
+  $('own-q').value='';
+  if(own.includes(q)) g.theme='own';
+  saveGame(); paintThemes(); paintBank(); paintChosen();
+  if(added){ $('plan-err').hidden=true; FF.announce(`Added: ${q}`); }
+  else planErr('Saved in Our questions. You have five already, so take one off to use it.');
+}
+function dropOwn(i){
+  const q=own[i];
+  if(q===undefined) return;
+  own.splice(i,1);
+  if(!own.length) g.theme='age';
+  saveGame(); paintThemes(); paintBank(); paintChosen();
+  FF.announce(`Taken off our list: ${q}`);
+  $('own-q').focus();
+}
+function planErr(text){ $('plan-err').textContent=text; $('plan-err').hidden=false; FF.sfx('no'); }
+function planDone(){
+  if(g.state!=='plan') return;
+  const r=rep();
+  r.subject=$('subject').value.trim().replace(/\s+/g,' ').slice(0,LIMIT.subject);
+  if(!r.subject){ planErr('Who will you interview? Type their name at the top.'); $('subject').focus(); return; }
+  if(r.qs.length<QS){ planErr(`Choose ${FF.plural(QS-r.qs.length,'more question','more questions')}, or tap Pick for me.`); return; }
+  if(!r.written && !r.rep.who) r.rep.who=r.subject;
+  saveGame();
+  showDesk({text:`${r.name} is ready to interview ${r.subject}.`,tone:'good'});
+}
+
+/* ---------- the interview ---------- */
+function showAsk(k,i){
+  g.cur=k; g.qpos=i||0;
+  const r=rep();
+  $('s-ask').dataset.team=k%6;
+  $('ask-kicker').textContent=`${r.name} interviews ${r.subject}`;
+  paintAsk();
+  setState('ask',$('ask-next'));
+  FF.announce(`Question ${g.qpos+1}: ${r.qs[g.qpos]}`);
+}
+function paintAsk(){
+  const r=rep(), i=g.qpos;
+  $('ask-num').textContent=`Question ${i+1} of ${r.qs.length}`;
+  $('ask-q').textContent=r.qs[i];
+  $('ask-follow').textContent=FOLLOWS[(i+g.cur)%FOLLOWS.length];
+  $('ask-notes').value=r.notes[i]||'';
+  $('ask-tip').textContent=TIPS[i%TIPS.length];
+  $('ask-back').disabled = i===0;
+  FF.setLabel($('ask-next'), i<r.qs.length-1 ? 'Next question' : 'Finish the interview');
+}
+function askMove(d){
+  if(g.state!=='ask') return;
+  const r=rep(), i=g.qpos+d;
+  saveGame();
+  if(i<0) return;
+  if(i>=r.qs.length){
+    r.asked=true; saveGame();
+    FF.sfx('yes');
+    showDesk({text:`${r.name}’s interview is done. Say thank you to ${r.subject}!`,tone:'good'});
+    return;
+  }
+  g.qpos=i;
+  paintAsk();
+  FF.arm();
+  if(d>0) FF.sfx('flip');
+  FF.announce(`Question ${i+1}: ${r.qs[i]}`);
+  if(i===0) $('ask-next').focus({preventScroll:true});
+}
+
+/* ---------- writing the report ---------- */
+function showWrite(k){
+  g.cur=k;
+  const r=rep();
+  $('s-write').dataset.team=k%6;
+  $('write-kicker').textContent=`${r.name} · interviewing ${r.subject}`;
+  if(!r.rep.who && !r.written) r.rep.who=r.subject;
+  FIELDS.forEach(f=>{ $('w-'+f).value=r.rep[f]; });
+  const list=$('notes-list');
+  list.innerHTML='';
+  r.qs.forEach((q,i)=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span class="nq"></span><span class="na"></span>';
+    li.querySelector('.nq').textContent=q;
+    const a=li.querySelector('.na'), note=(r.notes[i]||'').trim();
+    a.textContent = note || 'Notes on paper';
+    a.classList.toggle('none',!note);
+    list.appendChild(li);
+  });
+  $('mynotes').open = window.matchMedia('(min-width:760px) and (min-height:600px) and (orientation:landscape)').matches || r.notes.some(n=>n.trim());
+  $('sugs').innerHTML=SIGNOFFS.map((s,i)=>`<button class="chip" type="button" data-i="${i}">${FF.esc(signoff(s))}</button>`).join('');
+  $('write-err').hidden=true;
+  FF.setLabel($('write-save'), r.written ? 'Save the changes' : 'Save the report');
+  setState('write',$('write-title'));
+}
+const signoff=s=>s.replace('{name}',rep().name).replace('{paper}',paperName());
+function writeErr(text,field){ $('write-err').textContent=text; $('write-err').hidden=false; FF.sfx('no'); $(field).focus(); }
+function saveWrite(){
+  if(g.state!=='write') return;
+  const r=rep();
+  FIELDS.forEach(f=>{ r.rep[f]=$('w-'+f).value.trim().slice(0,LIMIT[f]); });
+  if(!r.rep.head){ writeErr('Every report needs a headline.','w-head'); return; }
+  if(!r.rep.story){ writeErr('Write the best story, even just two or three sentences.','w-story'); return; }
+  const was=r.written;
+  r.written=true;
+  const at=archive.findIndex(a=>a.id===r.rid);
+  const entry=Object.assign({id:at>=0 ? r.rid : newId(),date:at>=0 ? archive[at].date : FF.today(),by:r.name,subj:r.subject},
+    r.rep,{qs:r.qs.slice(),notes:r.notes.slice()});
+  if(at>=0) archive[at]=entry;
+  else{ archive.push(entry); if(archive.length>MAX_ARCHIVE) archive.splice(0,archive.length-MAX_ARCHIVE); }
+  r.rid=entry.id;
+  saveGame();
+  FF.sfx('yes');
+  showDesk({text: was ? `${r.name}’s report is updated in the archive.` : `${r.name}’s report is saved in the archive.`,tone:'good'});
+}
+
+/* ---------- on air ---------- */
+function cardsFor(r){
+  const p=r.rep, out=[{k:'Headline',t:p.head,say:`Start with: “Good evening! I’m ${r.name}, and here is the news.”`}];
+  const www=[['Who',p.who],['Where',p.where],['When',p.when]].filter(x=>x[1].trim());
+  if(www.length) out.push({k:'Who, where, when',rows:www});
+  out.push({k:'The best story',t:p.story});
+  const quote=p.quote.trim().replace(/^["“”']+|["“”']+$/g,'');
+  if(quote) out.push({k:'The quote',t:`“${quote}”`,say:`said ${r.subject}`});
+  out.push({k:'Sign off',t:p.close.trim()||signoff(SIGNOFFS[2])});
+  return out;
+}
+function showAir(k){
+  g.cur=k; g.card=0; g.air='ready'; g.timeUp=false;
+  const r=rep();
+  g.cards=cardsFor(r);
+  $('s-air').dataset.team=k%6;
+  $('air-kicker').textContent=`${r.name} · with news from ${r.subject}`;
+  timer.show(settings.mins*60);
+  paintAir();
+  setState('air',$('air-go'));
+  FF.announce(`${r.name}, get ready. Your headline: ${r.rep.head}`);
+}
+function paintAir(){
+  const c=g.cards[g.card], last=g.card>=g.cards.length-1, live=g.air==='live';
+  $('onair').dataset.on=String(live);
+  $('onair-word').textContent = live ? 'On air' : g.air==='ready' ? 'Stand by' : 'Off air';
+  $('cue-k').textContent=c.k;
+  $('cue-n').textContent=`Card ${g.card+1} of ${g.cards.length}`;
+  const body=$('cue-body');
+  body.innerHTML='';
+  if(c.rows){
+    const box=document.createElement('div');
+    box.className='cue-rows';
+    c.rows.forEach(([k,v])=>{
+      const p=document.createElement('p');
+      p.innerHTML='<span class="k"></span><span class="v"></span>';
+      p.firstChild.textContent=k; p.lastChild.textContent=v;
+      box.appendChild(p);
+    });
+    body.appendChild(box);
+  }else{
+    const t=document.createElement('p');
+    t.className='cue-t'+(c.t.length>300 ? ' xs' : c.t.length>120 ? ' s' : '');
+    t.textContent=c.t;
+    body.appendChild(t);
+  }
+  if(c.say){
+    const s=document.createElement('p');
+    s.className='cue-say'; s.textContent=c.say;
+    body.appendChild(s);
+  }
+  $('cue-dots').innerHTML=g.cards.map((x,i)=>`<i${i===g.card?' class="on"':''}></i>`).join('');
+  $('air-msg').textContent = g.air==='ready' ? 'Stand where everyone can see you. Ready?'
+    : g.timeUp ? 'Time’s up! Finish your sentence and sign off.' : timer.paused() ? 'Paused' : 'Look up at your family as you talk!';
+  FF.setLabel($('air-go'), g.air==='ready' ? 'Go on air!' : (last || g.timeUp) ? 'That’s a wrap' : 'Next card');
+  $('air-prev').disabled = g.air==='ready' || g.card===0;
+  $('air-pause').hidden = g.air!=='live' || g.timeUp;
+  FF.setLabel($('air-pause'), timer.paused() ? 'Keep going' : 'Pause');
+}
+function airGo(){
+  if(g.state!=='air') return;
+  if(g.air==='ready'){
+    g.air='live';
+    timer.start(settings.mins*60);
+    FF.sfx('jingle');
+    paintAir();
+    FF.announce('You’re on air!');
+    return;
+  }
+  if(timer.paused()) timer.resume();
+  if(g.card<g.cards.length-1 && !g.timeUp){ g.card++; paintAir(); FF.sfx('flip'); FF.arm(250); return; }
+  wrap();
+}
+function airPrev(){
+  if(g.state!=='air' || g.air==='ready' || g.card===0) return;
+  g.card--; paintAir(); FF.arm(250);
+}
+function airPause(){
+  if(g.state!=='air' || g.air!=='live' || g.timeUp) return;
+  if(timer.paused()) timer.resume(); else timer.pause();
+  paintAir();
+  FF.announce(timer.paused() ? 'Paused' : 'Back on air');
+}
+function timeUp(){
+  if(g.state!=='air' || g.air!=='live') return;
+  g.timeUp=true;
+  FF.sfx('bonus'); FF.vibrate([200]);
+  paintAir();
+}
+function stopAir(){ timer.stop(); }
+function wrap(){
+  stopAir();
+  g.air='done';
+  const r=rep();
+  r.aired=true;
+  saveGame();
+  showClap();
+}
+const nextOnAir=()=>{
+  const n=g.reporters.length;
+  for(let d=1;d<=n;d++){ const k=(g.cur+d)%n, r=g.reporters[k]; if(r.written && !r.aired) return k; }
+  return -1;
+};
+function showClap(){
+  const r=rep(), next=nextOnAir(), all=g.reporters.every(x=>x.aired);
+  $('s-clap').dataset.team=g.cur%6;
+  $('clap-title').textContent=`Let’s hear it for ${r.name}!`;
+  $('clap-lead').textContent=`Everyone clap! Then ask ${r.name} one question about the story.`;
+  FF.setLabel($('clap-next'), next>=0 ? `Next on air: ${g.reporters[next].name}` : all ? 'That’s the news! Finish up' : 'Back to the newsroom');
+  $('clap-desk').hidden = next<0 && !all;
+  $('sign').dataset.on='false';
+  setState('clap',$('clap-next'));
+  setTimeout(()=>{ $('sign').dataset.on='true'; },FF.reduced.matches ? 0 : 250);
+  FF.sfx('clap');
+  FF.celebrate(FF.teamVars([g.cur]));
+  FF.announce(`${$('clap-title').textContent} ${$('clap-lead').textContent}`);
+}
+function clapNext(){
+  if(g.state!=='clap') return;
+  const next=nextOnAir();
+  if(next>=0) showAir(next);
+  else if(g.reporters.every(x=>x.aired)) finish();
+  else showDesk(null);
+}
+
+/* ---------- interview sheets ---------- */
+function openSheets(){
+  if(!g.live) return;
+  const box=$('sheets-list');
+  box.innerHTML='';
+  g.reporters.filter(r=>r.qs.length).forEach(r=>{
+    const d=document.createElement('div');
+    d.className='copy';
+    d.innerHTML='<h3></h3><ol></ol>';
+    d.querySelector('h3').textContent = r.subject ? `${r.name} interviews ${r.subject}` : r.name;
+    r.qs.forEach(q=>{ const li=document.createElement('li'); li.textContent=q; d.querySelector('ol').appendChild(li); });
+    box.appendChild(d);
+  });
+  $('sheets').onclosed=()=>{ $('sheets').onclosed=null; if(!g.sheets){ g.sheets=true; saveGame(); if(g.state==='desk') showDesk(null); } };
+  FF.openDialog($('sheets'),$('sheets-print'));
+}
+const esc=FF.esc;
+function sheetsHTML(){
+  const lines=n=>`<div class="p-lines">${'<span></span>'.repeat(n)}</div>`;
+  const field=(label,n)=>`<div class="sh-f"><b>${label}</b>${lines(n)}</div>`;
+  return g.reporters.filter(r=>r.qs.length).map(r=>
+    `<div class="p-page sh">${FF.printHead(`${r.name}’s interview`,paperName())}`+
+    `<div class="sh-meta"><span>Interviewing: <b>${esc(r.subject)}</b></span><span>Date:</span></div>`+
+    r.qs.map((q,i)=>`<div class="sh-q"><b>${i+1}. ${esc(q)}</b>${lines(3)}</div>`).join('')+
+    '<div class="sh-tips"><b>Listening tips:</b> Ask, then wait. Ask “What happened next?” Write key words, names, places and years. Copy one great sentence word for word: that’s your quote. Say thank you!</div></div>'+
+    `<div class="p-page sh">${FF.printHead(`${r.name}’s news report`,paperName())}`+
+    field('Headline',1)+field('Who',1)+field('Where',1)+field('When',1)+field('The best story',8)+
+    field('A quote, word for word',3)+field('A closing line',2)+'</div>').join('');
+}
+
+/* ============================================================
+   THE ARCHIVE
+   ============================================================ */
+let archFrom='menu', reading=null, pending=null;
+const byNewest=(a,b)=>a.date<b.date ? 1 : a.date>b.date ? -1 : 0;
+
+function showArchive(from){
+  if(from==='game' && (!g.live || g.state==='air')) return;
+  archFrom=from;
+  FF.closeAll();
+  if(from==='game'){ saveGame(); FF.letSleep(); }
+  FF.view('archive');
+  $('arch-msg').textContent='';
+  paintArchive();
+  $('arch-back').focus({preventScroll:true});
+}
+function leaveArchive(){
+  if(archFrom==='game' && g.live){
+    FF.view('game');
+    FF.keepAwake();
+    if(g.state==='desk') showDesk(null);
+    else{ FF.arm(); const b=FF.mainButton(); if(b) b.focus({preventScroll:true}); }
+  }else showMenu(true);
+}
+function paintArchive(){
+  const n=archive.length;
+  $('arch-lede').textContent = n ? `${FF.plural(n,'report','reports')} from your reporters, newest first. Tap one to read it.`
+    : 'Every report your reporters write is kept here.';
+  const box=$('eds');
+  box.innerHTML='';
+  if(!n){ box.innerHTML='<p class="empty-note">No reports yet. Each one appears here as soon as it’s saved.</p>'; return; }
+  const days=[...new Set(archive.map(a=>a.date))].sort().reverse();
+  days.forEach(day=>{
+    const sec=document.createElement('section');
+    sec.className='ed';
+    sec.innerHTML=`<div class="ed-head"><h2 class="label"></h2><button class="btn btn-quiet" type="button" data-print="${day}">Print this day’s paper</button></div><div class="clips"></div>`;
+    sec.querySelector('h2').textContent=longDate(day);
+    archive.filter(a=>a.date===day).reverse().forEach(a=>{
+      const b=document.createElement('button');
+      b.type='button'; b.className='clip'; b.dataset.id=a.id;
+      b.innerHTML='<span class="h"></span><span class="by"></span><span class="ex"></span>';
+      b.querySelector('.h').textContent=a.head;
+      b.querySelector('.by').textContent=`By ${a.by}`+(a.subj ? ` · with ${a.subj}` : '');
+      b.querySelector('.ex').textContent=a.story;
+      sec.querySelector('.clips').appendChild(b);
+    });
+    box.appendChild(sec);
+  });
+}
+function readReport(id){
+  const a=archive.find(x=>x.id===id);
+  if(!a) return;
+  reading=id;
+  const box=$('art');
+  box.innerHTML='<p class="art-k"></p><h2 class="art-h" id="art-h"></h2><p class="art-by"></p><dl class="art-www"></dl><p class="art-story"></p>';
+  box.querySelector('.art-k').textContent=`${paperName()} · ${longDate(a.date)}`;
+  box.querySelector('.art-h').textContent=a.head;
+  box.querySelector('.art-by').textContent=`By ${a.by}`;
+  const dl=box.querySelector('.art-www');
+  [['Who',a.who],['Where',a.where],['When',a.when]].filter(x=>x[1].trim()).forEach(([k,v])=>{
+    const dt=document.createElement('dt'), dd=document.createElement('dd');
+    dt.textContent=k; dd.textContent=v; dl.append(dt,dd);
+  });
+  if(!dl.children.length) dl.remove();
+  box.querySelector('.art-story').textContent=a.story;
+  if(a.quote.trim()){
+    const q=document.createElement('blockquote');
+    q.className='art-quote';
+    q.innerHTML='<span></span><cite></cite>';
+    q.firstChild.textContent=`“${a.quote.trim().replace(/^["“”']+|["“”']+$/g,'')}”`;
+    q.lastChild.textContent=a.subj ? `— ${a.subj}` : '';
+    box.appendChild(q);
+  }
+  if(a.close.trim()){ const c=document.createElement('p'); c.className='art-close'; c.textContent=a.close; box.appendChild(c); }
+  if(a.qs.length){
+    const d=document.createElement('details');
+    d.className='art-notes';
+    d.innerHTML='<summary>Interview notes</summary><ol></ol>';
+    a.qs.forEach((q,i)=>{
+      const li=document.createElement('li');
+      li.innerHTML='<b></b><span></span>';
+      li.firstChild.textContent=q; li.lastChild.textContent=(a.notes[i]||'').trim()||'Notes on paper';
+      d.querySelector('ol').appendChild(li);
+    });
+    box.appendChild(d);
+  }
+  FF.openDialog($('read'),$('read').querySelector('[data-close]'));
+}
+function deleteReading(){
+  const a=archive.find(x=>x.id===reading);
+  if(!a) return;
+  FF.closeDialog($('read'));
+  ask({title:`Delete “${a.head}”?`,sub:`${a.by}’s report will be gone from this device. This can’t be undone.`,yes:'Delete it',
+    ok(){
+      archive=archive.filter(x=>x.id!==a.id);
+      store(); paintArchive(); paintDeck();
+      $('arch-msg').textContent='Report deleted.';
+      FF.announce('Report deleted.');
+      $('arch-back').focus();
+    },
+    cancel(){ readReport(a.id); }});
+}
+function ask(o){
+  $('cf-title').textContent=o.title;
+  $('cf-sub').textContent=o.sub;
+  FF.setLabel($('cf-yes'),o.yes);
+  FF.setLabel($('cf-no'),o.no||'Cancel');
+  $('cf-yes').className='btn '+(o.safe ? 'btn-primary' : 'btn-danger');
+  pending=o;
+  FF.openDialog($('confirm'),$('cf-no'));
+}
+$('confirm').onclosed=()=>{ const o=pending; pending=null; if(o && o.cancel) o.cancel(); };
+$('cf-yes').addEventListener('click',()=>{ const o=pending; pending=null; FF.closeDialog($('confirm')); if(o) o.ok(); });
+
+/* ---------- keepsake files ---------- */
+function say(id,text){ $(id).textContent=text; FF.announce(text); }
+function saveFile(msgId){
+  if(!archive.length && !own.length){ say(msgId,'There’s nothing to save yet. Write a report first.'); return; }
+  const data={app:'reporter',version:1,saved:FF.today(),paper:settings.paper,reports:archive,questions:own};
+  const ok=FF.download(`reporter-for-a-day-${FF.today()}.json`,JSON.stringify(data,null,1));
+  say(msgId, ok ? `Saved ${FF.plural(archive.length,'report','reports')} to a file. Keep it somewhere safe.` : 'Saving didn’t work on this device. Try printing instead.');
+}
+async function openFile(msgId){
+  const text=await FF.openFile();
+  if(text==null) return;
+  let d=null;
+  try{ d=JSON.parse(text); }catch(e){ d=null; }
+  if(!d || typeof d!=='object' || d.app!=='reporter' || !Array.isArray(d.reports)){
+    say(msgId,'That file isn’t a Reporter for a Day archive. Choose a file you saved from here.');
+    FF.sfx('no');
+    return;
+  }
+  const reps=cleanReports(d.reports), qs=cleanOwn(d.questions);
+  let added=0;
+  reps.forEach(r=>{ if(!archive.some(a=>a.id===r.id)){ archive.push(r); added++; } });
+  archive.sort((a,b)=>a.date<b.date ? -1 : a.date>b.date ? 1 : 0);
+  if(archive.length>MAX_ARCHIVE) archive.splice(0,archive.length-MAX_ARCHIVE);
+  const newQs=qs.filter(q=>!own.includes(q));
+  own=own.concat(newQs).slice(-MAX_OWN);
+  if(!settings.paper && typeof d.paper==='string') settings.paper=str(d.paper,40);
+  store();
+  paintDeck();
+  if(!$('archive').hidden) paintArchive();
+  const same=reps.length-added;
+  say(msgId, !reps.length && !newQs.length ? 'That file has no reports in it.'
+    : `Opened: ${FF.plural(added,'new report','new reports')}`+(same ? `, and ${same} already here` : '')+
+      (newQs.length ? `, and ${FF.plural(newQs.length,'question','questions')} for Our questions` : '')+'.');
+  if(added) FF.sfx('yes');
+}
+
+/* ---------- printing ---------- */
+function artHTML(a){
+  const www=[['Who',a.who],['Where',a.where],['When',a.when]].filter(x=>x[1].trim()).map(([k,v])=>`<b>${k}:</b> ${esc(v)}`).join(' · ');
+  const quote=a.quote.trim().replace(/^["“”']+|["“”']+$/g,'');
+  return `<article class="np-art"><h2 class="np-head">${esc(a.head)}</h2><p class="np-by">By ${esc(a.by)}${a.subj ? ` · with ${esc(a.subj)}` : ''}</p>`+
+    (www ? `<p class="np-www">${www}</p>` : '')+`<p class="np-story">${esc(a.story)}</p>`+
+    (quote ? `<p class="np-quote">“${esc(quote)}”${a.subj ? `<span>— ${esc(a.subj)}</span>` : ''}</p>` : '')+
+    (a.close.trim() ? `<p class="np-close">${esc(a.close)}</p>` : '')+'</article>';
+}
+function printPaper(reps,day){
+  if(!reps.length) return;
+  FF.print(`<div class="np"><div class="np-mast"><div class="np-name">${esc(paperName())}</div>`+
+    `<div class="np-date"><span>${esc(longDate(day))}</span><span>${FF.plural(reps.length,'report','reports')} by our reporters</span></div></div>`+
+    `<div class="np-arts${reps.length===1?' one':''}">${reps.map(artHTML).join('')}</div>`+
+    '<p class="p-foot">“…shewing to the generation to come the praises of the LORD…” Psalm 78:4 · Made with Reporter for a Day, Family Fun</p></div>');
+}
+function sessionReports(){ return g.reporters.map(r=>archive.find(a=>a.id===r.rid)).filter(Boolean); }
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function hasWork(d){ return !!d && d.reporters.some(r=>r.subject || r.qs.length || r.written); }
+function newGame(){
+  if(hasWork(saved)){
+    ask({title:'Start a new newsroom?',sub:'The questions and notes in the newsroom you left will be cleared. Reports already written stay in the archive.',
+      yes:'Start a new one',no:'Keep it',ok:startNew});
+    return;
+  }
+  startNew();
+}
+function startNew(){
+  Object.assign(g,{reporters:FF.teamsFrom(settings.names,settings.reporters,k=>`Reporter ${k+1}`).map(t=>({name:t.name,subject:'',qs:[],notes:[],
+    asked:false,written:false,rep:blankRep(),rid:'',aired:false})),date:FF.today(),sheets:false,done:false,news:null,cur:0});
+  begin({text:'Welcome to the newsroom! First, each reporter chooses who to interview and five questions to ask.'});
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{reporters:saved.reporters.map(r=>({name:r.name,subject:r.subject,qs:r.qs.slice(),notes:r.notes.slice(),asked:r.asked,
+    written:r.written,rep:Object.assign({},r.rep),rid:r.rid,aired:r.aired})),date:saved.date,sheets:saved.sheets,done:false,news:null,cur:0});
+  begin({text:'Welcome back to the newsroom!'});
+}
+function begin(news){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  showDesk(news);
+}
+function leaveGame(){
+  stopAir();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  stopAir();
+  const reps=sessionReports();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const list=$('frows');
+  list.innerHTML='';
+  g.reporters.forEach((r,k)=>{
+    const a=archive.find(x=>x.id===r.rid);
+    if(!a) return;
+    const li=document.createElement('li');
+    li.dataset.team=k%6;
+    li.innerHTML='<span class="dot" aria-hidden="true"></span><span class="nm"></span><span class="by"></span>';
+    li.querySelector('.nm').textContent=a.head;
+    li.querySelector('.by').textContent=r.name;
+    list.appendChild(li);
+  });
+  $('final-sub').textContent = reps.length
+    ? `${FF.plural(reps.length,'report is','reports are')} in the archive on this device. Print the newspaper, or save the archive to a file to keep it safe.`
+    : 'Great listening, everyone!';
+  $('final-print').hidden=!reps.length;
+  $('final-msg').textContent='';
+  FF.closeAll();
+  FF.openDialog($('final'),$(reps.length ? 'final-print' : 'final-menu'));
+  FF.announce(`That’s the news! ${$('final-sub').textContent}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(g.reporters.map((r,k)=>k)));
+}
+
+/* ---------- sounds of the studio ---------- */
+FF.SFX.jingle=()=>{
+  [392,523.25,659.25,783.99].forEach((f,k)=>FF.tone(f,.16,{type:'triangle',gain:.05,at:k*.1}));
+  FF.tone(1046.5,.5,{gain:.045,at:.42}); FF.tone(783.99,.5,{gain:.03,at:.42});
+};
+/* Applause: short bursts of filtered noise, scattered like many hands */
+FF.SFX.clap=()=>{
+  const a=FF.audio();
+  if(!a) return;
+  const len=Math.floor(a.sampleRate*.045), buf=a.createBuffer(1,len,a.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+  for(let k=0;k<34;k++){
+    const t=a.currentTime+.05+Math.random()*1.8, src=a.createBufferSource(), f=a.createBiquadFilter(), v=a.createGain();
+    src.buffer=buf; f.type='bandpass'; f.frequency.value=900+Math.random()*1600; f.Q.value=.9;
+    v.gain.value=(.14+Math.random()*.12)*(1-(t-a.currentTime)/2.4);
+    src.connect(f); f.connect(v); v.connect(a.destination);
+    src.start(t);
+  }
+};
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    desk:{enter:'desk-go',s:'open-sheets'},
+    plan:{enter:'plan-done',p:'plan-pick'},
+    ask: {enter:'ask-next',b:'ask-back'},
+    write:{},
+    air: {enter:'air-go',b:'air-prev',p:'air-pause'},
+    clap:{enter:'clap-next',n:'clap-desk'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state==='air' && (k==='ArrowRight' || k==='ArrowLeft')){
+      e.preventDefault();
+      if(!e.repeat && g.air!=='ready'){ if(k==='ArrowLeft') airPrev(); else if(g.card<g.cards.length-1 && !g.timeUp){ g.card++; paintAir(); } }
+      return true;
+    }
+    if(g.state==='ask' && (k==='ArrowRight' || k==='ArrowLeft')){
+      e.preventDefault();
+      if(!e.repeat) askMove(k==='ArrowRight' ? 1 : -1);
+      return true;
+    }
+    return false;
+  },
+  menu(k,e){
+    if(k==='a' && !$('menu').hidden && !e.repeat){ e.preventDefault(); showArchive('menu'); return true; }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('rlist'), add:$('add-reporter'), names:()=>settings.names, max:MAX_REPORTERS, min:1, maxLen:16, teams:true,
+  count:()=>settings.reporters, setCount:n=>{ settings.reporters=n; },
+  placeholder:k=>`Reporter ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  $('resume-score').textContent=saved.reporters.map(r=>`${r.name}: ${STAGE_WORDS[stageOf(r)]}`).join(' · ');
+}
+function paintDeck(){
+  $('deck-count').textContent=FF.plural(archive.length,'report','reports');
+  $('deck-read').hidden=!archive.length;
+}
+function paintMenu(){
+  document.querySelector(`input[name="mins"][value="${settings.mins}"]`).checked=true;
+  $('mins-hint').textContent=MINS_HINT[settings.mins];
+  $('paper-name').value=settings.paper;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintResume(); paintDeck();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+document.querySelectorAll('input[name="mins"]').forEach(r=>r.addEventListener('change',()=>{ settings.mins=+r.value; $('mins-hint').textContent=MINS_HINT[settings.mins]; store(); }));
+$('paper-name').addEventListener('input',e=>{ settings.paper=e.target.value.slice(0,40); saveSoon(); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('jingle'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('archive-open').addEventListener('click',()=>showArchive('menu'));
+$('deck-read').addEventListener('click',()=>showArchive('menu'));
+$('deck-save').addEventListener('click',()=>saveFile('deck-msg'));
+$('deck-open').addEventListener('click',()=>openFile('deck-msg'));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-archive').addEventListener('click',()=>showArchive('game'));
+$('desk-go').addEventListener('click',deskGo);
+$('desk').addEventListener('click',e=>{
+  const b=e.target.closest('.dk-step');
+  if(b && !b.disabled && g.state==='desk') openStep(+b.dataset.k,+b.dataset.s);
+});
+$('open-sheets').addEventListener('click',openSheets);
+$('sheets-print').addEventListener('click',()=>FF.print(sheetsHTML()));
+
+$('themes').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');
+  if(!b) return;
+  g.theme=b.dataset.t;
+  paintThemes(); paintBank();
+  $('themes').querySelector(`.chip[data-t="${g.theme}"]`).focus();
+});
+$('qlist').addEventListener('click',e=>{
+  const b=e.target.closest('.qpick'), x=e.target.closest('[data-del]');
+  if(x) dropOwn(+x.dataset.del);
+  else if(b) toggleQ(+b.dataset.i);
+});
+$('chosen').addEventListener('click',e=>{ const x=e.target.closest('.x-btn'); if(x) dropQ(+x.dataset.i); });
+$('subject').addEventListener('input',e=>{ rep().subject=e.target.value.replace(/\s+/g,' ').slice(0,LIMIT.subject); $('plan-err').hidden=true; saveSoon(); });
+$('subject').addEventListener('change',e=>{ rep().subject=e.target.value.trim().replace(/\s+/g,' ').slice(0,LIMIT.subject); saveSoon(); });
+$('own-form').addEventListener('submit',e=>{ e.preventDefault(); addOwn(); });
+$('plan-pick').addEventListener('click',pickForMe);
+$('plan-done').addEventListener('click',planDone);
+
+$('ask-notes').addEventListener('input',e=>{ rep().notes[g.qpos]=e.target.value.slice(0,LIMIT.note); saveSoon(); });
+$('ask-next').addEventListener('click',()=>askMove(1));
+$('ask-back').addEventListener('click',e=>{ askMove(-1); FF.backToMain(e); });
+$('ask-skip').addEventListener('click',()=>{ if(g.state==='ask'){ saveGame(); showWrite(g.cur); } });
+
+$('write-form').addEventListener('submit',e=>{ e.preventDefault(); saveWrite(); });
+$('write-form').addEventListener('input',e=>{
+  const f=e.target.id.slice(2);
+  if(g.state==='write' && FIELDS.includes(f)){ rep().rep[f]=e.target.value.slice(0,LIMIT[f]); $('write-err').hidden=true; saveSoon(); }
+});
+/* Enter in a one-line box moves to the next box, so a report isn't saved half written */
+$('write-form').addEventListener('keydown',e=>{
+  if(e.key!=='Enter' || e.isComposing || e.keyCode===229 || e.target.tagName!=='INPUT') return;
+  e.preventDefault();
+  const order=FIELDS.map(f=>$('w-'+f)), i=order.indexOf(e.target);
+  (order[i+1]||$('write-save')).focus();
+});
+$('sugs').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');
+  if(!b) return;
+  $('w-close').value=signoff(SIGNOFFS[+b.dataset.i]);
+  rep().rep.close=$('w-close').value;
+  saveSoon();
+  $('w-close').focus();
+});
+
+$('air-go').addEventListener('click',airGo);
+$('air-prev').addEventListener('click',e=>{ airPrev(); FF.backToMain(e); });
+$('air-pause').addEventListener('click',e=>{ airPause(); FF.backToMain(e); });
+$('clap-next').addEventListener('click',clapNext);
+$('clap-desk').addEventListener('click',()=>{ if(g.state==='clap') showDesk(null); });
+
+/* ---------- archive, reading and files ---------- */
+$('arch-back').addEventListener('click',leaveArchive);
+$('arch-save').addEventListener('click',()=>saveFile('arch-msg'));
+$('arch-open').addEventListener('click',()=>openFile('arch-msg'));
+$('eds').addEventListener('click',e=>{
+  const c=e.target.closest('.clip'), p=e.target.closest('[data-print]');
+  if(c) readReport(c.dataset.id);
+  else if(p) printPaper(archive.filter(a=>a.date===p.dataset.print),p.dataset.print);
+});
+$('read-print').addEventListener('click',()=>{ const a=archive.find(x=>x.id===reading); if(a) printPaper([a],a.date); });
+$('read-del').addEventListener('click',deleteReading);
+$('final-print').addEventListener('click',()=>printPaper(sessionReports(),FF.today()));
+$('final-save').addEventListener('click',()=>saveFile('final-msg'));
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+window.addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flush(); });
+$('final-crest').innerHTML=$('crest').innerHTML;
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>
