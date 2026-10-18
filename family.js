@@ -389,10 +389,10 @@ FF.keys=function(o){
     }
     if(o.live && !o.live()) return;
     if(o.extra && o.extra(k,e)) return;
-    if(e.shiftKey) return;
+    if(e.shiftKey && /^[a-z]$/.test(k)) return;          // Shift+letter is left alone; "+" and "?" still work
     const id=((o.map||{})[o.state()]||{})[k];
     if(!id) return;
-    if(go && t && t.closest && t.closest('button,a[href]')) return;
+    if(go && t && t.closest && t.closest('button,a[href],input,select,label')) return;   // they keep their own Enter and Space
     e.preventDefault();
     if(e.repeat || FF.armed()) return;
     const b=$(id);
@@ -429,6 +429,7 @@ FF.timer=function(el,o){
     const sec=Math.ceil(left/1000);
     clock.textContent=FF.fmt(sec);
     fill.style.strokeDashoffset=(1-left/total).toFixed(4);
+    fill.style.opacity = left<=0 ? '0' : '';     // an empty ring can leave a hairline at the top
     el.dataset.low=String(sec<=low);
     if(sec!==last && pausedLeft==null){
       last=sec;
@@ -466,7 +467,7 @@ FF.timer=function(el,o){
     /* A full ring showing this many seconds, not running yet */
     show(secs){
       clearInterval(tick); tick=null; pausedLeft=null;
-      clock.textContent=FF.fmt(secs); fill.style.strokeDashoffset='0';
+      clock.textContent=FF.fmt(secs); fill.style.strokeDashoffset='0'; fill.style.opacity='';
       el.dataset.low='false'; el.dataset.paused='false';
     },
     running:()=>!!tick,
