@@ -706,6 +706,7 @@ function setState(name,focusEl){
   g.state=name;
   FF.step(name,focusEl);
   $('open-sofar').disabled = !(name==='path' || name==='card') || g.pos<1;
+  if(g.live) saveGame();          // so a closed tab comes back to this screen
 }
 FF.mainButton=()=>{
   const id={path:'flip-btn',card:'next-btn',retell:'retell-next',book:'the-end'}[g.state];
@@ -803,7 +804,7 @@ function toggleWrite(e){
   paintWrite();
   saveGame();
   const box=g.state==='retell' ? $('retell-in') : $('line-in');
-  if(g.write && (!e || e.detail)) box.focus();
+  if(g.write) box.focus();
   else FF.backToMain(e);
 }
 function keepLine(k,text){
