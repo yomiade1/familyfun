@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Picture Story Chain</title>
+<meta name="description" content="Turn over a picture card and add one sentence to the story, then pass it on. Tell the whole story again together at the end. For ages 3 to 7. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   PICTURE STORY CHAIN
+   A path of face-down picture cards. Each storyteller turns
+   over the next one and adds a sentence; at the end the whole
+   path is face up and the story is told again, card by card.
+   ============================================================ */
+.crest .k-back{fill:#1f3a5f}
+.crest .k-dots{fill:none;stroke:rgba(255,255,255,.28);stroke-width:2}
+.crest .k-card{fill:#fffdf8;stroke:#d9c496;stroke-width:1.5}
+.crest .k-path{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:2 7;stroke-linecap:round}
+.crest .k-bubble{fill:var(--surface);stroke:var(--navy);stroke-width:2.5;stroke-linejoin:round}
+.crest .k-ink{fill:var(--navy)}
+
+/* Emoji pictures: the colour emoji font first, so they never come out as black outlines */
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif;font-style:normal;font-weight:400;line-height:1}
+
+/* The story path */
+.path{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:var(--s2);width:100%}
+.pc{
+  position:relative;display:block;aspect-ratio:3/4;padding:0;border:0;background:none;
+  border-radius:var(--r2);perspective:700px;container-type:inline-size;color:inherit;
+}
+button.pc{cursor:pointer}
+.pc-in{position:absolute;inset:0;transition:transform 480ms var(--ease);transform-style:preserve-3d}
+.pc.up .pc-in{transform:rotateY(180deg)}
+.pc-back,.pc-face{
+  position:absolute;inset:0;border-radius:var(--r2);backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+}
+.pc-back{
+  background:#1f3a5f;border:3px solid #fffdf8;color:#fffdf8;box-shadow:0 1px 2px rgba(0,0,0,.18),0 4px 10px -4px rgba(0,0,0,.3);
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 4px,transparent 4px 11px),
+                   repeating-linear-gradient(-45deg,rgba(255,255,255,.12) 0 4px,transparent 4px 11px);
+  font-size:1.25rem;font-weight:800;
+}
+.pc-face{
+  transform:rotateY(180deg);background:var(--card);border:1.5px solid var(--card-line);
+  font-size:30px;
+}
+@supports (container-type:inline-size){
+  .pc-back{font-size:max(14px,30cqw)}
+  .pc-face{font-size:58cqw}
+}
+.pc .tap{font-size:1.4em}
+.pc .tap + .n{font-size:.6em;opacity:.85}
+/* The card waiting to be turned over, in the storyteller's colour */
+.pc.next .pc-back{box-shadow:0 0 0 3px var(--bg),0 0 0 7px var(--tc)}
+.pc.next{animation:bob 1.6s var(--ease) infinite}
+@keyframes bob{0%,100%{transform:none}50%{transform:translateY(-5px)}}
+/* Retelling: the card we're on */
+.path.mini{gap:var(--s1)}
+.path.mini .pc-face,.path.mini .pc-back{border-radius:var(--r1);border-width:1px}
+.path.mini .pc.now .pc-face{border:2px solid var(--tc);box-shadow:0 0 0 2px var(--tc)}
+.path.mini .pc:not(.now) .pc-face{opacity:.7}
+@media (hover:hover){ button.pc:hover .pc-back{filter:brightness(1.15)} .path.mini .pc:hover .pc-face{opacity:1} }
+
+/* The big card */
+.bigcard{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);
+  padding:var(--s5) var(--s4);text-align:center;
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);
+}
+.bigcard .emo{font-size:clamp(96px,30vw,132px);padding:4px 0}
+.big-name{font-family:var(--serif);font-size:1.75rem;font-weight:700;line-height:1.15;color:var(--navy)}
+.big-by{display:inline-flex;align-items:center;gap:var(--s2);font-size:.9375rem;font-weight:800;color:var(--tc-strong)}
+.big-by .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.bigcard.pop{animation:pop 420ms var(--ease)}
+@keyframes pop{from{opacity:0;transform:scale(.86) rotateY(50deg)}to{opacity:1;transform:none}}
+
+/* Ways to begin a sentence: tap to hear them */
+.starters{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:var(--s2) var(--s4);
+  border-radius:var(--rf);cursor:pointer;background:var(--surface);border:1.5px solid var(--line-strong);
+  font-size:1.0625rem;font-weight:800;color:var(--ink);
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.chip svg{width:1.1em;height:1.1em;flex:none;color:var(--ink-2)}
+.chip:active{background:var(--tc-soft,var(--sunken));border-color:var(--tc,var(--ink-3))}
+@media (hover:hover){ .chip:hover{border-color:var(--ink-3)} }
+.said{
+  font-family:var(--serif);font-size:1.25rem;font-weight:700;line-height:1.35;color:var(--ink);
+  padding:var(--s2) 0 var(--s2) var(--s3);border-left:3px solid var(--tc,var(--gold));
+}
+.write-box{display:flex;flex-direction:column;gap:var(--s1)}
+.write-box .label{margin:0}
+.write-box textarea.input{min-height:0;height:auto;resize:none}
+/* Write it down: pressed shows a tick and the storyteller's colour */
+.btn-secondary[aria-pressed]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-secondary[aria-pressed]::before{
+  content:"";flex:none;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;
+  border:2px solid var(--line-strong);font-size:14px;font-weight:900;line-height:1;color:var(--on-team);
+}
+.btn-secondary[aria-pressed="true"]{background:var(--tc-soft);border-color:var(--tc)}
+.btn-secondary[aria-pressed="true"]::before{content:"✓";border-color:var(--tc-strong);background:var(--tc-strong)}
+
+/* Our story book */
+.title-row{display:flex;flex-direction:column;gap:var(--s1)}
+.title-row .input{font-family:var(--serif);font-size:1.375rem;font-weight:700;color:var(--navy);text-align:center}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--s2)}
+.page{
+  display:flex;flex-direction:column;align-items:center;gap:var(--s1);min-width:0;
+  padding:var(--s3) var(--s2);text-align:center;
+  background:var(--card);border:1px solid var(--card-line);border-radius:var(--r2);
+}
+.page .emo{font-size:44px}
+.page .pg-line{font-family:var(--serif);font-size:.9375rem;font-weight:700;line-height:1.3;color:var(--ink)}
+.page .pg-name{font-size:.9375rem;font-weight:800;color:var(--navy)}
+.page .pg-by{margin-top:auto;font-size:.75rem;font-weight:700;color:var(--ink-2)}
+.book-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+.book-foot{display:flex;flex-direction:column;gap:var(--s3)}
+.book-btns .btn{padding-left:var(--s2);padding-right:var(--s2)}
+
+/* The menu's shelf of finished stories */
+.books{list-style:none;display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s2)}
+.bk{
+  width:100%;display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);min-height:56px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);cursor:pointer;text-align:left;
+}
+.bk .bk-t{display:block;font-weight:800;line-height:1.25}
+.bk .bk-d{display:block;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
+.bk .bk-pics{flex:none;font-size:1.25rem;letter-spacing:1px}
+.bk > span:nth-child(2){flex:1;min-width:0}
+@media (hover:hover){ .bk:hover{border-color:var(--line-strong);background:var(--sunken)} }
+.msg{font-size:.875rem;font-weight:700;margin-top:var(--s2)}
+.msg[data-tone="bad"]{color:var(--hot)}
+.msg[data-tone="good"]{color:var(--good)}
+
+/* Story so far and the book dialogs */
+.sofar{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.sofar li{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);background:var(--sunken);border-radius:var(--r2)}
+.sofar .emo{font-size:2rem;flex:none}
+.sofar .sf-t{display:block;font-weight:800}
+.sofar .sf-d{display:block;font-size:.875rem;color:var(--ink-2)}
+#bookview .sheet{max-width:640px}
+#bookview .book{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.danger{color:var(--hot)}
+
+/* Printed little book */
+.sb-emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:58pt;line-height:1.1}
+.sb-title{font-family:Georgia,"Times New Roman",serif;font-size:22pt;font-weight:700;line-height:1.2;margin:6pt 0}
+.sb-line{font-family:Georgia,"Times New Roman",serif;font-size:14pt;line-height:1.35;margin:8pt 0 4pt}
+.sb-pg{justify-content:space-between !important}
+.sb-pg .p-lines{width:90%}
+
+/* Narrow windows: the key hints would squeeze the words in a row of buttons */
+@media (max-width:480px){
+  .row .kb,.book-btns .kb{display:none}
+  .book-btns .btn{font-size:.9375rem}
+}
+@media (max-width:380px){
+  .bigcard .emo{font-size:96px}
+  .big-name{font-size:1.5rem}
+  .chip{padding:var(--s2) var(--s3);font-size:1rem}
+}
+@media (pointer:coarse){ .chip{min-height:52px} }
+@media (min-width:700px) and (min-height:600px){
+  .bigcard{padding:var(--s6);gap:var(--s3)}
+  .bigcard .emo{font-size:clamp(130px,26vmin,280px)}
+  .big-name{font-size:clamp(2rem,5vmin,3.25rem)}
+  .big-by{font-size:clamp(1.0625rem,1.4vmin + 6px,1.375rem)}
+  .big-by .dot{width:14px;height:14px}
+  .chip{min-height:56px;font-size:clamp(1.125rem,1.4vmin + 6px,1.375rem);padding:var(--s2) var(--s5)}
+  .said{font-size:clamp(1.375rem,2.6vmin,2rem)}
+  .write-box textarea.input{font-size:1.125rem}
+  .pc-back{border-width:4px}
+  .path{gap:var(--s3)}
+  .path.mini{gap:var(--s2)}
+  .page .emo{font-size:clamp(44px,6vmin,64px)}
+  .page .pg-line,.page .pg-name{font-size:1rem}
+  .title-row .input{font-size:clamp(1.5rem,3vmin,2rem)}
+  #s-book{max-width:1100px;width:100%;margin:0 auto}
+  .book{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:var(--s3)}
+  .book.c1{grid-template-columns:repeat(1,minmax(0,220px));justify-content:center}
+  .book.c2{grid-template-columns:repeat(2,minmax(0,220px));justify-content:center}
+  .book.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .book.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .book.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .bk .bk-pics{font-size:1.5rem}
+}
+/* Landscape: the path as the big picture, with room to breathe */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  #s-path .path{max-width:calc((100dvh - 230px) * 1.5 * var(--cols) / 4);justify-self:center}
+  #s-book{max-width:1180px}
+  /* The three keepsake buttons and The End share one row */
+  .book-foot{flex-direction:row;align-items:stretch}
+  .book-foot .book-btns{flex:3}
+  .book-foot .btn-primary{flex:1.25;width:auto}
+}
+@media (prefers-reduced-motion: reduce){
+  .pc.next{animation:none}
+  .pc-in{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-3-7.html">&larr; Ages 3 to 7</a>
+
+      <header class="masthead">
+        <!-- A story path: a card still face down, two turned over, and someone talking -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <path class="k-path" d="M10 92C34 98 52 82 84 90S136 98 158 88"/>
+          <g transform="rotate(-9 38 52)">
+            <rect class="k-back" x="18" y="24" width="40" height="56" rx="6"/>
+            <path class="k-dots" d="M24 34 52 62M24 48 44 68M30 28 52 50M24 62 34 72"/>
+          </g>
+          <rect class="k-card" x="64" y="20" width="40" height="56" rx="6"/>
+          <path fill="#e5484d" d="M71 47 84 36 97 47Z"/>
+          <rect fill="#f2c230" x="74" y="47" width="20" height="16" rx="1"/>
+          <rect fill="#8b5a2b" x="81" y="53" width="6" height="10"/>
+          <g transform="rotate(9 130 52)">
+            <rect class="k-card" x="110" y="24" width="40" height="56" rx="6"/>
+            <circle fill="#4fb35b" cx="130" cy="46" r="11"/>
+            <rect fill="#8b5a2b" x="127.5" y="54" width="5" height="13" rx="1"/>
+          </g>
+          <path class="k-bubble" d="M120 4h40a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6h-28l-8 7v-7h-4a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6Z"/>
+          <circle class="k-ink" cx="129" cy="16" r="2.6"/><circle class="k-ink" cx="140" cy="16" r="2.6"/><circle class="k-ink" cx="151" cy="16" r="2.6"/>
+        </svg>
+        <h1>Picture Story Chain</h1>
+        <p class="lede">Turn over a picture card and add one sentence to the story. Then the next storyteller turns over the next card. At the end, tell the whole story again together!</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Sequencing</li><li>Vocabulary</li><li>Listening</li><li>Imagination</li>
+        </ul>
+        <blockquote class="opening">
+          “One generation shall praise thy works to another, and shall declare thy mighty acts.”
+          <cite>Psalm 145:4</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Story in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Storytellers</legend>
+        <div class="nlist two" id="tlist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-teller">+ Add a storyteller</button>
+        <p class="hint">Take turns in this order. Grown-ups can have a turn too!</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Picture cards</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="length" id="n6" value="6"/><label for="n6">6</label>
+          <input type="radio" name="length" id="n8" value="8"/><label for="n8">8</label>
+          <input type="radio" name="length" id="n10" value="10"/><label for="n10">10</label>
+        </div>
+        <p class="hint" id="length-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Story starter</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="starter" id="st-once" value="once"/><label for="st-once">Once upon a time…</label>
+          <input type="radio" name="starter" id="st-rainy" value="rainy"/><label for="st-rainy">One rainy morning…</label>
+          <input type="radio" name="starter" id="st-space" value="space"/><label for="st-space">Far away in space…</label>
+        </div>
+        <p class="hint" id="starter-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read aloud</span>
+            <span class="sw-d">Every picture is named out loud, with a question to help the storyteller.</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-write">
+          <span class="sw-text">
+            <span class="sw-t">Write the story down</span>
+            <span class="sw-d">A grown-up types each sentence as it’s told, to read back and print as a little book.</span>
+          </span>
+          <input type="checkbox" id="sw-write" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A flip for each card and a cheer at the end.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>A cosy spot where everyone can see the screen</li>
+          <li>A grown-up to help with turns (and type the story, if you like)</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start the story</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+
+    <section class="deck" id="library" aria-labelledby="lib-title">
+      <div class="deck-head">
+        <h2 class="label" id="lib-title">Our story books</h2>
+        <button class="btn btn-quiet" type="button" id="open-file">Open a file</button>
+      </div>
+      <p id="lib-empty">Finished stories are kept here on this device, to read again, print or save to a file.</p>
+      <ul class="books" id="books"></ul>
+      <p class="msg" id="lib-msg" role="status" hidden></p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Story Chain</h1>
+    <button class="btn btn-quiet" type="button" id="open-sofar" aria-keyshortcuts="O">Our story<kbd class="kb" aria-hidden="true">O</kbd></button>
+  </div>
+
+  <div class="panel">
+    <!-- Whose turn: tap the next card on the path -->
+    <section class="step" id="s-path" aria-labelledby="path-title" hidden>
+      <div class="hero path" id="path"></div>
+      <div class="side">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="path-kicker"></span></p>
+        <h2 id="path-title"></h2>
+        <p class="lead" id="path-lead"></p>
+        <button class="btn btn-team big" type="button" id="flip-btn"><span class="bl">Turn over the card</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary say-btn" type="button" id="say-path" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+      </div>
+    </section>
+
+    <!-- The card, big, and help to make a sentence -->
+    <section class="step" id="s-card" aria-labelledby="card-ask" hidden>
+      <div class="hero bigcard" id="card-big">
+        <span class="emo" id="card-emo" aria-hidden="true"></span>
+        <p class="big-name" id="card-name"></p>
+      </div>
+      <div class="side">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="card-kicker"></span></p>
+        <h2 id="card-ask"></h2>
+        <div class="starters" id="starters" role="group" aria-label="Ways to begin. Tap one to hear it."></div>
+        <div class="write-box" id="line-wrap">
+          <label class="label" for="line-in" id="line-label"></label>
+          <textarea class="input" id="line-in" rows="2" maxlength="160" placeholder="Type what they say (you can skip this)"></textarea>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary say-btn" type="button" id="say-card" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="write-card" aria-pressed="false" aria-keyshortcuts="W"><span class="bl">Write it down</span><kbd class="kb" aria-hidden="true">W</kbd></button>
+        </div>
+        <button class="btn btn-team big" type="button" id="next-btn"><span class="bl">Next storyteller</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Tell it again together, card by card -->
+    <section class="step" id="s-retell" aria-labelledby="retell-title" hidden>
+      <div class="path mini top" id="mini" role="group" aria-label="The story path. Choose a card to go to it."></div>
+      <div class="hero bigcard" id="retell-big">
+        <span class="emo" id="retell-emo" aria-hidden="true"></span>
+        <p class="big-name" id="retell-name"></p>
+        <p class="big-by"><span class="dot" aria-hidden="true"></span><span id="retell-by"></span></p>
+      </div>
+      <div class="side">
+        <p class="kicker" id="retell-kicker"></p>
+        <h2 id="retell-title"></h2>
+        <p class="lead" id="retell-lead"></p>
+        <p class="said" id="retell-said" hidden></p>
+        <div class="write-box" id="retell-wrap">
+          <label class="label" for="retell-in" id="retell-label"></label>
+          <textarea class="input" id="retell-in" rows="2" maxlength="160" placeholder="Type the sentence as it’s told"></textarea>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="retell-back" aria-keyshortcuts="B"><span class="bl">Back</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+          <button class="btn btn-secondary say-btn" type="button" id="say-retell" aria-keyshortcuts="R"><span class="bl">Say it</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="write-retell" aria-pressed="false" aria-keyshortcuts="W"><span class="bl">Write it</span><kbd class="kb" aria-hidden="true">W</kbd></button>
+        </div>
+        <button class="btn btn-team big" type="button" id="retell-next"><span class="bl">Next card</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Our story, as a little book -->
+    <section class="step single" id="s-book" aria-labelledby="book-title" hidden>
+      <h2 class="center" id="book-title">Our story book</h2>
+      <div class="title-row">
+        <label class="sr-only" for="title-in">Our story’s name</label>
+        <input class="input" id="title-in" type="text" maxlength="60" autocomplete="off" placeholder="Give your story a name"/>
+      </div>
+      <div class="book" id="book"></div>
+      <p class="hint center" id="book-hint"></p>
+      <div class="book-foot">
+        <div class="book-btns">
+          <button class="btn btn-secondary say-btn" type="button" id="read-book" aria-keyshortcuts="R"><span class="bl">Read it aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="print-book" aria-keyshortcuts="P"><span class="bl">Print our book</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+          <button class="btn btn-secondary" type="button" id="save-book" aria-keyshortcuts="S"><span class="bl">Save to a file</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+        </div>
+        <button class="btn btn-primary big" type="button" id="the-end"><span class="bl">The End!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= THE STORY SO FAR ================= -->
+<div class="scrim" id="sofar" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sofar-title" aria-describedby="sofar-sub">
+    <h2 id="sofar-title">Our story so far</h2>
+    <p class="sub" id="sofar-sub"></p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <ol class="sofar" id="sofar-list"></ol>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep going</button>
+      <button class="btn btn-secondary" type="button" id="end-here">End it here</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= A SAVED STORY BOOK ================= -->
+<div class="scrim" id="bookview" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bv-title" aria-describedby="bv-sub">
+    <h2 id="bv-title"></h2>
+    <p class="sub" id="bv-sub"></p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div class="book" id="bv-book"></div>
+      <div class="book-btns">
+        <button class="btn btn-secondary say-btn" type="button" id="bv-read"><span class="bl">Read aloud</span></button>
+        <button class="btn btn-secondary" type="button" id="bv-print">Print</button>
+        <button class="btn btn-secondary" type="button" id="bv-save">Save to a file</button>
+      </div>
+      <button class="btn btn-quiet danger" type="button" id="bv-delete" style="align-self:center">Delete this story</button>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="bv-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title">The End!</h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <p class="verse">“One generation shall praise thy works to another, and shall declare thy mighty acts.” <cite>Psalm 145:4</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Tell another story</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Sit together where everyone can see the screen. The picture cards lie face down in a row: the story path.</li>
+          <li>On your turn, tap the next card to turn it over. The picture is said out loud.</li>
+          <li>Add <b>one sentence</b> to the story that uses the picture. Stuck? Tap <b>Then…</b>, <b>Suddenly…</b>, <b>So…</b> or <b>But…</b> to hear a way to begin.</li>
+          <li>Pass it on: the next storyteller turns over the next card, and the story keeps growing.</li>
+          <li>After the last card, tell the whole story again together, card by card. Then everyone shouts “The End!”</li>
+        </ol>
+        <h3 class="label">Talk about it</h3>
+        <ul class="tips">
+          <li>Ask “Who was in our story? Where did they go? What happened first, next and last?”</li>
+          <li>Listen closely: each sentence follows on from the one before.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Keep your story</h3>
+        <ul class="tips">
+          <li>A grown-up can type each sentence as it’s told. Then read it back, print it as a little book to colour and staple, or save it to a file.</li>
+          <li>No printer? Fold some paper into a book, copy the sentences, and draw the pictures.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Little ones can just say what’s in the picture, “A puppy!”, and a bigger storyteller helps join it to the story.</li>
+          <li>Older children can add a rule: every sentence needs a colour, a sound or a feeling word.</li>
+          <li>Keep it kind and silly. There are no wrong stories!</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button. <b>R</b> says it again, <b>W</b> turns on writing.</li>
+          <li>Telling it again: <b>←</b> and <b>→</b> go back and on. The book: <b>P</b> prints and <b>S</b> saves. <b>O</b> shows our story so far.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Four kinds of card, so every story has someone, somewhere,
+   something and something happening. Emoji from Unicode 12 or
+   older, so they show on older phones and tablets too.
+   ============================================================ */
+const CARDS=[
+  {id:'girl',      k:'who',   e:'👧', name:'a girl',        word:'Girl'},
+  {id:'boy',       k:'who',   e:'👦', name:'a boy',         word:'Boy'},
+  {id:'grandpa',   k:'who',   e:'👴', name:'a grandpa',     word:'Grandpa'},
+  {id:'grandma',   k:'who',   e:'👵', name:'a grandma',     word:'Grandma'},
+  {id:'puppy',     k:'who',   e:'🐶', name:'a puppy',       word:'Puppy'},
+  {id:'kitten',    k:'who',   e:'🐱', name:'a kitten',      word:'Kitten'},
+  {id:'lion',      k:'who',   e:'🦁', name:'a lion',        word:'Lion'},
+  {id:'pirate',    k:'who',   e:'🏴‍☠️', name:'a pirate',      word:'Pirate'},
+  {id:'robot',     k:'who',   e:'🤖', name:'a robot',       word:'Robot'},
+  {id:'farmer',    k:'who',   e:'👩‍🌾', name:'a farmer',      word:'Farmer'},
+  {id:'astronaut', k:'who',   e:'👩‍🚀', name:'an astronaut',  word:'Astronaut'},
+
+  {id:'forest',    k:'where', e:'🌲', name:'a forest',      word:'Forest'},
+  {id:'castle',    k:'where', e:'🏰', name:'a castle',      word:'Castle'},
+  {id:'beach',     k:'where', e:'🏖️', name:'the beach',     word:'Beach'},
+  {id:'house',     k:'where', e:'🏠', name:'a little house',word:'Little House'},
+  {id:'moon',      k:'where', e:'🌕', name:'the moon',      word:'Moon'},
+  {id:'planet',    k:'where', e:'🪐', name:'a faraway planet',word:'Faraway Planet'},
+  {id:'island',    k:'where', e:'🏝️', name:'an island',     word:'Island'},
+  {id:'mountain',  k:'where', e:'🏔️', name:'a snowy mountain',word:'Mountain'},
+  {id:'farm',      k:'where', e:'🚜', name:'a farm',        word:'Farm'},
+  {id:'city',      k:'where', e:'🏙️', name:'a big city',    word:'Big City'},
+  {id:'church',    k:'where', e:'⛪', name:'a church',      word:'Church'},
+
+  {id:'key',       k:'what',  e:'🔑', name:'a key',         word:'Key'},
+  {id:'boat',      k:'what',  e:'⛵', name:'a boat',        word:'Boat'},
+  {id:'cake',      k:'what',  e:'🎂', name:'a cake',        word:'Cake'},
+  {id:'umbrella',  k:'what',  e:'☂️', name:'an umbrella',   word:'Umbrella'},
+  {id:'map',       k:'what',  e:'🗺️', name:'a map',         word:'Map'},
+  {id:'balloon',   k:'what',  e:'🎈', name:'a balloon',     word:'Balloon'},
+  {id:'present',   k:'what',  e:'🎁', name:'a present',     word:'Present'},
+  {id:'teddy',     k:'what',  e:'🧸', name:'a teddy bear',  word:'Teddy Bear'},
+  {id:'rocket',    k:'what',  e:'🚀', name:'a rocket',      word:'Rocket'},
+  {id:'crown',     k:'what',  e:'👑', name:'a crown',       word:'Crown'},
+  {id:'flashlight',k:'what',  e:'🔦', name:'a flashlight',  word:'Flashlight'},
+
+  {id:'rain',      k:'happen',e:'🌧️', name:'rain',          word:'Rain'},
+  {id:'storm',     k:'happen',e:'⛈️', name:'a storm',       word:'Storm'},
+  {id:'party',     k:'happen',e:'🎉', name:'a party',       word:'Party'},
+  {id:'surprise',  k:'happen',e:'😲', name:'a surprise',    word:'Surprise'},
+  {id:'asleep',    k:'happen',e:'😴', name:'falling asleep',word:'Big Sleep'},
+  {id:'snow',      k:'happen',e:'❄️', name:'snow',          word:'Snow'},
+  {id:'rainbow',   k:'happen',e:'🌈', name:'a rainbow',     word:'Rainbow'},
+  {id:'sneeze',    k:'happen',e:'🤧', name:'a big sneeze',  word:'Big Sneeze'},
+  {id:'footprints',k:'happen',e:'🐾', name:'footprints',    word:'Footprints'},
+  {id:'idea',      k:'happen',e:'💡', name:'a good idea',   word:'Good Idea'},
+  {id:'prayer',    k:'happen',e:'🙏', name:'a prayer',      word:'Prayer'}
+];
+const BY_ID={};
+CARDS.forEach(c=>{ BY_ID[c.id]=c; });
+/* The question that helps each kind of card into the story */
+const ASK={
+  who:   'Who is it? What do they want to do?',
+  where: 'Who goes there? What do they see?',
+  what:  'Who finds it? What do they do with it?',
+  happen:'What happens? How does everyone feel?'
+};
+const STARTERS={
+  once: {text:'Once upon a time…', hint:'The classic way to begin a story.', want:{}},
+  rainy:{text:'One rainy morning…',hint:'A cosy story, with an umbrella in it somewhere.', want:{what:['umbrella']}, skip:['rain']},
+  space:{text:'Far away in space…',hint:'Starts with an astronaut or a robot, on the moon or a faraway planet.', want:{who:['astronaut','robot'],where:['moon','planet']}}
+};
+const LINKS=['Then…','Suddenly…','So…','But…'];
+const ENDS=['In the end…','So at last…','And then…'];
+/* Someone, somewhere, something, something happens, and round again */
+const PATTERNS={
+  6: ['who','where','what','happen','what','happen'],
+  8: ['who','where','what','happen','who','where','what','happen'],
+  10:['who','where','what','happen','who','what','happen','where','what','happen']
+};
+const LENGTHS=[6,8,10];
+const MINUTES={6:'About 5 minutes.',8:'About 10 minutes.',10:'About 15 minutes, for a longer story.'};
+const MAX_TELLERS=6, MAX_LINE=160, MAX_BOOKS=12;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='storyChain';
+const settings={names:[],tellers:2,length:8,starter:'once',speak:true,write:false,sound:true,seen:[]};
+let saved=null, books=[];
+const g={live:false,state:'',tellers:[],deck:[],pos:0,at:0,starter:'once',lines:[],write:false,title:'',done:false,flipping:0};
+const STATES=['path','card','retell','book'];
+
+function validGame(d){
+  if(!d || !Array.isArray(d.deck) || d.deck.length<1 || d.deck.length>10 || !d.deck.every(id=>!!BY_ID[id])) return false;
+  const n=d.deck.length;
+  return Array.isArray(d.tellers) && d.tellers.length>=1 && d.tellers.length<=MAX_TELLERS &&
+    d.tellers.every(t=>typeof t==='string' && t.trim().length>0 && t.length<=16) &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<=n && STATES.includes(d.state) && !!STARTERS[d.starter] &&
+    (d.state!=='card' || d.pos>=1) && (!['retell','book'].includes(d.state) || d.pos===n) &&
+    Array.isArray(d.lines) && d.lines.length===n && d.lines.every(l=>typeof l==='string' && l.length<=MAX_LINE) &&
+    Number.isInteger(d.at) && d.at>=0 && d.at<n && typeof d.title==='string' && d.title.length<=60;
+}
+/* A story from storage or a file, tidied up, or null if it isn't one */
+function cleanBook(b){
+  if(!b || typeof b!=='object' || !Array.isArray(b.cards) || !b.cards.length || b.cards.length>10) return null;
+  if(!b.cards.every(id=>typeof id==='string' && !!BY_ID[id])) return null;
+  const n=b.cards.length;
+  const strs=(a,len)=>Array.from({length:n},(_,k)=>String((Array.isArray(a) && typeof a[k]==='string' && a[k])||'').trim().slice(0,len));
+  return {
+    title:String(b.title||'').trim().slice(0,60)||autoTitle(b.cards),
+    date:/^\d{4}-\d\d-\d\d$/.test(b.date) ? b.date : '',
+    tellers:(Array.isArray(b.tellers) ? b.tellers : []).filter(t=>typeof t==='string' && t.trim()).slice(0,MAX_TELLERS).map(t=>t.trim().slice(0,16)),
+    starter:FF.oneOf(b.starter,Object.keys(STARTERS),'once'),
+    cards:b.cards.slice(), by:strs(b.by,16), lines:strs(b.lines,MAX_LINE)
+  };
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  books=(Array.isArray(d.books) ? d.books : []).map(cleanBook).filter(Boolean).slice(0,MAX_BOOKS);
+  settings.names=FF.names(settings.names,MAX_TELLERS,14);
+  settings.tellers=FF.int(settings.tellers,1,MAX_TELLERS,2);
+  settings.length=FF.oneOf(+settings.length,LENGTHS,8);
+  settings.starter=FF.oneOf(settings.starter,Object.keys(STARTERS),'once');
+  settings.speak=settings.speak!==false;
+  settings.write=settings.write===true;
+  settings.sound=settings.sound!==false;
+  settings.seen=(Array.isArray(settings.seen) ? settings.seen : []).filter(id=>!!BY_ID[id]);
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved,books}); }
+function saveGame(){
+  saved={tellers:g.tellers.slice(),deck:g.deck.slice(),pos:g.pos,at:g.at,state:g.state,starter:g.starter,
+    lines:g.lines.slice(),write:g.write,title:g.title};
+  store();
+}
+
+/* ============================================================
+   DEALING
+   ============================================================ */
+function dealDeck(n,starter){
+  const st=STARTERS[starter], order={};
+  let seen=settings.seen.slice();
+  Object.keys(ASK).forEach(k=>{
+    const pool=CARDS.filter(c=>c.k===k && !(st.skip||[]).includes(c.id)).map(c=>c.id);
+    const r=FF.deal(pool,seen);
+    order[k]=r.order; seen=r.seen;
+  });
+  /* The starter's own cards come first in their kind */
+  Object.keys(st.want).forEach(k=>{
+    const pick=FF.pick(st.want[k]);
+    order[k]=[pick].concat(order[k].filter(id=>id!==pick));
+  });
+  const deck=PATTERNS[n].map(k=>order[k].shift());
+  settings.seen=seen.concat(deck.filter(id=>!seen.includes(id)));
+  return deck;
+}
+function autoTitle(cards){
+  const first=k=>{ const id=cards.find(x=>BY_ID[x].k===k); return id ? BY_ID[id].word : ''; };
+  const who=first('who'), what=first('what');
+  if(who && what) return `The ${who} and the ${what}`;
+  return who ? `The ${who}’s Story` : 'Our Story';
+}
+
+/* ============================================================
+   SCREENS
+   path (turn over a card) → card (make a sentence) → … →
+   retell (card by card) → book → The End
+   ============================================================ */
+const tellerAt=k=>k%g.tellers.length;
+const tellerName=k=>g.tellers[tellerAt(k)];
+const lastCard=()=>g.pos>=g.deck.length;
+const say=(text,o)=>{ if(settings.speak) FF.say(text,Object.assign({rate:.88},o)); };
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('open-sofar').disabled = !(name==='path' || name==='card') || g.pos<1;
+}
+FF.mainButton=()=>{
+  const id={path:'flip-btn',card:'next-btn',retell:'retell-next',book:'the-end'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+
+function paintPath(box,mode){
+  const n=g.deck.length;
+  box.style.setProperty('--cols',mode==='retell' ? n : Math.ceil(n/2));
+  box.innerHTML=g.deck.map((id,k)=>{
+    const c=BY_ID[id], up=mode==='retell' || k<g.pos, next=mode==='play' && k===g.pos, now=mode==='retell' && k===g.at;
+    const btn=next || mode==='retell';
+    const label = up ? `Card ${k+1}: ${c.name}` : next ? `Card ${k+1}. Tap to turn it over.` : `Card ${k+1}, face down`;
+    const back = next ? `<span class="tap emo">👆</span><span class="n">${k+1}</span>` : String(k+1);
+    return `<${btn?'button type="button"':'span role="img"'} class="pc${up?' up':''}${next?' next':''}${now?' now':''}" data-k="${k}" data-team="${tellerAt(k)%6}" aria-label="${FF.esc(label)}"${now?' aria-current="step"':''}>`+
+      `<span class="pc-in" aria-hidden="true"><span class="pc-back">${back}</span><span class="pc-face emo">${up ? c.e : ''}</span></span></${btn?'button':'span'}>`;
+  }).join('');
+}
+
+/* ---------- whose turn ---------- */
+function pathWords(){
+  const k=g.pos, who=tellerName(k);
+  return {
+    title: k===0 ? `${who}, tap the first card!` : `${who}, tap card ${k+1}!`,
+    lead: k===0 ? `Turn it over and start the story with “${STARTERS[g.starter].text}”` : 'Turn it over, then add one sentence to the story.',
+    say: k===0 ? `${who}, it’s your turn. Tap the first card to start the story!` : `${who}, it’s your turn. Tap card ${k+1}!`
+  };
+}
+function showPath(){
+  FF.stopSpeech();
+  const k=g.pos, w=pathWords();
+  paintPath($('path'),'play');
+  $('s-path').dataset.team=tellerAt(k)%6;
+  $('path-kicker').textContent = g.tellers.length>1 ? `${tellerName(k)}’s turn` : `Card ${k+1} of ${g.deck.length}`;
+  $('path-title').textContent=w.title;
+  $('path-lead').textContent=w.lead;
+  FF.setLabel($('flip-btn'), k===0 ? 'Turn over the first card' : `Turn over card ${k+1}`);
+  setState('path',$('flip-btn'));
+  say(w.say);
+  FF.announce(`${w.title} ${w.lead}`);
+}
+function flip(){
+  if(g.state!=='path' || g.flipping || lastCard()) return;
+  const el=$('path').querySelector('.pc.next'), c=BY_ID[g.deck[g.pos]];
+  if(el){
+    el.querySelector('.pc-face').textContent=c.e;
+    el.classList.remove('next');
+    el.classList.add('up');
+  }
+  FF.stopSpeech();
+  FF.sfx('flip');
+  g.pos++;
+  saveGame();
+  const token=++g.flipping;
+  setTimeout(()=>{ if(g.flipping===token){ g.flipping=0; if(g.live && g.state==='path') showCard(); } },FF.reduced.matches ? 0 : 620);
+}
+
+/* ---------- the card and a sentence ---------- */
+function cardWords(k){
+  const c=BY_ID[g.deck[k]], n=g.deck.length;
+  if(k===0) return {ask:`Start with “${STARTERS[g.starter].text}” and tell us about ${c.name}.`,chips:[STARTERS[g.starter].text]};
+  if(k===n-1) return {ask:`How does the story end, with ${c.name}?`,chips:ENDS};
+  return {ask:ASK[c.k],chips:LINKS};
+}
+function showCard(){
+  FF.stopSpeech();
+  const k=g.pos-1, c=BY_ID[g.deck[k]], w=cardWords(k), team=tellerAt(k)%6;
+  $('s-card').dataset.team=team;
+  $('card-emo').textContent=c.e;
+  $('card-name').textContent=FF.cap(c.name);
+  $('card-big').setAttribute('aria-label',FF.cap(c.name));
+  $('card-big').setAttribute('role','img');
+  $('card-kicker').textContent = g.tellers.length>1 ? `${tellerName(k)} · card ${k+1} of ${g.deck.length}` : `Card ${k+1} of ${g.deck.length}`;
+  $('card-ask').textContent=w.ask;
+  $('starters').innerHTML=w.chips.map(t=>`<button class="chip" type="button" data-say="${FF.esc(t)}">${FF.ICON_SPEAK}<span>${FF.esc(t)}</span></button>`).join('');
+  $('line-label').textContent=`${tellerName(k)}’s sentence`;
+  $('line-in').value=g.lines[k]||'';
+  paintWrite();
+  const label = lastCard() ? 'Tell it again together' : g.tellers.length>1 ? `Next storyteller: ${tellerName(k+1)}` : 'Next card';
+  FF.setLabel($('next-btn'),label);
+  const big=$('card-big');
+  big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+  setState('card',$('next-btn'));
+  say(`${FF.cap(c.name)}! ${w.ask}`);
+  FF.announce(`${FF.cap(c.name)}. ${w.ask}`);
+}
+function paintWrite(){
+  $('line-wrap').hidden=!g.write;
+  $('retell-wrap').hidden=!g.write;
+  ['write-card','write-retell'].forEach(id=>$(id).setAttribute('aria-pressed',String(g.write)));
+}
+function toggleWrite(e){
+  g.write=!g.write;
+  paintWrite();
+  saveGame();
+  const box=g.state==='retell' ? $('retell-in') : $('line-in');
+  if(g.write && (!e || e.detail)) box.focus();
+  else FF.backToMain(e);
+}
+function keepLine(k,text){
+  if(k<0 || k>=g.lines.length) return;
+  g.lines[k]=String(text).replace(/\s+/g,' ').trim().slice(0,MAX_LINE);
+  saveGame();
+}
+function nextTurn(){
+  if(g.state!=='card') return;
+  keepLine(g.pos-1,$('line-in').value);
+  if(lastCard()){ startRetell(); return; }
+  showPath();
+}
+
+/* ---------- tell it again together ---------- */
+function startRetell(){
+  g.at=0;
+  FF.sfx('go');
+  saveGame();
+  showRetell();
+}
+function showRetell(){
+  FF.stopSpeech();
+  const k=g.at, n=g.deck.length, c=BY_ID[g.deck[k]], who=tellerName(k), line=g.lines[k];
+  paintPath($('mini'),'retell');
+  $('s-retell').dataset.team=tellerAt(k)%6;
+  $('retell-emo').textContent=c.e;
+  $('retell-name').textContent=FF.cap(c.name);
+  $('retell-big').setAttribute('role','img');
+  $('retell-big').setAttribute('aria-label',`${FF.cap(c.name)}, told by ${who}`);
+  $('retell-by').textContent = g.tellers.length>1 ? `${who}’s part` : `Card ${k+1}`;
+  $('retell-kicker').textContent=`Telling it again · ${k+1} of ${n}`;
+  let title, lead;
+  if(k===0){ title='Let’s tell it again, all together!'; lead=`${who} starts: “${STARTERS[g.starter].text}”`; }
+  else if(k===n-1){ title=`How did it end, ${who}?`; lead='Everyone can help remember.'; }
+  else{ title=`What happened next, ${who}?`; lead='Everyone can help remember.'; }
+  if(g.tellers.length===1){ title = k===0 ? 'Let’s tell it again!' : k===n-1 ? 'How did it end?' : 'What happened next?'; }
+  $('retell-title').textContent=title;
+  $('retell-lead').textContent=lead;
+  $('retell-said').hidden=!line || g.write;
+  $('retell-said').textContent=line ? `“${line}”` : '';
+  $('retell-label').textContent=`${who}’s sentence`;
+  $('retell-in').value=line||'';
+  paintWrite();
+  $('retell-back').disabled = k===0;
+  FF.setLabel($('retell-next'), k===n-1 ? 'Read our story' : 'Next card');
+  setState('retell',$('retell-next'));
+  say(line ? line : `${FF.cap(c.name)}! ${title}`);
+  FF.announce(`Card ${k+1}: ${c.name}. ${line||title}`);
+}
+function retellGo(d){
+  if(g.state!=='retell') return;
+  keepLine(g.at,$('retell-in').value);
+  const to=g.at+d;
+  if(to<0) return;
+  if(to>=g.deck.length){ showBook(); return; }
+  g.at=to;
+  FF.sfx('flip');
+  saveGame();
+  showRetell();
+}
+function retellTo(k){
+  if(g.state!=='retell' || k===g.at || k<0 || k>=g.deck.length) return;
+  keepLine(g.at,$('retell-in').value);
+  g.at=k; saveGame(); showRetell();
+}
+
+/* ---------- our story book ---------- */
+function currentBook(){
+  return {title:g.title||autoTitle(g.deck),date:FF.today(),tellers:g.tellers.slice(),starter:g.starter,
+    cards:g.deck.slice(),by:g.deck.map((id,k)=>tellerName(k)),lines:g.lines.slice()};
+}
+function pagesHTML(b){
+  return b.cards.map((id,k)=>{
+    const c=BY_ID[id], line=b.lines[k];
+    return `<div class="page" role="img" aria-label="${FF.esc(`${k+1}. ${line||c.name}`)}"><span class="emo" aria-hidden="true">${c.e}</span>`+
+      (line ? `<span class="pg-line" aria-hidden="true">${FF.esc(line)}</span>` : `<span class="pg-name" aria-hidden="true">${FF.esc(FF.cap(c.name))}</span>`)+
+      (b.by[k] ? `<span class="pg-by" aria-hidden="true">${FF.esc(b.by[k])}</span>` : '')+'</div>';
+  }).join('');
+}
+function storyText(b){
+  const parts=[b.title+'.'];
+  b.cards.forEach((id,k)=>{
+    const line=b.lines[k];
+    parts.push(line ? (/[.!?…”"]$/.test(line) ? line : line+'.') : FF.cap(BY_ID[id].name)+'.');
+  });
+  parts.push('The End!');
+  return parts.join(' ');
+}
+function showBook(){
+  FF.stopSpeech();
+  if(!g.title) g.title=autoTitle(g.deck);
+  $('title-in').value=g.title;
+  const b=currentBook();
+  const n=b.cards.length;
+  $('book').className='book c'+(n<=3 ? n : n<=6 ? 3 : n<=8 ? 4 : 5);
+  $('book').innerHTML=pagesHTML(b);
+  const typed=g.lines.filter(Boolean).length;
+  $('book-hint').textContent = typed
+    ? 'Print it to colour in and staple, or save it to a file. No printer? Copy it into a notebook and draw the pictures.'
+    : 'Tip: turn on Write it down while you tell it, and the sentences go in your book. The printed book has lines to write them in.';
+  saveGame();
+  setState('book',$('the-end'));
+  say(`What a story! ${b.title}.`);
+  FF.announce(`Our story: ${b.title}.`);
+}
+
+/* ---------- printing and files ---------- */
+function niceDate(d){
+  const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');
+  return m ? new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'}) : '';
+}
+function printBook(b){
+  const esc=FF.esc;
+  const cells=[`<div class="p-card"><div class="sb-emo">${BY_ID[b.cards[0]].e}</div><div class="sb-title">${esc(b.title)}</div>`+
+    (b.tellers.length ? `<div class="p-small">A story by ${esc(FF.listNames(b.tellers))}</div>` : '')+
+    (b.date ? `<div class="p-small">${esc(niceDate(b.date))}</div>` : '')+'</div>'];
+  b.cards.forEach((id,k)=>{
+    const c=BY_ID[id], line=b.lines[k];
+    cells.push(`<div class="p-card sb-pg"><div class="sb-emo">${c.e}</div>`+
+      (line ? `<p class="sb-line">${esc(line)}</p>` : `<div class="p-lines"><span></span><span></span><span></span></div>`)+
+      `<div class="p-small">${k+1}${b.by[k] ? ' · '+esc(b.by[k]) : ''}</div></div>`);
+  });
+  cells.push('<div class="p-card"><div class="sb-title">The End</div><div class="p-small">Draw your favourite part here!</div></div>');
+  let html='';
+  for(let i=0;i<cells.length;i+=6){
+    html+=`<div class="p-page"><div class="p-grid" style="--cols:2;--card-h:80mm">${cells.slice(i,i+6).join('')}</div>`+
+      '<p class="p-foot">Cut along the dashed lines, put the pages in order, and staple them into a little book. Colour in the pictures! · Family Fun</p></div>';
+  }
+  FF.print(html);
+}
+const slug=s=>String(s).toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'story';
+function saveBookFile(b){
+  const ok=FF.download(`story-${slug(b.title)}.json`,JSON.stringify({app:'Family Fun · Picture Story Chain',v:1,story:b},null,2));
+  FF.announce(ok ? 'Saved to a file.' : 'Sorry, this device couldn’t save a file.');
+  return ok;
+}
+function addBook(b){
+  const same=x=>JSON.stringify(x.cards)===JSON.stringify(b.cards) && JSON.stringify(x.lines)===JSON.stringify(b.lines) && x.title===b.title;
+  books=[b].concat(books.filter(x=>!same(x))).slice(0,MAX_BOOKS);
+  store();
+}
+
+/* ---------- the story so far ---------- */
+function openSofar(){
+  if(!g.live || $('open-sofar').disabled) return;
+  const list=$('sofar-list');
+  list.innerHTML=g.deck.slice(0,g.pos).map((id,k)=>{
+    const c=BY_ID[id], line = k===g.pos-1 && g.state==='card' ? $('line-in').value.trim() : g.lines[k];
+    return `<li><span class="emo" aria-hidden="true">${c.e}</span><span><span class="sf-t">${k+1}. ${FF.esc(FF.cap(c.name))}</span>`+
+      `<span class="sf-d">${FF.esc(line ? `“${line}”` : `${tellerName(k)}’s card`)}</span></span></li>`;
+  }).join('');
+  $('sofar-sub').textContent=`${FF.plural(g.pos,'card','cards')} turned over, ${g.deck.length-g.pos} still face down.`;
+  $('end-here').hidden = g.pos<1;
+  FF.openDialog($('sofar'),$('sofar').querySelector('[data-close]'));
+}
+function endHere(){
+  if(!g.live || g.pos<1) return;
+  if(g.state==='card') keepLine(g.pos-1,$('line-in').value);
+  FF.closeDialog($('sofar'));
+  g.deck=g.deck.slice(0,g.pos);
+  g.lines=g.lines.slice(0,g.pos);
+  startRetell();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const n=settings.tellers;
+  const tellers=FF.teamsFrom(settings.names,n,k=>`Storyteller ${k+1}`).map(t=>t.name);
+  const deck=dealDeck(settings.length,settings.starter);
+  Object.assign(g,{tellers,deck,pos:0,at:0,starter:settings.starter,lines:deck.map(()=>''),write:settings.write,title:'',done:false,state:'path'});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{tellers:saved.tellers.slice(),deck:saved.deck.slice(),pos:saved.pos,at:saved.at,starter:saved.starter,
+    lines:saved.lines.slice(),write:!!saved.write,title:saved.title,done:false,state:saved.state});
+  begin();
+}
+function begin(){
+  g.live=true; g.flipping=0;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(g.state==='book') showBook();
+  else if(g.state==='retell') showRetell();
+  else if(g.state==='card') showCard();
+  else showPath();
+}
+function leaveGame(){
+  FF.stopSpeech();
+  if(g.live && !g.done){
+    if(g.state==='card') keepLine(g.pos-1,$('line-in').value);
+    if(g.state==='retell') keepLine(g.at,$('retell-in').value);
+    saveGame();
+  }
+  g.live=false; g.flipping=0;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  if(g.state!=='book') return;
+  FF.stopSpeech();
+  g.title=$('title-in').value.trim().slice(0,60)||autoTitle(g.deck);
+  const b=currentBook();
+  g.live=false; g.done=true; saved=null;
+  addBook(b);
+  FF.letSleep();
+  $('final-title').textContent='The End!';
+  $('final-sub').textContent=`“${b.title}”, a story by ${FF.listNames(g.tellers)}, in ${FF.plural(b.cards.length,'picture','pictures')}. It’s on the shelf in the menu.`;
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`The End! ${$('final-sub').textContent}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(g.tellers.map((t,k)=>k)));
+  say('The End! Hooray!',{rate:.95,pitch:1.15});
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    path:  {enter:'flip-btn', r:'say-path', o:'open-sofar'},
+    card:  {enter:'next-btn', r:'say-card', w:'write-card', o:'open-sofar'},
+    retell:{enter:'retell-next', r:'say-retell', b:'retell-back', w:'write-retell'},
+    book:  {enter:'the-end', r:'read-book', p:'print-book', s:'save-book'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state==='retell' && (k==='ArrowLeft' || k==='ArrowRight')){
+      e.preventDefault();
+      if(!e.repeat && !FF.armed()){ const b=$(k==='ArrowLeft' ? 'retell-back' : 'retell-next'); if(FF.usable(b)) b.click(); }
+      return true;
+    }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('tlist'), add:$('add-teller'), names:()=>settings.names, max:MAX_TELLERS, min:1, maxLen:14, teams:true,
+  count:()=>settings.tellers, setCount:n=>{ settings.tellers=n; },
+  placeholder:k=>`Storyteller ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintHints(){
+  $('length-hint').textContent=MINUTES[settings.length];
+  $('starter-hint').textContent=STARTERS[settings.starter].hint;
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const n=saved.deck.length;
+  const at = saved.state==='book' ? 'Ready to read our story' : saved.state==='retell' ? `Telling it again · card ${saved.at+1} of ${n}` : `${saved.pos} of ${n} cards turned over`;
+  const pics=saved.deck.slice(0,saved.pos).map(id=>BY_ID[id].e).join(' ');
+  $('resume-score').textContent=(pics ? pics+' · ' : '')+at;
+}
+function paintBooks(){
+  const list=$('books');
+  $('lib-empty').hidden=books.length>0;
+  list.innerHTML=books.map((b,i)=>`<li><button class="bk" type="button" data-i="${i}">`+
+    `<span class="bk-pics emo" aria-hidden="true">${b.cards.slice(0,3).map(id=>BY_ID[id].e).join('')}</span>`+
+    `<span><span class="bk-t">${FF.esc(b.title)}</span><span class="bk-d">${FF.esc([b.tellers.length ? 'By '+FF.listNames(b.tellers) : '',niceDate(b.date)].filter(Boolean).join(' · '))}</span></span>`+
+    '</button></li>').join('');
+}
+function libMsg(text,tone){
+  const m=$('lib-msg');
+  m.hidden=!text; m.textContent=text||''; m.dataset.tone=tone||'';
+}
+function paintMenu(){
+  document.querySelector(`input[name="length"][value="${settings.length}"]`).checked=true;
+  document.querySelector(`input[name="starter"][value="${settings.starter}"]`).checked=true;
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-write').checked=settings.write;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintHints(); paintResume(); paintBooks();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+/* ---------- a story on the shelf ---------- */
+let viewing=-1;
+function openBook(i){
+  const b=books[i];
+  if(!b) return;
+  viewing=i;
+  $('bv-title').textContent=b.title;
+  $('bv-sub').textContent=[b.tellers.length ? 'A story by '+FF.listNames(b.tellers) : '',niceDate(b.date)].filter(Boolean).join(' · ');
+  $('bv-book').innerHTML=pagesHTML(b);
+  $('bv-read').hidden=!FF.canSpeak;
+  FF.setLabel($('bv-delete'),'Delete this story');
+  delete $('bv-delete').dataset.sure;
+  FF.openDialog($('bookview'),$('bv-close'));
+}
+$('bookview').onclosed=()=>{ FF.stopSpeech(); viewing=-1; };
+async function openStoryFile(){
+  libMsg('');
+  const text=await FF.openFile('.json,application/json');
+  if(text==null) return;
+  let d=null;
+  try{ d=JSON.parse(text); }catch(e){ d=null; }
+  const list = d && Array.isArray(d.books) ? d.books : d && d.story ? [d.story] : [d];
+  const found=list.map(cleanBook).filter(Boolean);
+  if(!found.length){ libMsg('That file isn’t a Picture Story Chain story.','bad'); return; }
+  found.reverse().forEach(addBook);
+  paintBooks();
+  libMsg(found.length>1 ? `${found.length} stories added to the shelf.` : `“${found[found.length-1].title}” is on the shelf.`,'good');
+  openBook(0);
+}
+
+document.querySelectorAll('input[name="length"]').forEach(r=>r.addEventListener('change',()=>{ settings.length=+r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="starter"]').forEach(r=>r.addEventListener('change',()=>{ settings.starter=r.value; paintHints(); store(); }));
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('A puppy! Who is it?',{rate:.88}); });
+$('sw-write').addEventListener('change',e=>{ settings.write=e.target.checked; store(); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('flip'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('open-file').addEventListener('click',openStoryFile);
+$('books').addEventListener('click',e=>{ const b=e.target.closest('.bk'); if(b) openBook(+b.dataset.i); });
+$('bv-read').addEventListener('click',function(){ if(books[viewing]) FF.readAloud(this,storyText(books[viewing]),{rate:.9}); });
+$('bv-print').addEventListener('click',()=>{ if(books[viewing]) printBook(books[viewing]); });
+$('bv-save').addEventListener('click',()=>{ if(books[viewing]) saveBookFile(books[viewing]); });
+$('bv-delete').addEventListener('click',function(){
+  if(viewing<0) return;
+  if(!this.dataset.sure){ this.dataset.sure='1'; FF.setLabel(this,'Tap again to delete it for good'); return; }
+  const t=books[viewing].title;
+  books.splice(viewing,1); store();
+  FF.closeDialog($('bookview'));
+  paintBooks();
+  libMsg(`“${t}” was deleted.`);
+  $('start-btn').focus({preventScroll:true});
+});
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-sofar').addEventListener('click',openSofar);
+$('end-here').addEventListener('click',endHere);
+$('flip-btn').addEventListener('click',flip);
+$('path').addEventListener('click',e=>{ if(e.target.closest('.pc.next')) flip(); });
+$('say-path').addEventListener('click',e=>{ FF.say(pathWords().say,{rate:.88}); FF.backToMain(e); });
+$('starters').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');
+  if(!b) return;
+  FF.say(b.dataset.say.replace('…','...'),{rate:.85});
+  FF.sfx('tap');
+});
+$('say-card').addEventListener('click',e=>{
+  const k=g.pos-1, c=BY_ID[g.deck[k]];
+  FF.say(`${FF.cap(c.name)}! ${cardWords(k).ask}`,{rate:.88});
+  FF.backToMain(e);
+});
+$('write-card').addEventListener('click',toggleWrite);
+$('write-retell').addEventListener('click',toggleWrite);
+$('line-in').addEventListener('input',()=>{ if(g.state==='card') keepLine(g.pos-1,$('line-in').value); });
+$('retell-in').addEventListener('input',()=>{ if(g.state==='retell') keepLine(g.at,$('retell-in').value); });
+/* Enter in a sentence box moves the story on, like the big button */
+['line-in','retell-in'].forEach(id=>$(id).addEventListener('keydown',e=>{
+  if(e.key==='Enter' && !e.shiftKey && !e.isComposing && e.keyCode!==229){
+    e.preventDefault();
+    const b=FF.mainButton();
+    if(b && !FF.armed()) b.click();
+  }
+}));
+$('next-btn').addEventListener('click',nextTurn);
+$('retell-next').addEventListener('click',()=>retellGo(1));
+$('retell-back').addEventListener('click',e=>{ retellGo(-1); FF.backToMain(e); });
+$('mini').addEventListener('click',e=>{ const b=e.target.closest('.pc'); if(b) retellTo(+b.dataset.k); });
+$('say-retell').addEventListener('click',e=>{
+  const k=g.at, c=BY_ID[g.deck[k]];
+  FF.say(g.lines[k] || `${FF.cap(c.name)}! ${$('retell-title').textContent}`,{rate:.88});
+  FF.backToMain(e);
+});
+$('title-in').addEventListener('input',()=>{ g.title=$('title-in').value.trim().slice(0,60); saveGame(); });
+$('title-in').addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); $('title-in').blur(); $('the-end').focus({preventScroll:true}); } });
+$('read-book').addEventListener('click',function(e){
+  const b=currentBook(); b.title=$('title-in').value.trim()||autoTitle(g.deck);
+  FF.readAloud(this,storyText(b),{rate:.9});
+  FF.backToMain(e);
+});
+$('print-book').addEventListener('click',e=>{
+  const b=currentBook(); b.title=$('title-in').value.trim()||autoTitle(g.deck);
+  printBook(b); FF.backToMain(e);
+});
+$('save-book').addEventListener('click',e=>{
+  const b=currentBook(); b.title=$('title-in').value.trim()||autoTitle(g.deck);
+  saveBookFile(b); FF.backToMain(e);
+});
+$('the-end').addEventListener('click',finish);
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+if(!FF.canSpeak) ['say-path','say-card','say-retell','read-book'].forEach(id=>{ $(id).hidden=true; });
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

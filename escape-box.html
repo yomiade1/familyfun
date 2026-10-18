@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Escape Box</title>
+<meta name="description" content="Lock a prize in a box. Solve a cipher, a riddle, a maths puzzle, a Bible lookup and a hidden card to find the code before the clock runs out. For ages 12 and up. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   ESCAPE BOX
+   Puzzle cards on cream stock like the printed ones, a big
+   clock, and a keypad that works like a real combination lock.
+   ============================================================ */
+.crest .k-box{fill:#b07a45}
+.crest .k-lid{fill:#8a5a2e}
+.crest .k-grain{fill:none;stroke:#8a5a2e;stroke-width:2;stroke-linecap:round}
+.crest .k-shackle{fill:none;stroke:#9aa3ad;stroke-width:6;stroke-linecap:round}
+.crest .k-lock{fill:#d9a441}
+.crest .k-dial{fill:#fff8e6}
+.crest .k-num{fill:#3b2a12;font-family:var(--ff);font-weight:800;font-size:11px;text-anchor:middle}
+
+/* Which puzzles */
+.pzs{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.pz{
+  display:inline-flex;align-items:center;gap:var(--s2);min-height:40px;padding:var(--s1) var(--s3) var(--s1) var(--s2);
+  border-radius:var(--rf);cursor:pointer;background:var(--surface);border:1.5px solid var(--line-strong);
+  font-size:.875rem;font-weight:800;color:var(--ink-2);
+}
+.pz .tick{
+  width:22px;height:22px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--line-strong);color:transparent;font-size:.8125rem;line-height:1;
+}
+.pz[aria-pressed="true"]{border-color:var(--navy);color:var(--ink)}
+.pz[aria-pressed="true"] .tick{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+@media (hover:hover){ .pz:hover{border-color:var(--ink-3)} }
+.err{font-size:.875rem;font-weight:700;color:var(--hot)}
+.code-row{display:flex;gap:var(--s2);align-items:center;margin-top:var(--s3)}
+.code-row .input{max-width:11ch;letter-spacing:.3em}
+
+/* The game master's screen */
+.gm{display:inline-flex;align-items:center;gap:var(--s2);align-self:center;padding:2px 12px;border-radius:var(--rf);
+  background:var(--hot-soft);color:var(--hot);font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.gm svg{width:14px;height:14px}
+.digits{display:flex;justify-content:center;gap:var(--s2)}
+.digit{
+  width:56px;height:72px;display:flex;align-items:center;justify-content:center;
+  border-radius:var(--r2);background:var(--card);border:2px solid var(--card-line);
+  font-size:2.5rem;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;
+}
+.answers{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.m-top,.m-acts{display:flex;flex-direction:column;gap:var(--s4)}
+.answers li{
+  display:grid;grid-template-columns:3.6em 1.6em minmax(0,1fr);gap:var(--s3);align-items:center;
+  padding:var(--s3) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+}
+.a-pos{font-size:1rem;font-weight:800;color:var(--ink-2);line-height:1.15;white-space:nowrap}
+.a-pos small{display:block;font-size:.6875rem;letter-spacing:.06em;text-transform:uppercase}
+.a-d{font-size:1.75rem;font-weight:800;text-align:center;color:var(--navy);font-variant-numeric:tabular-nums}
+.a-what b{display:block;font-weight:800}
+.a-what span{display:block;font-size:.875rem;color:var(--ink-2)}
+
+/* A puzzle card */
+.puzzle .paper-title{margin-top:calc(-1 * var(--s1))}
+.pz-q{font-family:var(--serif);font-size:1.25rem;line-height:1.45}
+.pz-ref{font-family:var(--serif);font-size:1.5rem;font-weight:700;color:var(--navy)}
+.pz-code{font-size:1.375rem;font-weight:800;letter-spacing:.14em;line-height:1.5;color:var(--navy);overflow-wrap:break-word}
+.pz-abc{font-size:.8125rem;font-weight:800;letter-spacing:.32em;color:var(--ink-2);overflow-wrap:anywhere}
+.pz-lines{list-style:none;display:flex;flex-direction:column;gap:var(--s1);font-size:1.375rem;font-weight:800;font-variant-numeric:tabular-nums}
+.pz-lines.steps{list-style:decimal;padding-left:1.4em;font-size:1.0625rem;font-weight:700;gap:2px}
+.pz-foot{font-size:.875rem;font-weight:800;color:var(--gold);border-top:1px dashed var(--card-line);padding-top:var(--s2)}
+.pz-big{font-size:5rem;font-weight:800;line-height:1;text-align:center;color:var(--navy)}
+
+/* The clock and the lock */
+.part{display:flex;flex-direction:column;gap:var(--s3)}
+.status{display:flex;justify-content:center;flex-wrap:wrap;gap:var(--s1) var(--s4);font-size:.9375rem;font-weight:700;color:var(--ink-2)}
+.status b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lockpad{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border-radius:var(--r3);background:var(--surface);border:1px solid var(--line)}
+.slots{display:flex;justify-content:center;gap:var(--s2)}
+.slot{
+  width:44px;height:54px;display:flex;align-items:center;justify-content:center;
+  border-radius:var(--r1);background:var(--sunken);border:2px solid var(--line-strong);
+  font-size:1.875rem;font-weight:800;font-variant-numeric:tabular-nums;
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.slot.next{border-color:var(--focus)}
+.slots.wrong .slot{border-color:var(--hot);background:var(--hot-soft)}
+.slots.right .slot{border-color:var(--good);background:var(--good-soft)}
+.slots.wrong{animation:shake 380ms var(--ease)}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.lock-msg{min-height:1.4em;text-align:center;font-size:.875rem;font-weight:800;color:var(--ink-2)}
+.lock-msg[data-tone="bad"]{color:var(--hot)}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kp{
+  min-height:48px;border-radius:var(--r1);cursor:pointer;background:var(--bg);border:1px solid var(--line);
+  font-size:1.375rem;font-weight:800;font-variant-numeric:tabular-nums;
+  transition:background var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.kp:active{transform:scale(.96);background:var(--press)}
+/* Past zero: the ring is empty and the extra time counts up in red */
+.timer.over .ring-fill{visibility:hidden}
+.timer.over .clock{transform:scale(.8)}
+.kp:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.kp.go{background:var(--good);border-color:var(--good);color:var(--on-team);font-size:1rem}
+@media (hover:hover){ .kp:hover:not(:disabled){border-color:var(--line-strong)} }
+
+/* Hints */
+.hlist{display:flex;flex-direction:column;gap:var(--s3);margin-top:var(--s4)}
+.hrow{padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--sunken)}
+.hrow h3{font-size:1rem;font-weight:800;display:flex;justify-content:space-between;gap:var(--s3)}
+.hrow h3 span{font-size:.8125rem;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.hrow ol{padding-left:1.2em;margin-top:var(--s2);display:flex;flex-direction:column;gap:var(--s1);font-size:.9375rem}
+.hrow .btn{margin-top:var(--s2);min-height:40px;padding:var(--s2) var(--s4);font-size:.875rem}
+.hrow.done .btn{display:none}
+
+/* Printed pack */
+.p-code-big{display:flex;gap:6pt}
+.p-code-big span{width:30pt;height:38pt;border:1.5pt solid #000;border-radius:4pt;display:flex;align-items:center;justify-content:center;font-size:24pt;font-weight:800}
+.p-gm{display:inline-block;padding:2pt 8pt;border:1.5pt solid #000;border-radius:10pt;font-size:9pt;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.p-pz{border:1.5pt dashed #888;border-radius:6pt;padding:16pt 18pt;display:flex;flex-direction:column;gap:12pt}
+.p-pz .pz-q{font-size:19pt}
+.p-pz .pz-ref{font-size:22pt;color:#000}
+.p-pz .pz-code{font-size:20pt;color:#000;letter-spacing:3pt}
+.p-pz .pz-abc{font-size:11pt;color:#000;letter-spacing:6pt}
+.p-pz .pz-lines{font-size:20pt}
+.p-pz .pz-lines.steps{font-size:14pt;gap:4pt}
+.p-pz .pz-foot{font-size:11pt;color:#000;border-top:1pt dashed #888;padding-top:6pt}
+.p-pz .pz-big{font-size:110pt;color:#000}
+.p-answer{display:flex;align-items:center;gap:10pt;font-size:12pt;font-weight:800}
+.p-answer span{width:34pt;height:40pt;border:1.5pt solid #000;border-radius:4pt}
+.p-cut{margin-top:16pt;font-size:9pt;color:#555;text-align:center}
+
+@media (max-width:380px){
+  .digit{width:48px;height:64px;font-size:2.125rem}
+  .slot{width:40px;height:50px}
+}
+@media (pointer:coarse){ .kp{min-height:52px} }
+@media (max-width:699px){
+  #stage{width:min(290px,74vw)}
+  #s-play.pad-on #stage{width:min(230px,58vw)}
+}
+@media (min-width:700px) and (min-height:600px){
+  #s-master{max-width:820px;margin:0 auto}
+  .digit{width:76px;height:96px;font-size:3.5rem}
+  .answers li{padding:var(--s3) var(--s5)}
+  .a-pos{font-size:1.125rem}
+  .a-pos small{font-size:.75rem}
+  .a-d{font-size:2.25rem}
+  .a-what b{font-size:1.125rem}
+  .a-what span{font-size:1rem}
+  .pz-q{font-size:clamp(1.375rem,3.2vmin,2.125rem)}
+  .pz-ref{font-size:clamp(1.75rem,4vmin,2.75rem)}
+  .pz-code{font-size:clamp(1.625rem,3.8vmin,2.625rem)}
+  .pz-abc{font-size:clamp(.875rem,1.6vmin,1.125rem)}
+  .pz-lines{font-size:clamp(1.625rem,4vmin,2.75rem)}
+  .pz-lines.steps{font-size:clamp(1.125rem,2.4vmin,1.625rem)}
+  .pz-foot{font-size:clamp(1rem,1.8vmin,1.25rem)}
+  .pz-big{font-size:clamp(6rem,20vmin,12rem)}
+  .status{font-size:clamp(1rem,1.4vmin + 4px,1.25rem)}
+  .lockpad{padding:var(--s4);gap:var(--s3)}
+  .slot{width:clamp(48px,6vmin,64px);height:clamp(58px,7.4vmin,78px);font-size:clamp(2rem,4vmin,2.75rem)}
+  .kp{min-height:clamp(52px,6.4vmin,72px);font-size:clamp(1.5rem,2.8vmin,2rem)}
+  .kp.go{font-size:clamp(1rem,1.8vmin,1.25rem)}
+  .lock-msg{font-size:1rem}
+  .hrow h3{font-size:1.125rem}
+  .hrow ol{font-size:1.0625rem}
+  #hints .sheet{max-width:620px}
+}
+/* Laptops: the code and buttons on the left, the answers on the right */
+@media (min-width:960px) and (min-height:600px) and (orientation:landscape){
+  #s-master{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto;
+    column-gap:clamp(32px,4vw,64px);row-gap:var(--s5);max-width:1180px;align-items:start;align-content:center;
+  }
+  .m-top{grid-column:1;grid-row:1}
+  .m-acts{grid-column:1;grid-row:2}
+  #s-master .answers{grid-column:2;grid-row:1 / 3;align-self:center}
+}
+/* Landscape: a compact lock beside the clock */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .kp{min-height:clamp(46px,6.2vh,66px)}
+  .slot{height:clamp(52px,7vh,74px)}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-12-up.html">&larr; Ages 12 and up</a>
+
+      <header class="masthead">
+        <!-- A treasure box with a combination lock -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-box" x="28" y="40" width="112" height="54" rx="6"/>
+          <path class="k-grain" d="M36 62H62M106 62H132M36 80H62M106 80H132"/>
+          <rect class="k-lid" x="24" y="28" width="120" height="18" rx="5"/>
+          <path class="k-shackle" d="M72 58V44a12 12 0 0 1 24 0V58"/>
+          <rect class="k-lock" x="62" y="54" width="44" height="38" rx="7"/>
+          <rect class="k-dial" x="67" y="64" width="34" height="16" rx="3"/>
+          <text class="k-num" x="73.5" y="76">3</text><text class="k-num" x="84" y="76">7</text><text class="k-num" x="94.5" y="76">0</text>
+        </svg>
+        <h1>Escape Box</h1>
+        <p class="lede">Lock a prize in a box. Solve five linked puzzles, and each one gives you a number of the code. Can you open it before the clock runs out?</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Problem-solving</li><li>Teamwork</li><li>Logic</li><li>Bible skills</li>
+        </ul>
+        <blockquote class="opening">
+          “Ask, and it shall be given you; seek, and ye shall find; knock, and it shall be opened unto you.”
+          <cite>Matthew 7:7</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Escape in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>The lock</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="lock" id="l-real" value="real"/><label for="l-real">A real lock</label>
+          <input type="radio" name="lock" id="l-screen" value="screen"/><label for="l-screen">This screen</label>
+        </div>
+        <p class="hint" id="lock-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Numbers in the code</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="digits" id="d3" value="3"/><label for="d3">3</label>
+          <input type="radio" name="digits" id="d4" value="4"/><label for="d4">4</label>
+          <input type="radio" name="digits" id="d5" value="5"/><label for="d5">5</label>
+        </div>
+      </fieldset>
+
+      <fieldset id="pz-field">
+        <legend>Puzzles</legend>
+        <div class="pzs" id="pzs" role="group" aria-labelledby="pz-hint"></div>
+        <p class="hint" id="pz-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>The code</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="codeway" id="cw-random" value="random"/><label for="cw-random">Make one up</label>
+          <input type="radio" name="codeway" id="cw-mine" value="mine"/><label for="cw-mine">Use my lock’s code</label>
+        </div>
+        <div class="code-row" id="code-row">
+          <label class="sr-only" for="mycode">Your lock’s code</label>
+          <input class="input num" id="mycode" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="12345"/>
+          <p class="err" id="code-err" role="alert" hidden></p>
+        </div>
+        <p class="hint" id="code-hint"></p>
+      </fieldset>
+
+      <fieldset id="hide-field">
+        <legend>The hidden card</legend>
+        <label class="sr-only" for="hide-clue">A clue to where you’ll hide it</label>
+        <input class="input" id="hide-clue" type="text" maxlength="80" autocomplete="off" placeholder="A clue to where you’ll hide it"/>
+        <p class="hint">Write a short clue to the hiding spot. The team gets the clue; you hide the card.</p>
+        <label class="switch" for="sw-coded" style="margin-top:var(--s3)">
+          <span class="sw-text">
+            <span class="sw-t">Write the clue in code</span>
+            <span class="sw-d">For an extra challenge, the clue uses the same Caesar shift as the cipher.</span>
+          </span>
+          <input type="checkbox" id="sw-coded" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Time</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="mins" id="m20" value="20"/><label for="m20">20 minutes</label>
+          <input type="radio" name="mins" id="m30" value="30"/><label for="m30">30 minutes</label>
+          <input type="radio" name="mins" id="m45" value="45"/><label for="m45">45 minutes</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-cost">
+          <span class="sw-text">
+            <span class="sw-t">Hints cost a minute</span>
+            <span class="sw-d">Each puzzle has two hints. Taking one knocks a minute off the clock.</span>
+          </span>
+          <input type="checkbox" id="sw-cost" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-mix">
+          <span class="sw-text">
+            <span class="sw-t">Mix up the order</span>
+            <span class="sw-d">Any puzzle can give any number of the code. Each one says which number it is.</span>
+          </span>
+          <input type="checkbox" id="sw-mix" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">Clicks on the keypad, a buzz for a wrong code and a fanfare when it opens.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>A box with a 3, 4 or 5 number lock, or an envelope and tape</li>
+          <li>A prize to put inside</li>
+          <li>A Bible, paper and pens</li>
+          <li>A game master who sets it up and knows the answers</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Build the puzzle pack</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Escape Box</h1>
+    <button class="btn btn-quiet" type="button" id="open-answers" aria-keyshortcuts="A">Answers<kbd class="kb" aria-hidden="true">A</kbd></button>
+  </div>
+
+  <div class="panel">
+    <!-- The game master's screen: the code and every answer -->
+    <section class="step single" id="s-master" aria-labelledby="master-title" hidden>
+      <div class="m-top">
+        <p class="gm"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/></svg>Game master only</p>
+        <h2 class="center" id="master-title">The code</h2>
+        <div class="digits" id="digits" role="img"></div>
+        <p class="lead center" id="master-lead"></p>
+      </div>
+      <ol class="answers" id="answers"></ol>
+      <div class="m-acts">
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="print-pack" aria-keyshortcuts="P"><span class="bl">Print the puzzles</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+          <button class="btn btn-secondary" type="button" id="copy-pack" aria-keyshortcuts="C"><span class="bl">Copy them by hand</span><kbd class="kb" aria-hidden="true">C</kbd></button>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="save-file">Save to a file</button>
+          <button class="btn btn-secondary" type="button" id="open-file">Open a file</button>
+        </div>
+        <p class="err center" id="file-err" role="alert" hidden></p>
+        <button class="btn btn-quiet" type="button" id="reroll" style="align-self:center" aria-keyshortcuts="N">New puzzles, same code<kbd class="kb" aria-hidden="true">N</kbd></button>
+        <button class="btn btn-primary" type="button" id="to-ready"><span class="bl">Everything’s ready</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- One puzzle at a time, to copy by hand -->
+    <section class="step" id="s-copy" aria-labelledby="copy-title" hidden>
+      <div class="hero">
+        <div class="paper puzzle" id="pz-card"></div>
+      </div>
+      <div class="side">
+        <p class="kicker" id="copy-count"></p>
+        <h2 id="copy-title">Copy this onto paper</h2>
+        <div class="tip"><span class="label">Game master</span><span id="copy-gm"></span></div>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="copy-back"><span class="bl">Back</span><kbd class="kb" aria-hidden="true">←</kbd></button>
+          <button class="btn btn-primary" type="button" id="copy-next"><span class="bl">Next</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- The device on the table: the clock and the lock -->
+    <section class="step fill" id="s-play" aria-labelledby="play-title" hidden>
+      <div class="stage hero" id="stage">
+        <div class="timer" id="timer" data-low="false"></div>
+      </div>
+      <div class="side">
+        <div class="part" id="ready-part">
+          <h2 id="play-title">Ready to escape?</h2>
+          <p class="lead" id="ready-lead"></p>
+          <button class="btn btn-primary big" type="button" id="go-clock"><span class="bl">Start the clock</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+          <button class="btn btn-quiet" type="button" id="ready-back" style="align-self:center">Back to the game master screen</button>
+        </div>
+        <div class="part" id="run-part" hidden>
+          <p class="status" id="status" aria-live="polite"></p>
+          <div class="lockpad" id="lockpad">
+            <div class="slots" id="slots" role="img"></div>
+            <p class="lock-msg" id="lock-msg" aria-live="assertive"></p>
+            <div class="keypad" id="keypad" role="group" aria-label="Keypad"></div>
+          </div>
+          <button class="btn btn-good big" type="button" id="opened">We opened the box!</button>
+          <div class="row">
+            <button class="btn btn-secondary" type="button" id="hint-btn" aria-keyshortcuts="H"><span class="bl">Hints</span><kbd class="kb" aria-hidden="true">H</kbd></button>
+            <button class="btn btn-secondary" type="button" id="pause-btn" aria-keyshortcuts="P"><span class="bl">Pause</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= HINTS ================= -->
+<div class="scrim" id="hints" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hints-title" aria-describedby="hints-sub">
+    <h2 id="hints-title">Hints</h2>
+    <p class="sub" id="hints-sub"></p>
+    <div class="scroll">
+      <div class="hlist" id="hlist"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Back to the puzzles</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ANSWERS (game master) ================= -->
+<div class="scrim" id="answers-dlg" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="answers-title" aria-describedby="answers-sub">
+    <h2 id="answers-title">Game master only</h2>
+    <p class="sub" id="answers-sub">Players, look away from the screen!</p>
+    <div class="scroll" style="margin-top:var(--s4)" id="answers-body" hidden>
+      <div class="digits" id="dlg-digits" role="img"></div>
+      <ol class="answers" id="dlg-answers"></ol>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="answers-show">Show the answers</button>
+      <button class="btn btn-secondary" type="button" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PAUSED ================= -->
+<div class="scrim" id="paused" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="paused-title" aria-describedby="paused-sub">
+    <h2 id="paused-title">Paused</h2>
+    <p class="sub" id="paused-sub">The clock has stopped. Game master, press Resume when everyone’s ready.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="resume-clock">Resume</button>
+      <button class="btn btn-secondary" type="button" id="paused-end">End the game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= TIME'S UP ================= -->
+<div class="scrim" id="timeup" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="timeup-title" aria-describedby="timeup-sub">
+    <h2 id="timeup-title">Time’s up!</h2>
+    <p class="sub" id="timeup-sub">So close! Keep going to finish the puzzles (the clock counts the extra time), or stop and see the code.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="keep-going">Keep going</button>
+      <button class="btn btn-secondary" type="button" id="give-up">See the code</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= OPENED? ================= -->
+<div class="scrim" id="openask" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="openask-title" aria-describedby="openask-sub">
+    <h2 id="openask-title">Is the box open?</h2>
+    <p class="sub" id="openask-sub">Only press yes when the lock has really opened.</p>
+    <div class="actions">
+      <button class="btn btn-good" type="button" id="openask-yes">Yes, we’re out!</button>
+      <button class="btn btn-secondary" type="button" data-close>Not yet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“Two are better than one; because they have a good reward for their labour.” <cite>Ecclesiastes 4:9</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <h3 class="label">Game master</h3>
+        <ol class="steps">
+          <li>Choose the lock and the puzzles, then tap <b>Build the puzzle pack</b>. Keep this screen to yourself.</li>
+          <li>Set the lock to the code, put the prize in the box and lock it. No lock? Tape an envelope shut and let this screen be the lock.</li>
+          <li>Print the puzzles, or copy them by hand. Hide the number card where your clue says.</li>
+          <li>Lay the other puzzles face down with a Bible, paper and pens, then start the clock.</li>
+        </ol>
+        <h3 class="label">The team</h3>
+        <ol class="steps">
+          <li>Solve each puzzle. Every answer is one number of the code, and each puzzle says which number it is.</li>
+          <li>Stuck? Tap <b>Hints</b>. Each puzzle has two.</li>
+          <li>Put the numbers in order and open the lock before time runs out!</li>
+        </ol>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Younger players are great at finding the hidden card and helping with the riddle.</li>
+          <li>Readers can race to find the Bible verse; maths fans take the maths puzzle.</li>
+          <li>Split up to work on different puzzles, then come back together for the code.</li>
+        </ul>
+        <h3 class="label">Play safe</h3>
+        <ul class="tips">
+          <li>Hide the card where everyone can reach it safely: no climbing, and nowhere near the stove.</li>
+          <li>Only lock up a prize, and keep the code written down in case a lock sticks.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> presses the main button. Game master: <b>P</b> prints, <b>C</b> copies, <b>A</b> shows the answers.</li>
+          <li>On the clock: type the code with <b>0</b> to <b>9</b> and <b>Enter</b>, <b>Backspace</b> deletes, <b>H</b> hints, <b>P</b> pauses.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+const TYPES=['cipher','riddle','maths','bible','hidden'];
+const NAMES={cipher:'The cipher',riddle:'The riddle',maths:'The maths puzzle',bible:'The Bible lookup',hidden:'The hidden card'};
+const SHORT={cipher:'Cipher',riddle:'Riddle',maths:'Maths',bible:'Bible lookup',hidden:'Hidden card'};
+const DEFAULTS={3:['cipher','riddle','hidden'],4:['cipher','riddle','bible','hidden'],5:TYPES};
+const ORD=['1st','2nd','3rd','4th','5th'];
+const ORD_WORD=['FIRST','SECOND','THIRD','FOURTH','FIFTH'];
+const NUM_WORD=['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
+const AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const MINS=[20,30,45];
+const HIDE_CLUE='Look under the biggest book in this room.';
+
+/* The cipher's shift is a number every teen can work out */
+const SHIFTS=[
+  [2,'the number of wheels on a bicycle'],
+  [3,'the number of sides on a triangle'],
+  [4,'the number of seasons in a year'],
+  [5,'the number of Great Lakes'],
+  [6,'the number of legs on an insect'],
+  [7,'the number of days in a week'],
+  [8,'the number of legs on a spider'],
+  [9,'the number of innings in a regular baseball game'],
+  [10,'the number of provinces in Canada'],
+  [11,'the number of players a soccer team has on the field'],
+  [12,'the number of months in a year']
+];
+
+/* Riddles whose answer is a digit, two for each */
+const RIDDLES=[
+  [{q:'Add me to any number and nothing changes. Multiply any number by me and you get me. What number am I?',h:['Try adding me to 5: you still have 5.','I’m the number for nothing at all.']},
+   {q:'On my own I’m worth nothing, but put me after a 1 and it becomes ten. What number am I?',h:['Think about how you write ten in digits.','Ten is written with a 1 and a…?']}],
+  [{q:'Multiply any number by me and it stays exactly the same. What number am I?',h:['What times 8 is still 8?','I’m the smallest counting number.']},
+   {q:'Every whole number can be divided by me, with nothing left over. What number am I?',h:['Try dividing 7 by small numbers. Which one always works?','Any number divided by me is itself.']}],
+  [{q:'I am the only even prime number. What number am I?',h:['A prime number can only be divided by 1 and itself.','Every other even number can be divided by me.']},
+   {q:'Add me to myself, or multiply me by myself, and you get the same answer. I’m not zero. What number am I?',h:['Try 1 + 1 and 1 × 1, then the next number up.','Both answers come to 4.']}],
+  [{q:'I am the smallest odd prime number. What number am I?',h:['A prime number can only be divided by 1 and itself. Is 1 a prime?','The primes start 2, 3, 5, 7…']},
+   {q:'A shape with straight sides can’t have fewer sides than me. What number am I?',h:['Try drawing a closed shape with only two straight lines.','Think of a triangle.']}],
+  [{q:'Spell me in English and I have exactly as many letters as I’m worth. What number am I?',h:['Spell the numbers from one to nine and count the letters.','It isn’t five: F-I-V-E has four letters.']},
+   {q:'Count the seasons in a year, the sides of a square, or the Gospels in the New Testament. What number do you get?',h:['Spring is one season. Name the rest.','Matthew, Mark, Luke and…?']}],
+  [{q:'Take me away from ten and I’m what’s left. What number am I?',h:['10 − ? = ?, and both question marks are the same number.','I’m half of ten.']},
+   {q:'I am the number of Great Lakes, and the number of sides on a pentagon. What number am I?',h:['Remember HOMES: each letter starts the name of a Great Lake.','Count the letters in HOMES.']}],
+  [{q:'Add 1, 2 and 3, or multiply them together: you get me both ways. What number am I?',h:['Work out 1 + 2 + 3.','Check it: 1 × 2 × 3 gives the same answer.']},
+   {q:'I am the number of legs on an insect, and the number of faces on a cube. What number am I?',h:['Think of a die from a board game. Count its faces.','An ant has three legs on each side.']}],
+  [{q:'I am an odd number. Take away one letter and I become even. What number am I?',h:['Think of the word, not the digit.','E-V-E-N is hiding inside my name.']},
+   {q:'Count the days in a week, or the notes from do to ti in a musical scale. What number do you get?',h:['Do, re, mi, fa, sol, la, ti.','Sunday, Monday, Tuesday… keep counting.']}],
+  [{q:'Lay me on my side and I go on forever. What number am I?',h:['Write each digit, then turn the page sideways.','The sign for infinity looks like a sideways…?']},
+   {q:'I am the number of legs on a spider, and the number of sides on a stop sign. What number am I?',h:['A stop sign is an octagon.','An octopus has the same number of arms.']}],
+  [{q:'I am the biggest number you can write with just one digit. What number am I?',h:['One digit: from 0 up to…?','Add one to me and you need two digits.']},
+   {q:'Turn me upside down and I’m three less than before. What number am I?',h:['Write the digits 0 to 9, then turn the page upside down.','Only 6 and one other digit turn into a different number.']}]
+];
+
+/* Bible lookups, King James Version. "find" is the exact KJV wording, for the game master. */
+const BIBLE=[
+  [{ref:'Genesis 7:12',t:'Old',q:'How many days was the rain upon the earth? Your number is the last digit of that.',find:'forty days and forty nights',tip:'The verse gives the days in words. Write them as a number, then take the last digit.'},
+   {ref:'Matthew 4:2',t:'New',q:'How many days did Jesus fast? Your number is the last digit of that.',find:'fasted forty days and forty nights',tip:'The verse gives the days in words. Write them as a number, then take the last digit.'},
+   {ref:'Exodus 24:18',t:'Old',q:'How many days was Moses in the mount? Your number is the last digit of that.',find:'forty days and forty nights',tip:'Look at the end of the verse. Write the days as a number, then take the last digit.'}],
+  [{ref:'Luke 17:15',t:'New',q:'Ten lepers were healed. How many of them turned back and glorified God?',find:'And one of them',tip:'Read the first four words of the verse.'},
+   {ref:'Genesis 1:5',t:'Old',q:'God called the light Day. Which day of creation was it? Write it as a number.',find:'the first day',tip:'Read the end of the verse: “the evening and the morning were the … day”.'},
+   {ref:'Luke 15:4',t:'New',q:'A man has an hundred sheep. How many of them does he lose?',find:'if he lose one of them',tip:'Look for the words “if he lose”.'}],
+  [{ref:'John 6:9',t:'New',q:'How many small fishes did the lad have?',find:'two small fishes',tip:'Look just before the words “small fishes”.'},
+   {ref:'Luke 21:2',t:'New',q:'How many mites did the poor widow cast in?',find:'two mites',tip:'Look at the very end of the verse.'},
+   {ref:'Exodus 31:18',t:'Old',q:'How many tables of testimony did God give unto Moses?',find:'two tables of testimony',tip:'Look just before the words “tables of testimony”.'}],
+  [{ref:'Jonah 1:17',t:'Old',q:'How many days was Jonah in the belly of the fish?',find:'three days and three nights',tip:'Look at the end of the verse.'},
+   {ref:'Matthew 2:11',t:'New',q:'The wise men opened their treasures. How many different gifts are named?',find:'gold, and frankincense, and myrrh',tip:'Count the gifts named at the end of the verse.'},
+   {ref:'Matthew 26:34',t:'New',q:'How many times did Jesus say Peter would deny him?',find:'thou shalt deny me thrice',tip:'The last word is an old one. Think: once, twice, …'}],
+  [{ref:'Genesis 1:16–19',t:'Old',q:'God made two great lights, and the stars also. Which day of creation was it? Write it as a number.',find:'the fourth day',tip:'Read verse 19.'},
+   {ref:'Daniel 3:25',t:'Old',q:'How many men did the king see walking in the midst of the fire?',find:'I see four men loose',tip:'Look just before the words “men loose”.'},
+   {ref:'Mark 2:3',t:'New',q:'How many men carried the man sick of the palsy?',find:'which was borne of four',tip:'Look at the last word of the verse.'}],
+  [{ref:'John 6:9',t:'New',q:'How many barley loaves did the lad have?',find:'five barley loaves',tip:'Look just before the words “barley loaves”.'},
+   {ref:'1 Samuel 17:40',t:'Old',q:'How many smooth stones did David choose out of the brook?',find:'five smooth stones',tip:'Look just before the words “smooth stones”.'},
+   {ref:'Matthew 25:2',t:'New',q:'Ten virgins took their lamps. How many of them were wise?',find:'five of them were wise',tip:'Read the first words of the verse.'}],
+  [{ref:'Genesis 1:27–31',t:'Old',q:'God created man in his own image. Which day of creation was it? Write it as a number.',find:'the sixth day',tip:'Read the end of verse 31.'},
+   {ref:'Isaiah 6:2',t:'Old',q:'How many wings did each of the seraphims have?',find:'each one had six wings',tip:'Look just before the word “wings”.'},
+   {ref:'John 2:6',t:'New',q:'At the marriage in Cana, how many waterpots of stone were set there?',find:'six waterpots of stone',tip:'Look just before the word “waterpots”.'}],
+  [{ref:'Genesis 2:2',t:'Old',q:'On which day did God rest from all his work? Write it as a number.',find:'he rested on the seventh day',tip:'Look for the words “he rested on the”.'},
+   {ref:'Matthew 15:34',t:'New',q:'Jesus asked, “How many loaves have ye?” How many did the disciples have?',find:'Seven, and a few little fishes',tip:'Look at the disciples’ answer at the end of the verse.'},
+   {ref:'Joshua 6:4',t:'Old',q:'How many priests were to bear trumpets before the ark?',find:'seven priests shall bear before the ark',tip:'Read the first words of the verse.'}],
+  [{ref:'1 Peter 3:20',t:'New',q:'How many souls were saved in the ark?',find:'eight souls were saved by water',tip:'Look just before the word “souls”.'},
+   {ref:'1 Samuel 17:12',t:'Old',q:'How many sons did Jesse have?',find:'he had eight sons',tip:'Look for the words “he had”.'}],
+  [{ref:'Luke 17:17',t:'New',q:'Ten lepers were cleansed. Jesus asks, “Where are the …?” How many?',find:'but where are the nine?',tip:'Look at the very last word of the verse.'},
+   {ref:'Genesis 5:27',t:'Old',q:'How many years did Methuselah live? Your number is the last digit of that.',find:'nine hundred sixty and nine years',tip:'Write the years as a number, like 123, then take the last digit.'},
+   {ref:'Luke 15:4',t:'New',q:'How many sheep does the man leave in the wilderness? Your number is the last digit of that.',find:'the ninety and nine',tip:'Write the number of sheep in digits, then take the last digit.'}]
+];
+
+/* Maths puzzles, made fresh for each digit. Each kind knows how to make
+   one, how to show it, and how to work out its answer (to check it). */
+const MATHS={
+  solve:{
+    make:d=>{ const m=FF.randInt(2,5), a=FF.randInt(1,9), b=FF.randInt(1,Math.min(12,m*(d+a)-1)); return {kind:'solve',m,a,b,c:m*(d+a)-b}; },
+    answer:p=>(p.c+p.b)/p.m-p.a,
+    show:p=>({lines:[`${p.m}(n + ${p.a}) − ${p.b} = ${p.c}`],ask:'What number is n?',
+      hints:[`Undo it backwards. First add ${p.b} to both sides: ${p.m}(n + ${p.a}) = ${p.c+p.b}.`,`Now divide both sides by ${p.m}: n + ${p.a} = ${(p.c+p.b)/p.m}.`],
+      check:`${p.m}(n + ${p.a}) − ${p.b} = ${p.c}`})
+  },
+  pattern:{
+    make:d=>{ const s=FF.randInt(1,4), j=FF.randInt(1,3), t4=d+s, t3=t4+s+j, t2=t3+s+2*j; return {kind:'pattern',terms:[t2+s+3*j,t2,t3,t4]}; },
+    answer:p=>{ const t=p.terms, d1=t[1]-t[0], d2=t[2]-t[1], d3=t[3]-t[2]; return d2-d1===d3-d2 ? t[3]+d3+(d3-d2) : NaN; },
+    show:p=>{ const t=p.terms, drops=[t[0]-t[1],t[1]-t[2],t[2]-t[3]];
+      return {lines:[`${t.join(', ')}, ?`],ask:'What number comes next?',
+        hints:['Work out how much it drops each time.',`It drops by ${drops.join(', then ')}. What will the next drop be?`],check:`${t.join(', ')}, ?`}; }
+  },
+  shapes:{
+    make:d=>{ const p=FF.randInt(1,6), q=FF.randInt(2,9); return {kind:'shapes',q,r:d+p,p}; },
+    answer:p=>p.r-p.p,
+    show:p=>({lines:[`▲ + ▲ + ▲ = ${3*p.q}`,`▲ + ■ + ■ = ${p.q+2*p.r}`,`■ − ● = ${p.p}`],ask:'What number is ●?',
+      hints:['The first line tells you what one ▲ is worth.',`▲ is ${p.q}, so ■ + ■ = ${2*p.r} and ■ is ${p.r}.`],check:`▲ = ${p.q}, ■ = ${p.r}`})
+  },
+  think:{
+    make:d=>{ const take=FF.randInt(1,6); return {kind:'think',add:2*(d+take),take}; },
+    answer:p=>p.add/2-p.take,
+    show:p=>({steps:['Think of any number.','Double it.',`Add ${p.add}.`,'Halve the answer.','Take away the number you first thought of.',`Take away ${p.take}.`],
+      ask:'Whatever number you start with, you always end up with the same answer. What is it?',
+      hints:['Try it with an easy number, like 1. Then try it with 10.',`Doubling then halving cancel out, and so does taking away your number. You’re left with half of ${p.add}, take away ${p.take}.`],
+      check:`half of ${p.add}, take away ${p.take}`})
+  }
+};
+
+/* ---------- Caesar shift ---------- */
+const shiftBy=(ch,n)=>AZ[((AZ.indexOf(ch)+n)%26+26)%26];
+const caesar=(s,n)=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[A-Z]/g,ch=>shiftBy(ch,n));
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='escapeBox';
+const settings={lock:'real',digits:5,puzzles:TYPES.slice(),codeway:'random',mycode:'',hideClue:HIDE_CLUE,coded:false,mins:30,cost:true,mix:true,sound:true};
+let saved=null;
+const g={live:false,state:'',pack:null,lock:'real',mins:30,cost:true,started:false,used:0,penalty:0,hints:{},tries:0,
+  overtime:false,entry:'',card:0,done:false};
+const clock={running:false,startAt:0,tick:null,saveAt:0,warned:{}};
+
+const digitOf=(pack,t)=>+pack.code[pack.pos[t]];
+const isInt=(n,min,max)=>Number.isInteger(n) && n>=min && n<=max;
+function validParams(pack,t){
+  const d=digitOf(pack,t), p=pack.p[t];
+  if(!p || typeof p!=='object') return false;
+  if(t==='cipher') return isInt(p.s,0,SHIFTS.length-1);
+  if(t==='riddle') return isInt(p.i,0,RIDDLES[d].length-1);
+  if(t==='bible') return isInt(p.i,0,BIBLE[d].length-1);
+  if(t==='maths'){
+    const kind=MATHS[p.kind];
+    if(!kind) return false;
+    const nums=p.kind==='pattern' ? p.terms : Object.keys(p).filter(k=>k!=='kind').map(k=>p[k]);
+    return Array.isArray(nums) && nums.length>0 && nums.every(n=>isInt(n,0,999)) && kind.answer(p)===d;
+  }
+  return typeof p.clue==='string' && p.clue.length<=80 && typeof p.coded==='boolean' && isInt(p.s,0,SHIFTS.length-1);
+}
+function validPack(pack){
+  if(!pack || typeof pack.code!=='string' || !/^\d{3,5}$/.test(pack.code)) return false;
+  const n=pack.code.length, list=pack.list, pos=pack.pos;
+  return Array.isArray(list) && list.length===n && new Set(list).size===n && list.every(t=>TYPES.includes(t)) &&
+    !!pos && typeof pos==='object' && list.every(t=>isInt(pos[t],0,n-1)) && new Set(list.map(t=>pos[t])).size===n &&
+    !!pack.p && typeof pack.p==='object' && list.every(t=>validParams(pack,t));
+}
+function validGame(d){
+  return !!d && validPack(d.pack) && (d.lock==='real' || d.lock==='screen') && MINS.includes(d.mins) &&
+    typeof d.cost==='boolean' && typeof d.started==='boolean' && typeof d.overtime==='boolean' &&
+    isInt(d.used,0,6*3600*1000) && isInt(d.penalty,0,3600) && isInt(d.tries,0,999) &&
+    !!d.hints && typeof d.hints==='object' && d.pack.list.every(t=>isInt(d.hints[t]||0,0,2));
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.lock=FF.oneOf(settings.lock,['real','screen'],'real');
+  settings.digits=FF.oneOf(+settings.digits,[3,4,5],5);
+  settings.puzzles=Array.isArray(settings.puzzles) ? TYPES.filter(t=>settings.puzzles.includes(t)) : DEFAULTS[settings.digits].slice();
+  settings.codeway=FF.oneOf(settings.codeway,['random','mine'],'random');
+  settings.mycode=String(settings.mycode||'').replace(/\D/g,'').slice(0,5);
+  settings.hideClue=typeof settings.hideClue==='string' ? settings.hideClue.slice(0,80) : HIDE_CLUE;
+  settings.coded=settings.coded===true;
+  settings.mins=FF.oneOf(+settings.mins,MINS,30);
+  settings.cost=settings.cost!==false;
+  settings.mix=settings.mix!==false;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  if(g.done || !g.pack) return;
+  saved={pack:g.pack,lock:g.lock,mins:g.mins,cost:g.cost,started:g.started,used:Math.round(elapsed()),penalty:g.penalty,
+    hints:{...g.hints},tries:g.tries,overtime:g.overtime};
+  store();
+}
+
+/* ============================================================
+   THE PUZZLE PACK
+   ============================================================ */
+function makeParams(t,d,s){
+  if(t==='cipher') return {s};
+  if(t==='riddle') return {i:FF.randInt(0,RIDDLES[d].length-1)};
+  if(t==='bible') return {i:FF.randInt(0,BIBLE[d].length-1)};
+  if(t==='maths') return MATHS[FF.pick(Object.keys(MATHS))].make(d);
+  return {clue:(settings.hideClue.trim()||HIDE_CLUE).slice(0,80),coded:settings.coded,s};
+}
+/* Fresh puzzles for a code; positions shuffled when mixed */
+function buildPack(code,list,mix){
+  const order=list.map((t,k)=>k);
+  if(mix) FF.shuffle(order);
+  const pos={}, p={}, s=FF.randInt(0,SHIFTS.length-1);
+  list.forEach((t,k)=>{ pos[t]=order[k]; });
+  const pack={code,list:list.slice(),pos,p};
+  list.forEach(t=>{ p[t]=makeParams(t,digitOf(pack,t),s); });
+  return pack;
+}
+const randomCode=n=>Array.from({length:n},()=>FF.randInt(0,9)).join('');
+const spaced=code=>code.split('').join(' ');
+
+/* What each puzzle says, for the screen and for paper */
+function puzzle(t,pack){
+  pack=pack||g.pack;
+  const d=digitOf(pack,t), k=pack.pos[t], p=pack.p[t], where=`Your answer is the ${ORD[k]} number of the code.`;
+  if(t==='cipher'){
+    const [n,what]=SHIFTS[p.s], plain=`THE ${ORD_WORD[k]} NUMBER IS ${NUM_WORD[d]}`;
+    return {title:NAMES.cipher,foot:'Your answer says which number of the code it is.',
+      body:`<p class="pz-q">Every letter has been moved forward along the alphabet. To read it, move each letter back by ${FF.esc(what)}.</p>`+
+        `<p class="pz-code">${caesar(plain,n)}</p><p class="pz-abc" aria-hidden="true">${AZ}</p>`,
+      check:`${plain} (shift ${n})`,hints:[`The shift is ${n}: ${what} is ${n}. Count ${n} letters back from each code letter.`,`The first word is THE. In the code, THE is ${caesar('THE',n)}.`]};
+  }
+  if(t==='riddle'){
+    const r=RIDDLES[d][p.i];
+    return {title:NAMES.riddle,foot:where,body:`<p class="pz-q">${FF.esc(r.q)}</p>`,check:r.q,hints:r.h};
+  }
+  if(t==='maths'){
+    const m=MATHS[p.kind].show(p);
+    const body = m.steps ? `<ol class="pz-lines steps">${m.steps.map(s=>`<li>${FF.esc(s)}</li>`).join('')}</ol>`
+      : `<ul class="pz-lines">${m.lines.map(l=>`<li>${FF.esc(l)}</li>`).join('')}</ul>`;
+    return {title:NAMES.maths,foot:where,body:body+`<p class="pz-q">${FF.esc(m.ask)}</p>`,check:m.check,hints:m.hints};
+  }
+  if(t==='bible'){
+    const b=BIBLE[d][p.i], book=b.ref.replace(/ [\d–:]+$/,'');
+    return {title:NAMES.bible,foot:where,
+      body:`<p class="pz-q">Open your Bible to</p><p class="pz-ref">${FF.esc(b.ref)}</p><p class="pz-q">${FF.esc(b.q)}</p>`,
+      check:`${b.ref}: “${b.find}”`,
+      hints:[`${book} is in the ${b.t} Testament. The list of books at the front of your Bible gives its page.`,b.tip]};
+  }
+  const coded=p.coded, shared=pack.list.includes('cipher'), n=SHIFTS[shared ? pack.p.cipher.s : p.s][0];
+  const how = !coded ? '' : shared ? '<p class="pz-q">It’s written in the same code as the cipher.</p>'
+    : `<p class="pz-q">It’s in code: move each letter back by ${FF.esc(SHIFTS[p.s][1])}.</p>`;
+  return {title:NAMES.hidden,foot:'The card you find says which number of the code it is.',
+    body:'<p class="pz-q">Somewhere nearby is a hidden card with a number on it. Here’s your clue:</p>'+
+      `<p class="${coded ? 'pz-code' : 'pz-ref'}">${FF.esc(coded ? caesar(p.clue,n) : p.clue)}</p>${how}`,
+    check:`Hide the card: ${p.clue}`,
+    hints:[coded ? (shared ? 'Crack the cipher first: this clue uses the same shift.' : `The shift is ${n}.`) : 'Read the clue slowly. Which room is it in, and which thing in that room?',
+      'Game master: say “warmer” or “colder” as they search.']};
+}
+/* The card that gets hidden */
+const numberCard=pack=>({title:'The hidden card',body:`<p class="pz-big">${pack.code[pack.pos.hidden]}</p>`,
+  foot:`This is the ${ORD[pack.pos.hidden]} number of the code.`});
+/* Answers in code order */
+function answerRows(pack){
+  return pack.list.slice().sort((a,b)=>pack.pos[a]-pack.pos[b]).map(t=>({t,k:pack.pos[t],d:digitOf(pack,t),name:NAMES[t],check:puzzle(t,pack).check}));
+}
+function paintAnswers(list,digits){
+  const pack=g.pack;
+  digits.innerHTML=pack.code.split('').map(c=>`<span class="digit">${c}</span>`).join('');
+  digits.setAttribute('aria-label',`The code is ${spaced(pack.code)}`);
+  list.innerHTML=answerRows(pack).map(r=>`<li><span class="a-pos">${ORD[r.k]}<small>number</small></span><span class="a-d">${r.d}</span>`+
+    `<span class="a-what"><b>${FF.esc(r.name)}</b><span>${FF.esc(r.check)}</span></span></li>`).join('');
+}
+
+/* ============================================================
+   THE CLOCK
+   FF.timer can't take a minute off for a hint, so the escape
+   clock is kept here, drawn with the same ring. Past zero it
+   carries on counting, as overtime.
+   ============================================================ */
+function elapsed(){ return g.used+(clock.running ? Date.now()-clock.startAt : 0); }
+const totalMs=()=>g.mins*60000;
+const leftMs=()=>totalMs()-g.penalty*1000-elapsed();
+const takenSecs=()=>Math.round((elapsed()+g.penalty*1000)/1000);
+function buildClock(){
+  $('timer').innerHTML='<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">'+
+    '<circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="1"/></svg>'+
+    '<span class="clock" aria-hidden="true"></span>';
+}
+function paintClock(){
+  const left=leftMs(), el=$('timer'), c=el.querySelector('.clock');
+  const over=left<=0 && g.started;
+  c.textContent = over ? '+'+FF.fmt(Math.floor(-left/1000)) : FF.fmt(Math.max(0,Math.ceil(left/1000)));
+  el.classList.toggle('over',over);
+  el.querySelector('.ring-fill').style.strokeDashoffset=(1-Math.max(0,left)/totalMs()).toFixed(4);
+  el.dataset.low=String(g.started && left<=60000);
+  el.dataset.paused=String(g.started && !clock.running && !g.done);
+  if(!clock.running) return;
+  [10,5,1].forEach(m=>{
+    if(left<=m*60000 && left>m*60000-2000 && !clock.warned[m]){ clock.warned[m]=true; FF.announce(`${FF.plural(m,'minute','minutes')} left.`); if(m===1) FF.sfx('tick'); }
+  });
+  if(left<=0 && !g.overtime){ timeUp(); return; }
+  if(Date.now()-clock.saveAt>5000){ clock.saveAt=Date.now(); saveGame(); }
+}
+function runClock(){
+  if(clock.running) return;
+  clock.running=true; clock.startAt=Date.now(); clock.saveAt=Date.now();
+  clearInterval(clock.tick); clock.tick=setInterval(paintClock,250);
+  paintClock();
+}
+function stopClock(){
+  if(clock.running){ g.used+=Date.now()-clock.startAt; clock.running=false; }
+  clearInterval(clock.tick); clock.tick=null;
+  paintClock();
+}
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+function setState(name,step,focusEl){
+  g.state=name;
+  FF.step(step||name,focusEl);
+  $('open-answers').hidden = name==='master' || name==='copy';
+}
+FF.mainButton=()=>{
+  const id={master:'to-ready',copy:'copy-next',ready:'go-clock',play:g.lock==='screen' ? 'kp-go' : null}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) && !b.disabled ? b : null;
+};
+
+/* ---------- game master ---------- */
+function showMaster(focusEl){
+  paintAnswers($('answers'),$('digits'));
+  $('master-lead').textContent = g.lock==='real'
+    ? 'Set your lock to this code, put the prize in the box and lock it.'
+    : 'This screen is the lock. Put the prize in a box or a taped envelope; the team types the code here to win it.';
+  $('file-err').hidden=true;
+  setState('master','master',focusEl||$('to-ready'));
+}
+function reroll(){
+  if(g.state!=='master') return;
+  g.pack=buildPack(g.pack.code,g.pack.list,settings.mix);
+  g.hints={};
+  saveGame(); showMaster($('reroll'));
+  FF.sfx('flip');
+  FF.announce('New puzzles. The code stays the same.');
+}
+
+/* ---------- copying by hand ---------- */
+const copyList=()=>g.pack.list.concat(g.pack.list.includes('hidden') ? ['number'] : []);
+function cardHTML(c){
+  return `<div class="paper-top"><span>Escape Box</span><span class="num">${c.n || ''}</span></div>`+
+    `<h3 class="paper-title">${FF.esc(c.title)}</h3>${c.body}`+(c.foot ? `<p class="pz-foot">${FF.esc(c.foot)}</p>` : '');
+}
+function showCopy(focusEl){
+  const list=copyList();
+  g.card=Math.max(0,Math.min(g.card,list.length-1));
+  const t=list[g.card], pack=g.pack;
+  if(t==='number'){
+    $('pz-card').innerHTML=cardHTML({...numberCard(pack),n:'Hide this one'});
+    $('copy-gm').textContent=`Write ${pack.code[pack.pos.hidden]} big on a card with this line, then hide it: ${pack.p.hidden.clue}`;
+    $('copy-title').textContent='Make the hidden card';
+  }else{
+    const pz=puzzle(t);
+    $('pz-card').innerHTML=cardHTML({...pz,n:SHORT[t]});
+    $('copy-gm').textContent=`The answer is ${digitOf(pack,t)}, the ${ORD[pack.pos[t]]} number.`+(t==='hidden' ? ` Hide the card: ${pack.p.hidden.clue}` : '');
+    $('copy-title').textContent='Copy this onto paper';
+  }
+  $('copy-count').textContent=`Card ${g.card+1} of ${list.length}`;
+  FF.setLabel($('copy-next'), g.card>=list.length-1 ? 'All done' : 'Next');
+  setState('copy','copy',focusEl||$('copy-next'));
+}
+function copyNext(){
+  if(g.state!=='copy') return;
+  if(g.card>=copyList().length-1){ showMaster(); return; }
+  g.card++; FF.sfx('flip'); showCopy();
+}
+function copyBack(){
+  if(g.state!=='copy') return;
+  if(g.card<=0){ showMaster($('copy-pack')); return; }
+  g.card--; showCopy($('copy-back'));
+}
+
+/* ---------- printing ---------- */
+function printHTML(){
+  const pack=g.pack, rows=answerRows(pack);
+  let html='<section class="p-page">'+FF.printHead('Escape Box','Game master only')+
+    '<p style="margin-bottom:8pt"><span class="p-gm">Game master only</span></p>'+
+    `<div style="display:flex;align-items:center;gap:14pt;margin-bottom:10pt"><b style="font-size:13pt">The code</b><div class="p-code-big">${pack.code.split('').map(c=>`<span>${c}</span>`).join('')}</div></div>`+
+    '<table class="p-table"><tr><th style="width:15%">Number</th><th style="width:9%">Answer</th><th style="width:22%">Puzzle</th><th>To check</th></tr>'+
+    rows.map(r=>`<tr><td>${ORD[r.k]}</td><td><b style="font-size:13pt">${r.d}</b></td><td>${FF.esc(r.name)}</td><td>${FF.esc(r.check)}</td></tr>`).join('')+'</table>'+
+    '<h2 style="font-size:12pt;margin:12pt 0 4pt">Before you start</h2><ol style="padding-left:16pt;font-size:10.5pt">'+
+    `<li>${g.lock==='real' ? 'Set the lock to the code, put the prize in the box and lock it.' : 'Put the prize in a box or taped envelope. The screen is the lock.'}</li>`+
+    (pack.list.includes('hidden') ? `<li>Cut out the number card and hide it: ${FF.esc(pack.p.hidden.clue)}</li>` : '')+
+    '<li>Lay the puzzle cards face down with a Bible, paper and pens.</li><li>Start the clock on the screen.</li></ol>'+
+    '<h2 style="font-size:12pt;margin:12pt 0 4pt">Hints, if they’re stuck</h2><table class="p-table"><tr><th style="width:22%">Puzzle</th><th>First hint</th><th>Second hint</th></tr>'+
+    pack.list.map(t=>{ const h=puzzle(t).hints; return `<tr><td>${FF.esc(NAMES[t])}</td><td>${FF.esc(h[0])}</td><td>${FF.esc(h[1])}</td></tr>`; }).join('')+
+    '</table><p class="p-foot">Bible lookups use the King James Version. Made with Family Fun.</p></section>';
+  pack.list.forEach(t=>{
+    const pz=puzzle(t);
+    html+='<section class="p-page">'+FF.printHead(pz.title,'Escape Box')+
+      `<div class="p-pz">${pz.body}${pz.foot ? `<p class="pz-foot">${FF.esc(pz.foot)}</p>` : ''}</div>`+
+      (t==='hidden' ? '' : '<div class="p-answer" style="margin-top:14pt">Your answer: <span></span></div>'+
+        `<p class="p-small" style="margin-top:12pt">Working out</p><div class="p-lines">${'<span></span>'.repeat(8)}</div>`);
+    if(t==='hidden'){
+      const c=numberCard(pack);
+      html+='<p class="p-cut">✂ Game master: cut out this card and hide it.</p>'+
+        `<div class="p-pz" style="margin-top:6pt;text-align:center"><h2 style="font-size:16pt">You found it!</h2>${c.body}<p class="pz-foot">${FF.esc(c.foot)}</p></div>`;
+    }
+    html+='</section>';
+  });
+  return html;
+}
+function doPrint(){
+  if(g.state!=='master') return;
+  FF.print(printHTML());
+}
+
+/* ---------- the clock and the lock ---------- */
+function showReady(){
+  g.started=false; g.used=0; g.penalty=0; g.hints={}; g.tries=0; g.overtime=false; g.entry='';
+  clock.warned={};
+  $('ready-part').hidden=false; $('run-part').hidden=true;
+  $('s-play').classList.remove('pad-on');
+  $('ready-lead').textContent=`You have ${g.mins} minutes to solve the puzzles and open the box. `+
+    (g.cost ? 'Ask for a hint any time, but each one takes a minute off the clock.' : 'Ask for a hint any time.');
+  paintClock();
+  saveGame();
+  setState('ready','play',$('go-clock'));
+}
+function startClock(){
+  if(g.state!=='ready') return;
+  g.started=true;
+  showRun();
+  runClock();
+  FF.sfx('go');
+  FF.announce(`Go! ${g.mins} minutes on the clock.`);
+}
+function showRun(focusEl){
+  $('ready-part').hidden=true; $('run-part').hidden=false;
+  const screen=g.lock==='screen';
+  $('lockpad').hidden=!screen;
+  $('opened').hidden=screen;
+  $('s-play').classList.toggle('pad-on',screen);
+  paintStatus(); paintSlots();
+  setState('play','play',focusEl || (screen ? $('keypad').querySelector('.kp') : $('opened')));
+  saveGame();
+}
+function paintStatus(){
+  const h=Object.values(g.hints).reduce((s,n)=>s+n,0);
+  $('status').innerHTML=`<span>Hints: <b>${h}</b>${g.cost && h ? ` (${FF.plural(h,'minute','minutes')} off)` : ''}</span>`+
+    (g.lock==='screen' ? `<span>Wrong tries: <b>${g.tries}</b></span>` : '')+(g.overtime ? '<span><b>Extra time</b></span>' : '');
+}
+function buildKeypad(){
+  $('keypad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button class="kp" type="button" data-n="${n}">${n}</button>`).join('')+
+    '<button class="kp" type="button" id="kp-del" aria-label="Delete">⌫</button><button class="kp" type="button" data-n="0">0</button>'+
+    '<button class="kp go" type="button" id="kp-go">Open</button>';
+}
+function paintSlots(){
+  const n=g.pack.code.length, box=$('slots');
+  box.innerHTML=Array.from({length:n},(_,k)=>`<span class="slot${k===g.entry.length ? ' next' : ''}">${g.entry[k]||''}</span>`).join('');
+  box.setAttribute('aria-label', g.entry ? `Code so far: ${spaced(g.entry)}` : `Type the ${n} numbers`);
+  $('kp-go').disabled=g.entry.length<n;
+  $('kp-del').disabled=!g.entry;
+}
+function press(n){
+  if(g.state!=='play' || g.lock!=='screen' || $('slots').classList.contains('wrong')) return;
+  if(g.entry.length>=g.pack.code.length) return;
+  g.entry+=n;
+  $('lock-msg').textContent=''; $('lock-msg').dataset.tone='';
+  paintSlots(); FF.sfx('tap');
+}
+function unpress(){
+  if(g.state!=='play' || !g.entry) return;
+  g.entry=g.entry.slice(0,-1);
+  paintSlots();
+}
+function tryCode(){
+  if(g.state!=='play' || g.lock!=='screen' || g.entry.length<g.pack.code.length) return;
+  const slots=$('slots');
+  if(g.entry===g.pack.code){
+    slots.classList.add('right');
+    finish(true);
+    return;
+  }
+  g.tries++;
+  slots.classList.add('wrong');
+  $('lock-msg').textContent='Not yet. Check your numbers and their order.';
+  $('lock-msg').dataset.tone='bad';
+  FF.sfx('no'); FF.vibrate([120]);
+  paintStatus(); saveGame();
+  setTimeout(()=>{ slots.classList.remove('wrong'); g.entry=''; paintSlots(); },650);
+}
+
+/* ---------- hints ---------- */
+function openHints(){
+  if(g.state!=='play') return;
+  paintHintList();
+  FF.openDialog($('hints'));
+}
+function paintHintList(){
+  const used=Object.values(g.hints).reduce((s,n)=>s+n,0);
+  $('hints-sub').textContent=`Two hints for each puzzle.${g.cost ? ' Each one takes a minute off the clock.' : ''}`+(used ? ` ${FF.plural(used,'hint','hints')} used so far.` : '');
+  $('hlist').innerHTML=g.pack.list.map(t=>{
+    const n=g.hints[t]||0, h=puzzle(t).hints;
+    return `<div class="hrow${n>=2 ? ' done' : ''}"><h3>${FF.esc(NAMES[t])}<span>${n} of 2</span></h3>`+
+      (n ? `<ol>${h.slice(0,n).map(x=>`<li>${FF.esc(x)}</li>`).join('')}</ol>` : '')+
+      `<button class="btn btn-secondary" type="button" data-t="${t}">Show hint ${n+1}${g.cost ? ' (−1 minute)' : ''}</button></div>`;
+  }).join('');
+}
+function takeHint(t){
+  if(g.state!=='play' || !g.pack.list.includes(t) || (g.hints[t]||0)>=2) return;
+  g.hints[t]=(g.hints[t]||0)+1;
+  if(g.cost) g.penalty+=60;
+  saveGame(); paintStatus(); paintClock(); paintHintList();
+  FF.sfx('flip');
+  const row=$('hlist').querySelector(`[data-t="${t}"]`);
+  const next=row && FF.usable(row) ? row : $('hints').querySelector('[data-close]');
+  next.focus();
+  FF.announce(`${NAMES[t]}, hint ${g.hints[t]}: ${puzzle(t).hints[g.hints[t]-1]}${g.cost ? ' One minute off the clock.' : ''}`);
+}
+
+/* ---------- pause and time's up ---------- */
+function pause(){
+  if(g.state!=='play' || !clock.running) return;
+  stopClock(); saveGame();
+  FF.openDialog($('paused'),$('resume-clock'));
+  FF.announce('Paused.');
+}
+function resumeClock(){
+  FF.closeDialog($('paused'));
+  if(g.state!=='play') return;
+  runClock();
+  const back=g.lock==='screen' ? ($('kp-go').disabled ? $('keypad').querySelector('.kp') : $('kp-go')) : $('opened');
+  back.focus({preventScroll:true});
+  FF.announce('The clock is running again.');
+}
+function timeUp(){
+  stopClock();
+  FF.sfx('buzz'); FF.vibrate();
+  FF.closeAll();
+  FF.openDialog($('timeup'),$('keep-going'));
+  FF.announce('Time’s up!');
+}
+function keepGoing(){
+  g.overtime=true;
+  FF.closeDialog($('timeup'));
+  runClock(); saveGame(); paintStatus();
+  FF.announce('Keep going! The clock is counting the extra time.');
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function codeFromSettings(){
+  if(settings.codeway==='random') return randomCode(settings.digits);
+  return settings.mycode.length===settings.digits ? settings.mycode : null;
+}
+function newGame(){
+  const code=codeFromSettings();
+  if(!code){
+    $('code-err').textContent=`Type your lock’s ${settings.digits} numbers.`;
+    $('code-err').hidden=false;
+    $('mycode').focus();
+    return;
+  }
+  if(settings.puzzles.length!==settings.digits){ paintPuzzles(); $('pzs').querySelector('.pz').focus(); return; }
+  Object.assign(g,{pack:buildPack(code,settings.puzzles,settings.mix),lock:settings.lock,mins:settings.mins,cost:settings.cost,
+    started:false,used:0,penalty:0,hints:{},tries:0,overtime:false,entry:'',card:0,done:false});
+  begin();
+  showMaster();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{pack:saved.pack,lock:saved.lock,mins:saved.mins,cost:saved.cost,started:saved.started,used:saved.used,
+    penalty:saved.penalty,hints:{...saved.hints},tries:saved.tries,overtime:saved.overtime,entry:'',card:0,done:false});
+  clock.warned={};
+  begin();
+  if(!g.started){ showMaster(); return; }
+  showRun();
+  paintClock();
+  if(leftMs()<=0 && !g.overtime){ timeUp(); return; }
+  FF.openDialog($('paused'),$('resume-clock'));
+}
+function begin(){
+  g.live=true;
+  clock.running=false; clearInterval(clock.tick);
+  FF.closeAll();
+  FF.view('game');
+  buildKeypad();
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+}
+function leaveGame(){
+  stopClock();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(won){
+  stopClock();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const secs=takenSecs(), hints=Object.values(g.hints).reduce((s,n)=>s+n,0), over=Math.max(0,secs-g.mins*60);
+  $('final-title').textContent = won ? 'You escaped!' : 'Time’s up!';
+  $('final-sub').textContent = won
+    ? `You opened the box in ${FF.fmt(secs)}${g.cost && hints ? ', counting the hint minutes' : ''}${over ? `, ${FF.fmt(over)} over the clock` : ''}. Enjoy the prize!`
+    : `The code was ${spaced(g.pack.code)}. So close! Try another pack.`;
+  const rows=[['Time',FF.fmt(secs)],['Hints',hints+(g.cost && hints ? ` (+${hints} min)` : '')]];
+  if(g.lock==='screen') rows.push(['Wrong tries',String(g.tries)]);
+  if(!won) rows[0]=['Time played',FF.fmt(secs)];
+  $('frows').innerHTML=rows.map(([a,b],k)=>`<li${k===0 && won ? ' class="win" data-team="2"' : ''}><span class="nm">${a}</span><span class="sc">${b}</span></li>`).join('');
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${$('final-sub').textContent}`);
+  FF.sfx(won ? 'end' : 'no');
+  if(won) FF.celebrate(['--gold','--t3','--t1']);
+}
+
+/* ---------- saving to a file ---------- */
+function saveFile(){
+  FF.download(`escape-box-${FF.today()}.json`,JSON.stringify({game:'escapeBox',version:1,lock:g.lock,mins:g.mins,cost:g.cost,pack:g.pack},null,2));
+  FF.announce('Puzzle pack saved to a file.');
+}
+async function openFile(){
+  const text=await FF.openFile();
+  if(text==null) return;
+  let d=null;
+  try{ d=JSON.parse(text); }catch(e){ d=null; }
+  if(!d || d.game!=='escapeBox' || !validPack(d.pack)){
+    $('file-err').textContent='That file isn’t an Escape Box puzzle pack. Try another one.';
+    $('file-err').hidden=false;
+    return;
+  }
+  Object.assign(g,{pack:d.pack,lock:FF.oneOf(d.lock,['real','screen'],g.lock),mins:FF.oneOf(d.mins,MINS,g.mins),cost:d.cost!==false,
+    started:false,used:0,penalty:0,hints:{},tries:0,overtime:false});
+  saveGame();
+  showMaster();
+  FF.announce(`Puzzle pack opened. The code is ${spaced(g.pack.code)}.`);
+}
+
+/* ---------- answers for the game master ---------- */
+function openAnswers(){
+  if(!g.live || !g.pack || g.state==='master' || g.state==='copy') return;
+  $('answers-body').hidden=true;
+  $('answers-show').hidden=false;
+  FF.openDialog($('answers-dlg'),$('answers-show'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    master:{enter:'to-ready',p:'print-pack',c:'copy-pack',n:'reroll'},
+    copy:{enter:'copy-next',ArrowRight:'copy-next',ArrowLeft:'copy-back'},
+    ready:{enter:'go-clock',a:'open-answers'},
+    play:{enter:'kp-go',h:'hint-btn',p:'pause-btn',a:'open-answers'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state!=='play' || g.lock!=='screen') return false;
+    if(/^[0-9]$/.test(k)){
+      e.preventDefault();
+      if(e.repeat) return true;
+      press(k);
+      /* A full code typed on the keyboard: Enter now means Open, wherever focus was */
+      if(g.entry.length===g.pack.code.length) $('kp-go').focus({preventScroll:true});
+      return true;
+    }
+    if(k==='Backspace'){ e.preventDefault(); unpress(); return true; }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+function paintPuzzles(){
+  const n=settings.digits, have=settings.puzzles.length;
+  $('pzs').innerHTML=TYPES.map(t=>`<button class="pz" type="button" data-t="${t}" aria-pressed="${settings.puzzles.includes(t)}">`+
+    `<span class="tick" aria-hidden="true">✓</span>${SHORT[t]}</button>`).join('');
+  const hint=$('pz-hint');
+  if(n===5) hint.textContent='All five puzzles: one for each number of the code.';
+  else hint.textContent = have===n ? `${n} puzzles, one for each number of the code.` : `Choose ${n} puzzles, one for each number. ${have} chosen.`;
+  hint.classList.toggle('err',have!==n);
+  $('pzs').querySelectorAll('.pz').forEach(b=>{ b.disabled = n===5; });
+  $('hide-field').hidden=!settings.puzzles.includes('hidden');
+}
+function paintHints(){
+  $('lock-hint').textContent = settings.lock==='real'
+    ? 'A combination lock on a box. The team opens it themselves.'
+    : 'No lock? The team types the code on this screen, and it tells them if they’re right.';
+  $('code-row').hidden=settings.codeway!=='mine';
+  $('mycode').maxLength=settings.digits;
+  $('code-hint').textContent = settings.codeway==='mine'
+    ? `Type the ${settings.digits} numbers your lock opens with. The puzzles will lead to them.`
+    : 'A new code for every game. You’ll see it before the puzzles, to set your lock.';
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  if(!saved.started){ $('resume-score').textContent=`Puzzle pack ready · ${FF.plural(saved.pack.list.length,'puzzle','puzzles')}`; return; }
+  const left=saved.mins*60000-saved.penalty*1000-saved.used, h=Object.values(saved.hints).reduce((s,n)=>s+n,0);
+  $('resume-score').textContent=(left>0 ? `${FF.fmt(Math.ceil(left/1000))} left` : 'Out of time')+` · ${FF.plural(h,'hint','hints')}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="lock"][value="${settings.lock}"]`).checked=true;
+  document.querySelector(`input[name="digits"][value="${settings.digits}"]`).checked=true;
+  document.querySelector(`input[name="codeway"][value="${settings.codeway}"]`).checked=true;
+  document.querySelector(`input[name="mins"][value="${settings.mins}"]`).checked=true;
+  $('mycode').value=settings.mycode;
+  $('hide-clue').value=settings.hideClue;
+  $('sw-coded').checked=settings.coded;
+  $('sw-cost').checked=settings.cost;
+  $('sw-mix').checked=settings.mix;
+  $('sw-sound').checked=settings.sound;
+  $('code-err').hidden=true;
+  paintPuzzles(); paintHints(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+document.querySelectorAll('input[name="lock"]').forEach(r=>r.addEventListener('change',()=>{ settings.lock=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="digits"]').forEach(r=>r.addEventListener('change',()=>{
+  settings.digits=+r.value; settings.puzzles=DEFAULTS[settings.digits].slice();
+  settings.mycode=settings.mycode.slice(0,settings.digits); $('mycode').value=settings.mycode;
+  paintPuzzles(); paintHints(); store();
+}));
+document.querySelectorAll('input[name="codeway"]').forEach(r=>r.addEventListener('change',()=>{ settings.codeway=r.value; $('code-err').hidden=true; paintHints(); store(); }));
+document.querySelectorAll('input[name="mins"]').forEach(r=>r.addEventListener('change',()=>{ settings.mins=+r.value; store(); }));
+$('pzs').addEventListener('click',e=>{
+  const b=e.target.closest('.pz');
+  if(!b || b.disabled) return;
+  const t=b.dataset.t, on=settings.puzzles.includes(t);
+  settings.puzzles = on ? settings.puzzles.filter(x=>x!==t) : TYPES.filter(x=>x===t || settings.puzzles.includes(x));
+  paintPuzzles(); store();
+  $('pzs').querySelector(`[data-t="${t}"]`).focus();
+});
+$('mycode').addEventListener('input',e=>{ settings.mycode=e.target.value.replace(/\D/g,'').slice(0,settings.digits); e.target.value=settings.mycode; $('code-err').hidden=true; store(); });
+$('hide-clue').addEventListener('input',e=>{ settings.hideClue=e.target.value.slice(0,80); store(); });
+$('sw-coded').addEventListener('change',e=>{ settings.coded=e.target.checked; store(); });
+$('sw-cost').addEventListener('change',e=>{ settings.cost=e.target.checked; store(); });
+$('sw-mix').addEventListener('change',e=>{ settings.mix=e.target.checked; store(); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-answers').addEventListener('click',openAnswers);
+$('answers-show').addEventListener('click',()=>{
+  paintAnswers($('dlg-answers'),$('dlg-digits'));
+  $('answers-body').hidden=false; $('answers-show').hidden=true;
+  $('answers-dlg').querySelector('[data-close]').focus();
+});
+$('print-pack').addEventListener('click',doPrint);
+$('copy-pack').addEventListener('click',()=>{ if(g.state==='master'){ g.card=0; showCopy(); } });
+$('save-file').addEventListener('click',saveFile);
+$('open-file').addEventListener('click',openFile);
+$('reroll').addEventListener('click',reroll);
+$('to-ready').addEventListener('click',()=>{ if(g.state==='master') showReady(); });
+$('copy-next').addEventListener('click',copyNext);
+$('copy-back').addEventListener('click',copyBack);
+$('go-clock').addEventListener('click',startClock);
+$('ready-back').addEventListener('click',()=>{ if(g.state==='ready') showMaster(); });
+$('keypad').addEventListener('click',e=>{
+  const b=e.target.closest('.kp');
+  if(!b || b.disabled) return;
+  if(b.id==='kp-go') tryCode();
+  else if(b.id==='kp-del') unpress();
+  else press(b.dataset.n);
+});
+$('opened').addEventListener('click',()=>{ if(g.state==='play') FF.openDialog($('openask'),$('openask-yes')); });
+$('openask-yes').addEventListener('click',()=>{ if(g.state==='play') finish(true); });
+$('hint-btn').addEventListener('click',openHints);
+$('hlist').addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(b) takeHint(b.dataset.t); });
+$('pause-btn').addEventListener('click',pause);
+$('resume-clock').addEventListener('click',resumeClock);
+$('paused-end').addEventListener('click',()=>finish(false));
+$('keep-going').addEventListener('click',keepGoing);
+$('give-up').addEventListener('click',()=>finish(false));
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+buildClock();
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

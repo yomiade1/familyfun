@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Budget Challenge</title>
+<meta name="description" content="Plan a month of money for a made-up household in Canadian dollars, price the groceries from real flyers, then draw life event cards and adjust. For ages 12 to 99. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   BUDGET CHALLENGE
+   Each team's plan is a budget sheet on cream card stock, its
+   bars in the team's colour. Money left to plan sits at the top
+   of the sheet and stays in view while you scroll on a phone.
+   ============================================================ */
+.crest .k-paper{fill:var(--card);stroke:var(--card-line);stroke-width:1.5}
+.crest .k-glass{fill:var(--surface);fill-opacity:.6;stroke:var(--navy);stroke-width:2.5}
+.crest .k-coin{fill:#e0b23c;stroke:#a8741a;stroke-width:1.5}
+.crest .k-t1{fill:var(--t1)} .crest .k-t2{fill:var(--t2)} .crest .k-t3{fill:var(--t3)} .crest .k-t4{fill:var(--t4)}
+
+/* Teams along the top are buttons: tap one to work on its plan */
+button.team{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.scoreboard[data-n="2"] button.team + button.team{text-align:right}
+.team .t-score.ok{color:var(--good)}
+.team .t-score.neg{color:var(--hot)}
+@media (hover:hover){ button.team:hover{border-color:var(--line-strong)} button.team[data-active="true"]:hover{border-color:var(--tc)} }
+
+/* The budget sheet */
+.budget{container-type:inline-size;display:flex;flex-direction:column;gap:var(--s3);
+  padding:0 var(--s4) var(--s4);background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3)}
+.left-box{
+  position:sticky;top:0;z-index:2;margin:0 calc(-1 * var(--s4));padding:var(--s3) var(--s4) var(--s2);
+  background:var(--card);border-radius:var(--r3) var(--r3) 0 0;border-bottom:1px solid var(--card-line);
+}
+.left-top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
+.left-top .label{margin:0}
+.left-fig{font-size:2rem;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.left-fig.ok{color:var(--good)}
+.left-fig.neg{color:var(--hot)}
+.left-sub{font-size:.8125rem;font-weight:700;color:var(--ink-2)}
+.meter{display:block;height:10px;margin-top:var(--s2);border-radius:var(--rf);background:var(--tc-soft);overflow:hidden;box-shadow:inset 0 0 0 1px var(--tc)}
+.meter span{display:block;height:100%;width:0;background:var(--tc);border-radius:var(--rf) 4px 4px var(--rf);transition:width 200ms var(--ease)}
+.meter.over span{background:var(--hot)}
+
+.cats{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2) var(--s4)}
+@container (min-width:540px){ .cats{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:var(--s3);align-items:center}
+.cat label{min-width:0;display:flex;flex-direction:column;cursor:pointer}
+.cat .c-name{font-weight:800;font-size:.9375rem;line-height:1.25}
+.cat .c-range{font-size:.75rem;font-weight:700;color:var(--ink-2)}
+.cat .c-in{grid-row:1 / 3;grid-column:2;display:flex;align-items:center;gap:2px}
+.c-in .cur{font-weight:800;color:var(--ink-2)}
+.c-in .input{width:6.2em;padding:var(--s2) var(--s2);font-size:1.0625rem;text-align:right}
+.cat .c-bar{display:flex;align-items:center;gap:var(--s2);margin-top:3px}
+.c-bar .tr{flex:1;height:5px;border-radius:var(--rf);background:var(--sunken);overflow:hidden}
+.c-bar .fl{display:block;height:100%;width:0;background:var(--tc);border-radius:0 4px 4px 0;transition:width 200ms var(--ease)}
+.c-bar .pc{flex:none;min-width:3ch;font-size:.75rem;font-weight:800;color:var(--ink-2);text-align:right;font-variant-numeric:tabular-nums}
+.cat.low .c-range{color:var(--hot)}
+
+/* Life events */
+.event{
+  display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2);
+  padding:var(--s4) var(--s5) var(--s5);background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);
+}
+.event .e-title{font-family:var(--serif);font-size:1.75rem;font-weight:700;line-height:1.2;color:var(--navy);text-wrap:balance}
+.event .e-text{font-size:1.0625rem;font-weight:600;color:var(--ink-2)}
+.amt{font-size:2.5rem;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.amt.cost{color:var(--hot)}
+.amt.gain{color:var(--good)}
+.amt.pick{font-size:1.25rem;color:var(--ink-2)}
+.e-opts{list-style:none;display:flex;flex-direction:column;gap:2px;font-weight:700;color:var(--ink-2)}
+.mini{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);padding:var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:var(--r2)}
+.mini b{font-weight:800}
+.mini .amt{font-size:1.25rem;flex:none}
+.adj{display:flex;flex-direction:column;gap:var(--s3)}
+.opts{display:flex;flex-direction:column;gap:var(--s2)}
+.opt{
+  display:flex;align-items:center;gap:var(--s3);min-height:48px;padding:var(--s2) var(--s3);border-radius:var(--r2);cursor:pointer;text-align:left;
+  background:var(--surface);border:2px solid var(--line);font-weight:700;
+}
+.opt .o-mark{flex:none;width:22px;height:22px;border-radius:var(--rf);border:2px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:transparent;font-size:.8125rem}
+.opt .o-t{flex:1;min-width:0}
+.opt .o-a{flex:none;font-weight:800;color:var(--hot)}
+.opt[aria-pressed="true"]{background:var(--tc-soft);border-color:var(--tc)}
+.opt[aria-pressed="true"] .o-mark{background:var(--tc-strong);border-color:var(--tc-strong);color:var(--on-team)}
+.field{display:flex;flex-direction:column;gap:var(--s1)}
+.field .label{margin:0}
+.inrow{display:flex;align-items:center;gap:var(--s2)}
+.inrow .input.num{width:7em;flex:none;text-align:right}
+.inrow .hint{margin:0}
+.msg{font-weight:800;color:var(--hot)}
+.status{list-style:none;display:flex;flex-direction:column;gap:var(--s1)}
+.status li{display:flex;align-items:center;gap:var(--s2);font-weight:700}
+.status .dot{width:10px;height:10px;border-radius:var(--rf);background:var(--tc);flex:none}
+.status .s-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status .s-v{color:var(--ink-2);font-weight:700}
+.status .s-v.ok{color:var(--good)}
+
+/* Scenario */
+.scen{display:flex;flex-direction:column;gap:var(--s2)}
+.scen .s-who{font-size:1.0625rem;font-weight:600;color:var(--ink-2)}
+.scen .s-pay{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);margin-top:var(--s2)}
+.scen .s-pay span{display:flex;flex-direction:column;font-size:.8125rem;font-weight:700;color:var(--ink-2)}
+.scen .s-pay b{font-size:2rem;font-weight:800;color:var(--ink);line-height:1.1}
+.how{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s2)}
+
+/* Shopping from the flyers */
+#s-shop{max-width:860px;width:100%;margin:0 auto}
+.shop{width:100%;border-collapse:collapse}
+.shop th{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);text-align:left;padding:0 var(--s1) var(--s1)}
+.shop td{padding:3px var(--s1);vertical-align:middle}
+.shop .input{padding:var(--s2);font-size:1rem}
+.shop .s-price,.shop .s-qty{text-align:right}
+.shop .w-price{width:6.5em}
+.shop .w-tot{width:5.5em;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.shop .w-x{width:44px}
+.shop .qty{display:flex;align-items:center;gap:4px}
+.shop .times{font-weight:800;color:var(--ink-3)}
+.shop .w-qty{width:5em}
+/* Phones: the item on one line, its price and how many beneath */
+@media (max-width:599px){
+  .shop thead{display:none}
+  .shop,.shop tbody{display:block}
+  .shop tr{display:grid;grid-template-columns:7em auto minmax(0,1fr) 40px;gap:var(--s1) var(--s2);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+  .shop td{padding:0;width:auto}
+  .shop td:nth-child(1){grid-column:1 / 4;grid-row:1}
+  .shop td:nth-child(5){grid-column:4;grid-row:1}
+  .shop td:nth-child(2){grid-column:1;grid-row:2}
+  .shop td:nth-child(3){grid-column:2;grid-row:2}
+  .shop td:nth-child(4){grid-column:3 / 5;grid-row:2}
+  .shop .s-qty{width:3.2em}
+}
+.shop-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s2) var(--s4);padding:var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);font-weight:700}
+.shop-sum b{font-size:1.25rem;font-weight:800}
+
+/* Review */
+#s-review{max-width:1100px;width:100%;margin:0 auto}
+.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s3)}
+.rcard{padding:var(--s3) var(--s4);background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--tc);border-radius:var(--r2);display:flex;flex-direction:column;gap:var(--s1)}
+.rcard h3{font-size:1.125rem;font-weight:800}
+.rcard .r-stats{display:grid;grid-template-columns:1fr auto;gap:2px var(--s3);font-size:.9375rem}
+.rcard .r-stats b{font-weight:800;text-align:right}
+.rcard ul{padding-left:1.1em;font-size:.875rem;color:var(--ink-2);display:flex;flex-direction:column;gap:2px}
+.rbars{display:grid;gap:var(--s4)}
+.rbars h3{font-size:1rem;font-weight:800;margin-bottom:var(--s2)}
+.qs{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s2)}
+.frows .sum{font-size:.875rem;font-weight:700;color:var(--ink-2);text-align:right}
+
+.deck-btns{display:flex;flex-wrap:wrap;gap:0 var(--s1);margin:var(--s1) 0 0 calc(-1 * var(--s3))}
+
+@media (max-width:380px){
+  .budget{padding:0 var(--s3) var(--s3)}
+  .left-box{margin:0 calc(-1 * var(--s3));padding:var(--s3)}
+  .left-fig{font-size:1.75rem}
+  .event{padding:var(--s4)}
+  .amt{font-size:2.125rem}
+  .shop .w-price{width:5.5em}
+}
+@media (min-width:700px) and (min-height:600px){
+  .budget{padding:0 var(--s5) var(--s5);gap:var(--s3)}
+  .left-box{margin:0 calc(-1 * var(--s5));padding:var(--s3) var(--s5) var(--s2)}
+  .left-fig{font-size:clamp(2rem,4.4vmin,2.75rem)}
+  .left-sub{font-size:clamp(.875rem,.6vmin + 9px,1rem)}
+  .cat .c-name{font-size:clamp(1rem,.6vmin + 10px,1.125rem)}
+  .cat .c-range{font-size:clamp(.8125rem,.4vmin + 9px,.9375rem)}
+  .c-in .input{font-size:clamp(1.0625rem,.6vmin + 11px,1.25rem)}
+  .event{padding:var(--s5) var(--s6) var(--s6);gap:var(--s3)}
+  .event .e-title{font-size:clamp(2rem,5vmin,3.25rem)}
+  .event .e-text{font-size:clamp(1.125rem,1.4vmin + 8px,1.5rem)}
+  .amt{font-size:clamp(2.75rem,7vmin,4.5rem)}
+  .amt.pick{font-size:clamp(1.25rem,2vmin,1.625rem)}
+  .e-opts{font-size:clamp(1rem,1vmin + 8px,1.25rem)}
+  .mini{font-size:clamp(1rem,.6vmin + 10px,1.1875rem)}
+  .opt{min-height:46px;font-size:clamp(1rem,.6vmin + 10px,1.125rem)}
+  .status li{font-size:clamp(1rem,.7vmin + 9px,1.1875rem)}
+  .scen .s-who{font-size:clamp(1.125rem,1.4vmin + 8px,1.5rem)}
+  .scen .s-pay b{font-size:clamp(2rem,5vmin,3.25rem)}
+  .scen .s-pay span{font-size:clamp(.875rem,.6vmin + 9px,1.0625rem)}
+  .how{font-size:clamp(1rem,.8vmin + 9px,1.25rem)}
+  .rcard h3{font-size:1.25rem}
+  .rcard .r-stats{font-size:1.0625rem}
+  .rcard ul{font-size:1rem}
+  .rbars h3{font-size:1.125rem}
+  .qs{font-size:1.0625rem}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  #s-plan,#s-event,#s-intro{grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr)}
+  #s-plan > .hero{align-self:center}
+  .rbars{grid-template-columns:1fr 1fr}
+  #s-plan .side{gap:var(--s3)}
+}
+
+/* Printing */
+.p-two{display:grid;grid-template-columns:1fr 1fr;gap:6pt 16pt}
+.p-sec{margin-top:9pt;break-inside:avoid;page-break-inside:avoid}
+.p-sec h2{font-size:12.5pt;font-weight:800;margin-bottom:3pt}
+.p-sec p,.p-sec li{font-size:10pt}
+.p-r{text-align:right !important;font-variant-numeric:tabular-nums}
+.p-ev{font-size:13pt;font-weight:800;font-family:var(--serif)}
+.p-amt{font-size:20pt;font-weight:800;margin-top:4pt}
+.p-table td.p-blank{height:9mm}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-12-up.html">&larr; Ages 12 and up</a>
+
+      <header class="masthead">
+        <!-- A budget sheet with bars, a savings jar and a stack of coins -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-paper" x="14" y="14" width="56" height="74" rx="6"/>
+          <rect class="k-t1" x="22" y="26" width="34" height="7" rx="3.5"/>
+          <rect class="k-t2" x="22" y="39" width="24" height="7" rx="3.5"/>
+          <rect class="k-t3" x="22" y="52" width="40" height="7" rx="3.5"/>
+          <rect class="k-t4" x="22" y="65" width="16" height="7" rx="3.5"/>
+          <rect class="k-coin" x="88" y="22" width="36" height="9" rx="3"/>
+          <path class="k-glass" d="M90 31h32v4q8 5 8 14v33q0 6-6 6H88q-6 0-6-6V49q0-9 8-14z"/>
+          <ellipse class="k-coin" cx="96" cy="80" rx="8" ry="3.5"/><ellipse class="k-coin" cx="114" cy="80" rx="8" ry="3.5"/>
+          <ellipse class="k-coin" cx="105" cy="74" rx="8" ry="3.5"/><ellipse class="k-coin" cx="98" cy="68" rx="8" ry="3.5"/><ellipse class="k-coin" cx="113" cy="66" rx="8" ry="3.5"/>
+          <ellipse class="k-coin" cx="146" cy="84" rx="12" ry="4.5"/><ellipse class="k-coin" cx="146" cy="77" rx="12" ry="4.5"/>
+          <ellipse class="k-coin" cx="146" cy="70" rx="12" ry="4.5"/><ellipse class="k-coin" cx="146" cy="63" rx="12" ry="4.5"/>
+          <text x="146" y="66" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="800" font-size="7" fill="#7a5410">$</text>
+        </svg>
+        <h1>Budget Challenge</h1>
+        <p class="lede">Plan a month of money for a made-up household, pricing the groceries from real flyers. Then life happens: draw a card and adjust!</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Budgeting</li><li>Needs and wants</li><li>Saving</li><li>Giving</li>
+        </ul>
+        <blockquote class="opening">
+          “The thoughts of the diligent tend only to plenteousness; but of every one that is hasty only to want.”
+          <cite>Proverbs 21:5</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Budget in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Household</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="scen" id="sc-apart" value="apart"/><label for="sc-apart">First apartment</label>
+          <input type="radio" name="scen" id="sc-couple" value="couple"/><label for="sc-couple">Young couple</label>
+          <input type="radio" name="scen" id="sc-family" value="family"/><label for="sc-family">Family of four</label>
+        </div>
+        <p class="hint" id="scen-hint"></p>
+        <p class="hint">These are made-up round numbers for practice, not financial advice. Real rent varies hugely from city to city.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Teams</legend>
+        <div class="nlist two" id="tlist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-team">+ Add a team</button>
+        <p class="hint">Every team plans the same household on this device. One team works fine too.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Life events</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="cards" id="n2" value="2"/><label for="n2">2 cards</label>
+          <input type="radio" name="cards" id="n3" value="3"/><label for="n3">3 cards</label>
+          <input type="radio" name="cards" id="n5" value="5"/><label for="n5">5 cards</label>
+        </div>
+        <p class="hint">Car repairs, a wedding gift, a raise… Every team gets the same cards.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A flip for each life event and a chime when a plan balances.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>This week’s grocery flyers, on paper or online</li>
+          <li>Paper and pens, and a calculator if you like</li>
+          <li>About 45 minutes</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start planning</button>
+      <div class="menu-links">
+        <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+        <button class="btn btn-quiet" type="button" id="print-open" aria-keyshortcuts="P">Print<kbd class="kb" aria-hidden="true">P</kbd></button>
+      </div>
+    </div>
+
+    <section class="deck" aria-labelledby="files-title">
+      <div class="deck-head"><h2 class="label" id="files-title">Saved budgets</h2></div>
+      <p>Save a budget to a file during the game, with its shopping lists and decisions, and open it here to carry on.</p>
+      <div class="deck-btns">
+        <button class="btn btn-quiet" type="button" id="file-open">Open a file</button>
+      </div>
+      <p class="hint" id="file-msg" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Budget Challenge</h1>
+    <button class="btn btn-quiet" type="button" id="save-file" aria-keyshortcuts="F"><span class="bl">Save</span><kbd class="kb" aria-hidden="true">F</kbd></button>
+  </div>
+
+  <div class="scoreboard" id="board" role="group" aria-label="Teams: money left to plan"></div>
+
+  <div class="panel">
+    <!-- The household -->
+    <section class="step" id="s-intro" aria-labelledby="intro-title" hidden>
+      <div class="paper hero scen">
+        <div class="paper-top"><span>This month’s household</span></div>
+        <h2 class="paper-title" id="intro-title"></h2>
+        <p class="s-who" id="intro-who"></p>
+        <div class="s-pay">
+          <span>Take-home pay each month<b id="intro-pay"></b></span>
+          <span>In the savings account<b id="intro-fund"></b></span>
+        </div>
+        <p class="hint">Made-up round numbers for practice. Real rent varies hugely from city to city.</p>
+      </div>
+      <div class="side">
+        <h2>How it works</h2>
+        <ol class="how">
+          <li>Each team gives every dollar a job, until <b>left to plan</b> is $0.</li>
+          <li>Price a week of groceries from the flyers.</li>
+          <li>Draw life event cards, and adjust your plan to balance again.</li>
+        </ol>
+        <button class="btn btn-primary big" type="button" id="intro-go"><span class="bl">Start planning</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- A team's plan (also used to adjust after each life event) -->
+    <section class="step" id="s-plan" aria-labelledby="plan-title" hidden>
+      <div class="budget hero" id="budget">
+        <div class="left-box">
+          <div class="left-top">
+            <span class="label" id="left-label">Left to plan</span>
+            <span class="left-sub" id="left-sub"></span>
+          </div>
+          <div class="left-fig" id="left-fig" aria-live="polite"></div>
+          <span class="meter" id="meter" aria-hidden="true"><span></span></span>
+        </div>
+        <div class="cats" id="cats"></div>
+      </div>
+      <div class="side" id="plan-side">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="plan-kicker"></span></p>
+        <h2 id="plan-title" tabindex="-1"></h2>
+        <div class="adj" id="adj">
+          <div class="mini" id="adj-mini"></div>
+          <div class="opts" id="adj-opts" role="group" aria-label="Your choice"></div>
+          <div class="field">
+            <label class="label" for="adj-save">Take from savings</label>
+            <div class="inrow">
+              <input class="input num" id="adj-save" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="0"/>
+              <p class="hint" id="adj-save-hint"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="adj-note">Our decision, in one line</label>
+            <input class="input" id="adj-note" type="text" maxlength="120" autocomplete="off" placeholder="Like “Less fun money this month”"/>
+          </div>
+        </div>
+        <p class="lead" id="plan-lead"></p>
+        <div class="tip" id="plan-tip"><span class="label">What goes where</span><b>Transport:</b> a bus pass, or gas and car costs. <b>Utilities:</b> hydro, heat and water. <b>Insurance:</b> tenant’s, car and life. <b>Giving:</b> church, charity and helping others. <b>Savings:</b> emergencies and goals.</div>
+        <p class="msg" id="plan-msg" role="alert"></p>
+        <button class="btn btn-team big" type="button" id="plan-go"><span class="bl">Next team</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="plan-shop" aria-keyshortcuts="G"><span class="bl">Price the groceries</span><kbd class="kb" aria-hidden="true">G</kbd></button>
+          <button class="btn btn-secondary" type="button" id="plan-fill" aria-keyshortcuts="T"><span class="bl">Typical amounts</span><kbd class="kb" aria-hidden="true">T</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Groceries from the flyers -->
+    <section class="step single" id="s-shop" aria-labelledby="shop-title" hidden>
+      <p class="kicker center"><span class="dot" aria-hidden="true"></span><span id="shop-kicker"></span></p>
+      <h2 class="center" id="shop-title" tabindex="-1">A week of groceries</h2>
+      <p class="lead center">Plan a week of meals, then find each price in the flyers. Change the list to suit your meals.</p>
+      <table class="shop" aria-labelledby="shop-title">
+        <thead><tr><th>Item</th><th class="w-price">Price ($)</th><th class="w-qty">How many</th><th class="w-tot">Cost</th><th class="w-x"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody id="shop-rows"></tbody>
+      </table>
+      <button class="btn btn-quiet add" type="button" id="shop-add" style="align-self:flex-start;margin-top:0">+ Add an item</button>
+      <div class="shop-sum">
+        <span>One week: <b id="shop-week"></b></span>
+        <span>A month (× 4.3 weeks): <b id="shop-month"></b></span>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="shop-back" aria-keyshortcuts="B"><span class="bl">Back to the plan</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+        <button class="btn btn-team" type="button" id="shop-use"><span class="bl">Use this for groceries</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- A life event -->
+    <section class="step" id="s-event" aria-labelledby="ev-title" hidden>
+      <div class="event hero" id="ev-card">
+        <div class="paper-top" style="width:100%"><span id="ev-kicker"></span></div>
+        <h2 class="e-title" id="ev-title"></h2>
+        <p class="e-text" id="ev-text"></p>
+        <p class="amt" id="ev-amt"></p>
+        <ul class="e-opts" id="ev-opts"></ul>
+      </div>
+      <div class="side">
+        <h2>Every team, adjust your plan</h2>
+        <p class="lead">Move money between categories, or take some from savings, until left to plan is $0 again.</p>
+        <ul class="status" id="ev-status"></ul>
+        <button class="btn btn-primary big" type="button" id="ev-go"><span class="bl">Adjust our plans</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- How did we do? -->
+    <section class="step single" id="s-review" aria-labelledby="review-title" hidden>
+      <h2 class="center" id="review-title">How did we do?</h2>
+      <p class="lead center" id="review-lead"></p>
+      <div class="rcards" id="review-cards"></div>
+      <div class="rbars">
+        <div><h3>Saving, as a share of pay</h3><div class="bars" id="bars-save"></div></div>
+        <div><h3>Giving, as a share of pay</h3><div class="bars" id="bars-give"></div></div>
+      </div>
+      <div class="tip">
+        <span class="label">Talk about it</span>
+        <ol class="qs">
+          <li>Which costs were <b>needs</b> and which were <b>wants</b>? What did you cut first when money got tight?</li>
+          <li>Why save? Which life events would have been hard without savings?</li>
+          <li>Why give, even when money is tight? How did it feel to plan giving first?</li>
+          <li>What surprised you about the price of groceries?</li>
+        </ol>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="review-print" aria-keyshortcuts="P"><span class="bl">Print budget sheets</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        <button class="btn btn-secondary" type="button" id="review-save"><span class="bl">Save to a file</span></button>
+      </div>
+      <button class="btn btn-primary" type="button" id="review-go"><span class="bl">Finish</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+  </div>
+</main>
+
+<!-- ================= PRINT ================= -->
+<div class="scrim" id="printer" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="printer-title">
+    <h2 id="printer-title">Print</h2>
+    <p class="sub" id="printer-sub"></p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div>
+        <label class="switch" for="sw-p-sheet">
+          <span class="sw-text">
+            <span class="sw-t">Budget sheets</span>
+            <span class="sw-d">One for each team: the categories, a shopping list and the life events.</span>
+          </span>
+          <input type="checkbox" id="sw-p-sheet" role="switch" checked/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-p-cards">
+          <span class="sw-text">
+            <span class="sw-t">Life event cards</span>
+            <span class="sw-d">All 32 cards, eight to a page, to cut out and draw from a pile.</span>
+          </span>
+          <input type="checkbox" id="sw-p-cards" role="switch" checked/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="hint">No printer? Copy the categories onto paper with a column for your plan, and write the life events on slips.</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="printer-go">Print</button>
+      <button class="btn btn-secondary" type="button" data-close>Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title">Every dollar had a job!</h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“The thoughts of the diligent tend only to plenteousness; but of every one that is hasty only to want.” <cite>Proverbs 21:5</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Plan again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Choose a household. Every team gets the same made-up take-home pay.</li>
+          <li>Each team plans the month: type an amount for each category until <b>left to plan</b> is exactly $0. Every dollar has a job!</li>
+          <li><b>Groceries:</b> plan a week of meals, find the prices in real flyers, and the screen works out a month (4.3 weeks).</li>
+          <li>Draw a <b>life event</b> card, like a car repair or a tax refund. Each team adjusts its plan: move money around or take some from savings, and write down its decision.</li>
+          <li>At the end, compare saving and giving, and talk about what you learned.</li>
+        </ol>
+        <h3 class="label">Good to know</h3>
+        <ul class="tips">
+          <li>The numbers are made-up round figures for practice, not advice. Real rent varies hugely by city.</li>
+          <li><b>Take-home pay</b> is what’s left after taxes. <b>Utilities</b> are hydro, heat and water.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Plan like a steward</h3>
+        <ul class="tips">
+          <li>Many families plan giving and saving first, then needs, then wants.</li>
+          <li>Needs keep you safe and healthy: a home, food, heat. Wants are nice to have.</li>
+          <li>Savings turn a surprise bill into a bump instead of a crisis.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Younger ones can hunt for prices in the flyers and read them out.</li>
+          <li>Teens can run the plan and explain each choice to the team.</li>
+          <li>Save the budget to a file to keep the shopping lists and decisions.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> moves to the next box, then presses the main button. <b>1</b> to <b>6</b> switch teams.</li>
+          <li><b>G</b> groceries, <b>T</b> typical amounts, <b>F</b> save to a file, <b>P</b> print.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Made-up round figures in Canadian dollars, for practice.
+   Ranges are [low, high] for a month.
+   ============================================================ */
+const CATS=[
+  {id:'rent',name:'Rent'},{id:'groceries',name:'Groceries'},{id:'transport',name:'Transport'},
+  {id:'phone',name:'Phone and internet'},{id:'utilities',name:'Utilities'},{id:'insurance',name:'Insurance'},
+  {id:'giving',name:'Giving'},{id:'savings',name:'Savings'},{id:'clothes',name:'Clothes'},
+  {id:'fun',name:'Fun'},{id:'gifts',name:'Gifts'}
+];
+const SCEN={
+  apart:{name:'First apartment',who:'One young adult with a first full-time job, renting a small apartment. A bus pass or a used car: you choose.',income:3400,fund:1000,
+    range:{rent:[1100,1600],groceries:[300,450],transport:[130,450],phone:[90,150],utilities:[60,150],insurance:[25,200],giving:[170,340],savings:[170,500],clothes:[40,120],fun:[80,250],gifts:[25,80]}},
+  couple:{name:'Young couple',who:'Two adults, both working, renting a one-bedroom apartment and sharing one car.',income:5800,fund:3000,
+    range:{rent:[1500,2300],groceries:[550,850],transport:[300,700],phone:[150,220],utilities:[90,200],insurance:[80,300],giving:[290,580],savings:[290,870],clothes:[80,200],fun:[150,400],gifts:[50,150]}},
+  family:{name:'Family of four',who:'Two parents and two children, renting a house, with one car.',income:7600,fund:4000,rentName:'Rent or mortgage',
+    range:{rent:[2000,2900],groceries:[1000,1500],transport:[450,900],phone:[180,260],utilities:[180,350],insurance:[150,400],giving:[380,760],savings:[380,1100],clothes:[150,350],fun:[200,450],gifts:[80,200]}}
+};
+const SCEN_KEYS=Object.keys(SCEN);
+/* a: the amount, or one per household [apartment, couple, family]. opts: the team chooses. */
+const CARDS=[
+  {id:'car',t:'Car repair',d:'The car needs new brakes.',a:-650},
+  {id:'wedding',t:'A wedding gift',d:'A cousin is getting married. A gift and a card.',a:[-100,-150,-150]},
+  {id:'dentist',t:'The dentist',d:'A filling that insurance doesn’t cover.',a:-200},
+  {id:'screen',t:'A broken phone screen',d:'Dropped it! A new screen.',a:-180},
+  {id:'party',t:'A birthday party',d:'Food, cake and a gift.',a:[-80,-100,-120]},
+  {id:'refund',t:'A tax refund',d:'You filed your taxes on time and get some money back.',a:300},
+  {id:'raise',t:'A raise',d:'A raise at work: an extra $200 a month after taxes, starting now.',a:200},
+  {id:'friend',t:'A friend in need',d:'A friend has lost their job and is short of money for groceries this month. How will you help?',
+    opts:[['Give $50',-50],['Give $100',-100],['Help another way: cook them meals',0]]},
+  {id:'tires',t:'Winter tires on sale',d:'Winter tires are $600 this week instead of $800. You’ll need them before the snow.',
+    opts:[['Buy them now: $600',-600],['Wait, and pay more later',0]]},
+  {id:'cold',t:'A cold snap',d:'A week of −30° weather. The heating bill is higher.',a:[-60,-80,-120]},
+  {id:'vet',t:'A trip to the vet',d:'The cat ate something it shouldn’t have.',a:-250},
+  {id:'shifts',t:'Extra shifts',d:'You pick up extra shifts at work this month.',a:250},
+  {id:'sell',t:'Spring cleaning',d:'You sell an old bike and some books.',a:120},
+  {id:'ticket',t:'A parking ticket',d:'Oops: parked in the wrong spot.',a:-50},
+  {id:'fridge',t:'The fridge breaks',d:'It stops cooling. A repair visit.',a:-300},
+  {id:'prices',t:'Grocery prices go up',d:'Food costs more this month.',a:[-30,-50,-80]},
+  {id:'coat',t:'Found money',d:'A $20 bill in a winter coat pocket!',a:20},
+  {id:'rentup',t:'The rent goes up',d:'The landlord raises the rent by $50 a month.',a:-50},
+  {id:'concert',t:'Concert tickets',d:'Friends invite you to a concert. Tickets are $90 each.',opts:[['Go: $90 a ticket',[-90,-180,-180]],['Skip it this time',0]]},
+  {id:'glasses',t:'New glasses',d:'Your eyes have changed. Insurance pays part of it.',a:-150},
+  {id:'grandma',t:'A card from Grandma',d:'A birthday card with a cheque inside!',a:50},
+  {id:'flat',t:'A flat tire',d:'A nail in the tire. A patch at the garage.',a:-40},
+  {id:'sports',t:'Sports season',d:'Registration for a season of hockey or soccer.',opts:[['Sign up: $300',-300],['Not this year',0]]},
+  {id:'flyers',t:'Flyer savings',d:'You plan meals around the sales and spend less on groceries.',a:[40,60,90]},
+  {id:'move',t:'Moving day',d:'You help a friend move and buy pizza for everyone.',a:-45},
+  {id:'yard',t:'A side job',d:'A weekend of yard work for a neighbour.',a:150},
+  {id:'wallet',t:'A lost wallet',d:'It turns up, but the $40 cash inside is gone.',a:-40},
+  {id:'plan',t:'A cheaper phone plan',d:'You switch plans and save $25 a month.',a:25},
+  {id:'washer',t:'A leaky washing machine',d:'A plumber visit.',a:-220},
+  {id:'fire',t:'A family in need',d:'Your church is collecting for a family whose home burned down.',
+    opts:[['Give $50',-50],['Give $150',-150],['Help clean up and bring meals',0]]},
+  {id:'bonus',t:'A thank-you bonus',d:'Your boss gives everyone a $100 bonus.',a:100},
+  {id:'course',t:'A course',d:'A course to learn a new skill for work, or school fees.',a:-150}
+];
+const CARD=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const SHOP_ITEMS=['Milk','Bread','Eggs (a dozen)','Apples','Bananas','Chicken','Rice or pasta','Carrots','Potatoes','Cheese','Cereal or oats','Frozen vegetables'];
+const WEEKS=4.3, MAX_TEAMS=6, MAX_ITEMS=30, MAX_AMT=99999, DRAWS=[2,3,5];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='budgetChallenge';
+const settings={names:[],teams:2,scen:'apart',cards:3,sound:true,seen:[]};
+let saved=null;
+const g={live:false,state:'',scen:'apart',teams:[],cards:[],pos:0,phase:'intro',cur:0,done:false,back:'plan'};
+
+const sc=()=>SCEN[g.scen];
+const si=()=>SCEN_KEYS.indexOf(g.scen);
+const amtOf=(a,k)=>Array.isArray(a) ? a[k] : a;
+const blankTeam=name=>({name,plan:Object.fromEntries(CATS.map(c=>[c.id,0])),shop:SHOP_ITEMS.map(item=>({item,price:'',qty:1})),save:0,ev:[]});
+const intIn=(v,lo,hi)=>Number.isInteger(v) && v>=lo && v<=hi;
+function validTeam(t,d){
+  const fund=SCEN[d.scen].fund;
+  return !!t && typeof t.name==='string' && !!t.name.trim() && t.name.length<=16 &&
+    !!t.plan && CATS.every(c=>intIn(t.plan[c.id],0,MAX_AMT)) &&
+    Array.isArray(t.shop) && t.shop.length<=MAX_ITEMS && t.shop.every(r=>r && typeof r.item==='string' && r.item.length<=40 &&
+      (r.price==='' || (typeof r.price==='number' && r.price>=0 && r.price<=9999)) && intIn(r.qty,0,99)) &&
+    intIn(t.save,0,fund) && Array.isArray(t.ev) && t.ev.length===d.cards.length &&
+    t.ev.every((e,i)=>e && Number.isInteger(e.c) && e.c>=-1 && e.c<(CARD[d.cards[i]].opts||[]).length && typeof e.note==='string' && e.note.length<=120);
+}
+function validGame(d){
+  return !!d && !!SCEN[d.scen] && Array.isArray(d.cards) && DRAWS.includes(d.cards.length) &&
+    d.cards.every(id=>!!CARD[id]) && new Set(d.cards).size===d.cards.length &&
+    Array.isArray(d.teams) && d.teams.length>=1 && d.teams.length<=MAX_TEAMS && d.teams.every(t=>validTeam(t,d)) &&
+    ['intro','plan','event','adjust','review'].includes(d.phase) && intIn(d.pos,0,d.cards.length-1) && intIn(d.cur,0,d.teams.length-1);
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,MAX_TEAMS,16);
+  settings.teams=FF.int(settings.teams,1,MAX_TEAMS,2);
+  settings.scen=FF.oneOf(settings.scen,SCEN_KEYS,'apart');
+  settings.cards=FF.oneOf(+settings.cards,DRAWS,3);
+  settings.sound=settings.sound!==false;
+  settings.seen=Array.isArray(settings.seen) ? settings.seen.filter(id=>!!CARD[id]) : [];
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+const snapshot=()=>JSON.parse(JSON.stringify({scen:g.scen,teams:g.teams,cards:g.cards,pos:g.pos,phase:g.phase,cur:g.cur}));
+function saveGame(){
+  if(g.done) return;
+  saved=snapshot();
+  store();
+}
+
+/* ============================================================
+   MONEY
+   left = pay + life events so far + taken from savings − plan
+   ============================================================ */
+const planned=t=>CATS.reduce((s,c)=>s+t.plan[c.id],0);
+/* Cards that have come up so far */
+const shown=()=>g.phase==='review' ? g.cards.length : ['event','adjust'].includes(g.phase) ? g.pos+1 : 0;
+function effect(t,i){
+  const c=CARD[g.cards[i]], e=t.ev[i];
+  if(c.opts) return e.c>=0 ? amtOf(c.opts[e.c][1],si()) : 0;
+  return amtOf(c.a,si());
+}
+const events=t=>{ let s=0; for(let i=0;i<shown();i++) s+=effect(t,i); return s; };
+const left=t=>sc().income+events(t)+t.save-planned(t);
+const unchosen=t=>{ for(let i=0;i<shown();i++){ if(CARD[g.cards[i]].opts && t.ev[i].c<0) return i; } return -1; };
+const balanced=t=>left(t)===0 && unchosen(t)<0;
+const signed=n=>n<0 ? '−'+FF.money(-n) : '+'+FF.money(n);
+const money=n=>n<0 ? '−'+FF.money(-n) : FF.money(n);
+const pct=(n,of)=>of ? Math.round(n/of*100) : 0;
+function shopWeek(t){ return t.shop.reduce((s,r)=>s+(typeof r.price==='number' ? r.price*r.qty : 0),0); }
+const shopMonth=t=>Math.round(shopWeek(t)*WEEKS);
+const range=(id)=>sc().range[id];
+const catName=c=>c.id==='rent' && sc().rentName ? sc().rentName : c.name;
+const cardAmt=c=>c.opts ? null : amtOf(c.a,si());
+
+/* ============================================================
+   SCREENS
+   intro → plan (each team) → event → adjust (each team) … → review
+   ============================================================ */
+function setState(name,section,focusEl){
+  g.state=name;
+  FF.step(section||name,focusEl);
+  paintBoard();
+}
+FF.mainButton=()=>{
+  const id={intro:'intro-go',plan:'plan-go',adjust:'plan-go',shop:'shop-use',event:'ev-go',review:'review-go'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+function paintBoard(){
+  const box=$('board'), n=g.teams.length;
+  box.hidden = g.state==='intro' || g.state==='review';
+  box.dataset.n=n;
+  box.style.setProperty('--n',n);
+  box.style.setProperty('--n-small',n>3 ? Math.ceil(n/2) : n);
+  box.classList.toggle('many',n>2);
+  box.innerHTML=g.teams.map((t,k)=>{
+    const l=left(t), ok=balanced(t), on=k===g.cur && ['plan','adjust','shop'].includes(g.state);
+    const v = ok ? '✓ $0' : money(l);
+    return `<button class="team" type="button" data-team="${k}" data-k="${k}" data-active="${on}" aria-pressed="${on}" `+
+      `aria-label="${FF.esc(t.name)}: ${ok ? 'balanced' : `${money(l)} left to plan`}"><span class="dot" aria-hidden="true"></span>`+
+      `<span class="t-name">${FF.esc(t.name)}</span><span class="t-score${ok?' ok':l<0?' neg':''}">${v}</span></button>`;
+  }).join('');
+}
+function showPhase(){
+  ({intro:showIntro,plan:showPlan,adjust:showPlan,event:showEvent,review:showReview})[g.phase]();
+}
+function go(phase){
+  g.phase=phase; g.cur=0;
+  saveGame();
+  showPhase();
+}
+
+/* ---------- the household ---------- */
+function showIntro(){
+  const s=sc();
+  $('intro-title').textContent=s.name;
+  $('intro-who').textContent=s.who;
+  $('intro-pay').textContent=FF.money(s.income);
+  $('intro-fund').textContent=FF.money(s.fund);
+  setState('intro','intro',$('intro-go'));
+  FF.announce(`${s.name}. Take-home pay ${FF.money(s.income)} a month.`);
+}
+
+/* ---------- a team's plan ---------- */
+function buildCats(){
+  $('cats').innerHTML=CATS.map(c=>{
+    const [lo,hi]=range(c.id);
+    return `<div class="cat" data-id="${c.id}"><label for="c-${c.id}"><span class="c-name">${FF.esc(catName(c))}</span>`+
+      `<span class="c-range">Usually ${FF.money(lo)}–${FF.money(hi)}</span></label>`+
+      `<span class="c-in"><span class="cur" aria-hidden="true">$</span><input class="input num" id="c-${c.id}" data-id="${c.id}" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="0" enterkeyhint="next"/></span>`+
+      `<span class="c-bar" aria-hidden="true"><span class="tr"><span class="fl"></span></span><span class="pc"></span></span></div>`;
+  }).join('');
+}
+function showPlan(){
+  const t=g.teams[g.cur], adj=g.phase==='adjust';
+  $('s-plan').dataset.team=g.cur%6;
+  $('plan-kicker').textContent = adj ? `${t.name} · Life event ${g.pos+1} of ${g.cards.length}` : `${t.name} · Team ${g.cur+1} of ${g.teams.length}`;
+  $('plan-title').textContent = adj ? 'Balance your plan again' : 'Give every dollar a job';
+  $('adj').hidden=!adj;
+  $('plan-fill').hidden=adj;
+  $('plan-tip').hidden=adj;
+  $('plan-lead').hidden=adj;
+  if(adj) paintAdjust();
+  CATS.forEach(c=>{ const v=t.plan[c.id]; $('c-'+c.id).value = v ? String(v) : ''; });
+  $('plan-msg').textContent='';
+  paintPlan();
+  const firstOpt=adj && $('adj-opts').querySelector('.opt');
+  setState(g.phase,'plan',firstOpt || (FF.finePointer.matches ? $('c-rent') : $('plan-title')));
+  FF.announce(`${t.name}: ${$('plan-title').textContent}. ${leftWords(t)}`);
+}
+function leftWords(t){
+  const l=left(t);
+  if(balanced(t)) return 'Balanced: every dollar has a job.';
+  if(unchosen(t)>=0 && l===0) return 'Make your choice for the life event.';
+  return l>0 ? `${FF.money(l)} left to plan.` : `${FF.money(-l)} over. Take some away.`;
+}
+function paintPlan(){
+  const t=g.teams[g.cur], s=sc(), l=left(t), p=planned(t), ev=events(t);
+  const fig=$('left-fig');
+  fig.textContent = l===0 ? '$0 ✓' : money(l);
+  fig.className='left-fig'+(l===0 ? ' ok' : l<0 ? ' neg' : '');
+  $('left-label').textContent = l<0 ? 'Over by' : 'Left to plan';
+  if(l<0) fig.textContent=FF.money(-l);
+  const parts=[`Pay ${FF.money(s.income)}`];
+  if(shown()) parts.push(`Life events ${signed(ev)}`);
+  if(t.save) parts.push(`From savings +${FF.money(t.save)}`);
+  $('left-sub').textContent=parts.join(' · ');
+  const total=s.income+ev+t.save;
+  $('meter').firstElementChild.style.width=Math.min(100,total>0 ? p/total*100 : 100)+'%';
+  $('meter').classList.toggle('over',l<0);
+  CATS.forEach(c=>{
+    const row=$('cats').querySelector(`.cat[data-id="${c.id}"]`), v=t.plan[c.id];
+    row.querySelector('.fl').style.width=Math.min(100,v/s.income*100*2.5)+'%';
+    row.querySelector('.pc').textContent=pct(v,s.income)+'%';
+  });
+  paintMain();
+  paintBoard();
+}
+function paintMain(){
+  const t=g.teams[g.cur], n=g.teams.length, adj=g.phase==='adjust';
+  let label;
+  if(g.cur<n-1) label=`Next: ${g.teams[g.cur+1].name}`;
+  else if(!adj) label='Draw the first life event';
+  else label = g.pos<g.cards.length-1 ? 'Draw the next life event' : 'See how we did';
+  FF.setLabel($('plan-go'),label);
+  $('plan-lead').textContent = adj ? leftWords(t)
+    : balanced(t) ? 'Balanced! Every dollar has a job.' : 'Type an amount for each category until left to plan is $0. Many families plan giving and saving first.';
+}
+function onCatInput(e){
+  const inp=e.target;
+  if(!inp.dataset.id) return;
+  const t=g.teams[g.cur], was=balanced(t);
+  const v=FF.parseNum(inp.value);
+  t.plan[inp.dataset.id]=Number.isFinite(v) ? Math.max(0,Math.min(MAX_AMT,Math.round(v))) : 0;
+  saveGame(); paintPlan();
+  $('plan-msg').textContent='';
+  if(!was && balanced(t)){ FF.sfx('yes'); FF.announce(`${t.name}: balanced! Every dollar has a job.`); }
+}
+function fillTypical(){
+  if(g.state!=='plan') return;
+  const t=g.teams[g.cur];
+  CATS.forEach(c=>{
+    if(t.plan[c.id]) return;
+    const [lo,hi]=range(c.id);
+    t.plan[c.id]=Math.round((lo+hi)/2/10)*10;
+    $('c-'+c.id).value=String(t.plan[c.id]);
+  });
+  saveGame(); paintPlan();
+  FF.sfx('tap');
+  FF.announce(`Typical amounts filled in. ${leftWords(t)}`);
+}
+/* Moving on needs every team balanced: every dollar has a job */
+function planNext(){
+  if(g.state!=='plan' && g.state!=='adjust') return;
+  const n=g.teams.length;
+  if(g.cur<n-1){ g.cur++; saveGame(); showPlan(); return; }
+  const k=g.teams.findIndex(t=>!balanced(t));
+  if(k>=0){
+    const t=g.teams[k];
+    if(k!==g.cur){ g.cur=k; saveGame(); showPlan(); }
+    const why = unchosen(t)>=0 ? 'still has a choice to make for a life event' : left(t)>0 ? `still has ${FF.money(left(t))} without a job` : `has planned ${FF.money(-left(t))} too much`;
+    $('plan-msg').textContent=`Not yet: ${t.name} ${why}.`;
+    FF.sfx('no');
+    return;
+  }
+  FF.sfx('go');
+  if(g.phase==='plan'){ g.pos=0; go('event'); }
+  else if(g.pos<g.cards.length-1){ g.pos++; go('event'); }
+  else go('review');
+}
+function switchTeam(k){
+  if(!['plan','adjust'].includes(g.state) || k>=g.teams.length || k===g.cur) return;
+  g.cur=k; saveGame(); showPlan();
+}
+
+/* ---------- adjusting after a life event ---------- */
+function paintAdjust(){
+  const t=g.teams[g.cur], c=CARD[g.cards[g.pos]], e=t.ev[g.pos], a=cardAmt(c);
+  $('adj-mini').innerHTML=`<b>${FF.esc(c.t)}</b>`+(a==null ? '<span class="amt pick">Your choice</span>' : `<span class="amt ${a<0?'cost':'gain'}">${signed(a)}</span>`);
+  const box=$('adj-opts');
+  box.hidden=!c.opts;
+  box.innerHTML=c.opts ? c.opts.map(([label,v],i)=>{
+    const a=amtOf(v,si());
+    return `<button class="opt" type="button" data-i="${i}" aria-pressed="${e.c===i}"><span class="o-mark" aria-hidden="true">✓</span><span class="o-t">${FF.esc(label)}</span>`+
+      (a ? `<span class="o-a">${signed(a)}</span>` : '')+'</button>';
+  }).join('') : '';
+  $('adj-save').value = t.save ? String(t.save) : '';
+  $('adj-save-hint').textContent=`You have ${FF.money(sc().fund)} saved.`;
+  $('adj-note').value=e.note;
+}
+function chooseOpt(i){
+  if(g.state!=='adjust') return;
+  const t=g.teams[g.cur], c=CARD[g.cards[g.pos]];
+  if(!c.opts || i>=c.opts.length) return;
+  t.ev[g.pos].c=i;
+  saveGame();
+  [...$('adj-opts').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+  FF.sfx('tap');
+  paintPlan();
+  FF.announce(`${c.opts[i][0]}. ${leftWords(t)}`);
+}
+
+/* ---------- groceries from the flyers ---------- */
+function showShop(){
+  if(g.state!=='plan' && g.state!=='adjust') return;
+  g.back=g.state;
+  const t=g.teams[g.cur];
+  $('s-shop').dataset.team=g.cur%6;
+  $('shop-kicker').textContent=`${t.name} · Groceries`;
+  paintShopRows();
+  setState('shop','shop',FF.finePointer.matches ? $('shop-rows').querySelector('.s-price') : $('shop-title'));
+}
+function paintShopRows(){
+  const t=g.teams[g.cur];
+  $('shop-rows').innerHTML=t.shop.map((r,i)=>`<tr data-i="${i}">`+
+    `<td><label class="sr-only" for="si-${i}">Item ${i+1}</label><input class="input s-item" id="si-${i}" type="text" maxlength="40" autocomplete="off" value="${FF.esc(r.item)}"/></td>`+
+    `<td><label class="sr-only" for="sp-${i}">Price of ${FF.esc(r.item||'item '+(i+1))}</label><input class="input s-price" id="sp-${i}" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="Price" value="${r.price==='' ? '' : r.price.toFixed(2)}"/></td>`+
+    `<td><span class="qty"><span class="times" aria-hidden="true">×</span><label class="sr-only" for="sq-${i}">How many</label><input class="input s-qty" id="sq-${i}" type="text" inputmode="numeric" maxlength="2" autocomplete="off" value="${r.qty}"/></span></td>`+
+    `<td class="w-tot"></td><td><button class="x-btn" type="button" data-x="${i}" aria-label="Remove ${FF.esc(r.item||'this item')}">&times;</button></td></tr>`).join('');
+  $('shop-add').hidden = t.shop.length>=MAX_ITEMS;
+  paintShopTotals();
+}
+function paintShopTotals(){
+  const t=g.teams[g.cur];
+  [...$('shop-rows').children].forEach((tr,i)=>{
+    const r=t.shop[i];
+    tr.querySelector('.w-tot').textContent = typeof r.price==='number' ? FF.money(r.price*r.qty,true) : '';
+  });
+  $('shop-week').textContent=FF.money(shopWeek(t),true);
+  $('shop-month').textContent=FF.money(shopMonth(t));
+  FF.setLabel($('shop-use'),`Use ${FF.money(shopMonth(t))} for groceries`);
+  $('shop-use').disabled=!shopMonth(t);
+}
+function onShopInput(e){
+  const tr=e.target.closest('tr');
+  if(!tr) return;
+  const r=g.teams[g.cur].shop[+tr.dataset.i], el=e.target;
+  if(el.classList.contains('s-item')) r.item=el.value.slice(0,40);
+  else if(el.classList.contains('s-price')){ const v=FF.parseNum(el.value); r.price = Number.isFinite(v) && v>=0 ? Math.min(9999,Math.round(v*100)/100) : ''; }
+  else if(el.classList.contains('s-qty')){ const v=FF.parseNum(el.value); r.qty = Number.isFinite(v) ? Math.max(0,Math.min(99,Math.round(v))) : 0; }
+  saveGame(); paintShopTotals();
+}
+function shopDone(use){
+  if(g.state!=='shop') return;
+  const t=g.teams[g.cur];
+  if(use && shopMonth(t)){ t.plan.groceries=Math.min(MAX_AMT,shopMonth(t)); saveGame(); }
+  g.phase=g.back;
+  showPlan();
+  if(use) FF.announce(`Groceries set to ${FF.money(t.plan.groceries)}. ${leftWords(t)}`);
+}
+
+/* ---------- a life event ---------- */
+function showEvent(){
+  const c=CARD[g.cards[g.pos]], a=cardAmt(c);
+  $('ev-kicker').textContent=`Life event ${g.pos+1} of ${g.cards.length}`;
+  $('ev-title').textContent=c.t;
+  $('ev-text').textContent=c.d;
+  const amt=$('ev-amt');
+  amt.className='amt'+(a==null ? ' pick' : a<0 ? ' cost' : ' gain');
+  amt.textContent = a==null ? 'Each team chooses:' : signed(a);
+  $('ev-opts').hidden=!c.opts;
+  $('ev-opts').innerHTML=c.opts ? c.opts.map(([l])=>`<li>• ${FF.esc(l)}</li>`).join('') : '';
+  $('ev-status').innerHTML=g.teams.map((t,k)=>`<li data-team="${k%6}"><span class="dot" aria-hidden="true"></span><span class="s-n">${FF.esc(t.name)}</span>`+
+    `<span class="s-v">${c.opts ? 'Choose, then balance' : a<0 ? `Find ${FF.money(-a)}` : `Give ${FF.money(a)} a job`}</span></li>`).join('');
+  setState('event','event',$('ev-go'));
+  FF.sfx('flip');
+  FF.announce(`Life event: ${c.t}. ${c.d} ${a==null ? 'Each team chooses.' : signed(a)}`);
+}
+
+/* ---------- how did we do? ---------- */
+function showReview(){
+  const s=sc();
+  $('review-lead').textContent=`${s.name} · ${FF.money(s.income)} a month · ${FF.plural(g.cards.length,'life event','life events')}`;
+  $('review-cards').innerHTML=g.teams.map((t,k)=>{
+    const decisions=g.cards.map((id,i)=>{
+      const c=CARD[id], e=t.ev[i], a=effect(t,i);
+      const what=c.opts ? (e.c>=0 ? c.opts[e.c][0] : '') : signed(a);
+      return `<li><b>${FF.esc(c.t)}</b>${what ? ' · '+FF.esc(what) : ''}${e.note.trim() ? `: “${FF.esc(e.note.trim())}”` : ''}</li>`;
+    }).join('');
+    return `<div class="rcard" data-team="${k%6}"><h3>${FF.esc(t.name)}</h3><div class="r-stats">`+
+      `<span>Balanced</span><b>${balanced(t) ? '✓ Yes' : 'Not quite'}</b>`+
+      `<span>Saving</span><b>${FF.money(t.plan.savings)} · ${pct(t.plan.savings,s.income)}%</b>`+
+      `<span>Giving</span><b>${FF.money(t.plan.giving)} · ${pct(t.plan.giving,s.income)}%</b>`+
+      `<span>From savings</span><b>${t.save ? FF.money(t.save) : 'Nothing'}</b>`+
+      `<span>Groceries</span><b>${FF.money(t.plan.groceries)}</b></div><ul>${decisions}</ul></div>`;
+  }).join('');
+  bars($('bars-save'),g.teams.map(t=>pct(t.plan.savings,s.income)));
+  bars($('bars-give'),g.teams.map(t=>pct(t.plan.giving,s.income)));
+  setState('review','review',$('review-go'));
+  FF.sfx('yes');
+  FF.announce('How did we do? '+g.teams.map(t=>`${t.name}: saving ${pct(t.plan.savings,s.income)} percent, giving ${pct(t.plan.giving,s.income)} percent.`).join(' '));
+}
+function bars(box,vals){
+  const max=Math.max(1,...vals);
+  box.style.setProperty('--bar-name','8em');
+  box.innerHTML=g.teams.map((t,k)=>`<div class="bar" data-team="${k%6}"><span class="b-name">${FF.esc(t.name)}</span><span class="b-track"><span class="b-fill"></span></span><span class="b-val">${vals[k]}%</span></div>`).join('');
+  [...box.children].forEach((row,k)=>requestAnimationFrame(()=>{ row.querySelector('.b-fill').style.width=(vals[k]/max*100)+'%'; }));
+}
+
+/* ============================================================
+   PRINTING
+   ============================================================ */
+const VERSE='<p class="p-foot">Proverbs 21:5 · “The thoughts of the diligent tend only to plenteousness; but of every one that is hasty only to want.”</p>';
+function sheetHTML(scen,t,name){
+  const s=SCEN[scen], k=SCEN_KEYS.indexOf(scen);
+  const rn=c=>c.id==='rent' && s.rentName ? s.rentName : c.name;
+  const rows=CATS.map(c=>`<tr><td>${FF.esc(rn(c))}</td><td class="p-r">${FF.money(s.range[c.id][0])}–${FF.money(s.range[c.id][1])}</td><td class="p-r">${t && t.plan[c.id] ? FF.money(t.plan[c.id]) : ''}</td></tr>`).join('');
+  const shop=(t ? t.shop.filter(r=>r.item.trim()) : SHOP_ITEMS.concat('','','').map(item=>({item,price:'',qty:''}))).slice(0,16);
+  const evs=t && t.ev.length ? g.cards.map((id,i)=>{
+    const c=CARD[id], e=t.ev[i];
+    const what=c.opts ? (e.c>=0 ? c.opts[e.c][0] : '') : signed(amtOf(c.a,k));
+    return `<tr><td>${FF.esc(c.t)}</td><td>${FF.esc(what)}</td><td>${FF.esc(e.note)}</td></tr>`;
+  }).join('') : '<tr><td class="p-blank"></td><td></td><td></td></tr>'.repeat(5);
+  return `<section class="p-page">${FF.printHead(`Budget sheet${name ? ': '+name : ''}`,`Budget Challenge · ${s.name}`)}`+
+    `<p class="p-note">Take-home pay: <b>${FF.money(s.income)}</b> a month · Savings account: <b>${FF.money(s.fund)}</b> · Made-up round numbers for practice.</p>`+
+    `<div class="p-two"><div class="p-sec"><h2>Our plan</h2><table class="p-table"><thead><tr><th>Category</th><th class="p-r">Typical</th><th class="p-r" style="width:24%">Ours</th></tr></thead><tbody>${rows}`+
+    `<tr><th>Total</th><th></th><th class="p-r">${t ? FF.money(planned(t)) : ''}</th></tr></tbody></table></div>`+
+    `<div class="p-sec"><h2>A week of groceries</h2><table class="p-table"><thead><tr><th>Item</th><th class="p-r">Price</th><th class="p-r">How many</th></tr></thead><tbody>`+
+    shop.map(r=>`<tr><td>${FF.esc(r.item)}</td><td class="p-r">${typeof r.price==='number' ? FF.money(r.price,true) : ''}</td><td class="p-r">${t ? r.qty : ''}</td></tr>`).join('')+
+    `<tr><th>Week × 4.3 =</th><th class="p-r" colspan="2">${t && shopMonth(t) ? FF.money(shopMonth(t)) : ''}</th></tr></tbody></table></div></div>`+
+    `<div class="p-sec"><h2>Life events</h2><table class="p-table"><thead><tr><th style="width:28%">Card</th><th style="width:22%">Amount or choice</th><th>Our decision</th></tr></thead><tbody>${evs}</tbody></table>`+
+    (t ? `<p style="margin-top:4pt">Took from savings: <b>${t.save ? FF.money(t.save) : 'nothing'}</b> · Saving <b>${pct(t.plan.savings,s.income)}%</b> · Giving <b>${pct(t.plan.giving,s.income)}%</b></p>`
+       : '<p style="margin-top:6pt">Took from savings: ____________ &nbsp; Left to plan: ____________ (aim for $0!)</p>')+
+    `</div>${VERSE}</section>`;
+}
+function cardsHTML(scen){
+  const k=SCEN_KEYS.indexOf(scen);
+  let html='';
+  for(let i=0;i<CARDS.length;i+=8){
+    html+=`<section class="p-page">${FF.printHead('Life event cards',`Budget Challenge · ${SCEN[scen].name} · cut along the dashed lines`)}<div class="p-grid" style="--cols:2;--card-h:58mm">`+
+      CARDS.slice(i,i+8).map(c=>{
+        const a=c.opts ? null : amtOf(c.a,k);
+        return `<div class="p-card"><p class="p-ev">${FF.esc(c.t)}</p><p class="p-small" style="margin-top:3pt">${FF.esc(c.d)}</p>`+
+          (a==null ? `<p style="margin-top:4pt;font-size:10pt"><b>Choose:</b> ${c.opts.map(([l])=>FF.esc(l)).join(' · ')}</p>` : `<p class="p-amt">${signed(a)}</p>`)+'</div>';
+      }).join('')+'</div></section>';
+  }
+  return html;
+}
+function printMenu(){
+  let html='';
+  const names=FF.teamsFrom(settings.names,settings.teams,k=>`Team ${k+1}`);
+  if($('sw-p-sheet').checked) html+=names.map(n=>sheetHTML(settings.scen,null,n.name)).join('');
+  if($('sw-p-cards').checked) html+=cardsHTML(settings.scen);
+  if(!html) return;
+  FF.closeDialog($('printer'));
+  FF.print(html);
+}
+function printTeams(){ FF.print(g.teams.map(t=>sheetHTML(g.scen,t,t.name)).join('')); }
+
+/* ============================================================
+   KEEPSAKE FILES
+   ============================================================ */
+function saveFile(btn){
+  if(!g.live && !g.done) return;
+  const ok=FF.download(`budget-${g.scen}-${FF.today()}.json`,JSON.stringify({game:'Budget Challenge',version:1,budget:snapshot()},null,2));
+  const msg=ok ? 'Saved to a file. Open it from the menu any time.' : 'Sorry, this browser couldn’t save the file.';
+  if(btn && ok){ const was=(btn.querySelector('.bl')||btn).textContent; FF.setLabel(btn,'Saved ✓'); setTimeout(()=>FF.setLabel(btn,was),2500); }
+  FF.announce(msg);
+}
+async function openFile(){
+  const text=await FF.openFile();
+  if(text==null) return;
+  let d=null;
+  try{ d=JSON.parse(text).budget; }catch(e){ d=null; }
+  if(!validGame(d)){ $('file-msg').textContent='That file isn’t a budget from this game.'; FF.announce($('file-msg').textContent); return; }
+  saved=d; store();
+  resumeGame();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const r=FF.deal(CARDS.map(c=>c.id),settings.seen);
+  const cards=r.order.slice(0,settings.cards);
+  settings.seen=r.seen.concat(cards);
+  store();
+  const teams=FF.teamsFrom(settings.names,settings.teams,k=>`Team ${k+1}`).map(t=>blankTeam(t.name));
+  teams.forEach(t=>{ t.ev=cards.map(()=>({c:-1,note:''})); });
+  Object.assign(g,{scen:settings.scen,teams,cards,pos:0,phase:'intro',cur:0,done:false});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,JSON.parse(JSON.stringify(saved)),{done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  $('file-msg').textContent='';
+  FF.closeAll();
+  FF.view('game');
+  buildCats();
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  showPhase();
+}
+function leaveGame(){
+  if(g.state==='shop') g.phase=g.back;
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  if(g.state!=='review') return;
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const s=sc();
+  $('final-sub').textContent=`${s.name}: ${FF.plural(g.teams.length,'team','teams')} planned ${FF.money(s.income)} and handled ${FF.plural(g.cards.length,'life event','life events')}.`;
+  $('frows').innerHTML=g.teams.map((t,k)=>`<li data-team="${k%6}"><span class="dot" aria-hidden="true"></span><span class="nm">${FF.esc(t.name)}</span>`+
+    `<span class="sum">Saves ${pct(t.plan.savings,s.income)}% · gives ${pct(t.plan.giving,s.income)}%</span></li>`).join('');
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`Every dollar had a job! ${$('final-sub').textContent}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(g.teams.map((t,k)=>k)));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    intro: {enter:'intro-go',f:'save-file'},
+    plan:  {enter:'plan-go',g:'plan-shop',t:'plan-fill',f:'save-file'},
+    adjust:{enter:'plan-go',g:'plan-shop',f:'save-file'},
+    shop:  {enter:'shop-use',b:'shop-back',f:'save-file'},
+    event: {enter:'ev-go',f:'save-file'},
+    review:{enter:'review-go',p:'review-print',f:'save-file'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(['plan','adjust'].includes(g.state) && /^[1-6]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat) switchTeam(+k-1);
+      return true;
+    }
+    return false;
+  },
+  menu(k,e){
+    if(k!=='p') return false;
+    e.preventDefault();
+    if(!e.repeat){ $('print-open').focus({preventScroll:true}); openPrinter(); }
+    return true;
+  }
+});
+/* Enter in a box moves on to the next one, then to the main button */
+function nextBox(e,list,main){
+  if(e.key!=='Enter' || e.isComposing || e.keyCode===229) return;
+  const i=list.indexOf(e.target);
+  if(i<0) return;
+  e.preventDefault();
+  (list[i+1] || main).focus();
+}
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('tlist'), add:$('add-team'), names:()=>settings.names, max:MAX_TEAMS, min:1, maxLen:16, teams:true,
+  count:()=>settings.teams, setCount:n=>{ settings.teams=n; },
+  placeholder:k=>`Team ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintScen(){
+  const s=SCEN[settings.scen];
+  $('scen-hint').textContent=`${s.who} Take-home pay: ${FF.money(s.income)} a month.`;
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const at={intro:'Getting started',plan:'Planning',event:`Life event ${saved.pos+1}`,adjust:`Life event ${saved.pos+1}`,review:'The review'}[saved.phase];
+  $('resume-score').textContent=`${SCEN[saved.scen].name} · ${saved.teams.map(t=>t.name).join(', ')} · ${at}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="scen"][value="${settings.scen}"]`).checked=true;
+  document.querySelector(`input[name="cards"][value="${settings.cards}"]`).checked=true;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintScen(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+function openPrinter(){
+  $('printer-sub').textContent=`For a ${SCEN[settings.scen].name.toLowerCase()}, with the teams on the menu.`;
+  FF.openDialog($('printer'),$('printer-go'));
+}
+
+document.querySelectorAll('input[name="scen"]').forEach(r=>r.addEventListener('change',()=>{ settings.scen=r.value; paintScen(); store(); }));
+document.querySelectorAll('input[name="cards"]').forEach(r=>r.addEventListener('change',()=>{ settings.cards=+r.value; store(); }));
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('print-open').addEventListener('click',openPrinter);
+$('printer-go').addEventListener('click',printMenu);
+$('file-open').addEventListener('click',openFile);
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('save-file').addEventListener('click',e=>saveFile(e.currentTarget));
+$('board').addEventListener('click',e=>{ const b=e.target.closest('.team'); if(b) switchTeam(+b.dataset.k); });
+$('intro-go').addEventListener('click',()=>{ if(g.state==='intro') go('plan'); });
+$('cats').addEventListener('input',onCatInput);
+$('cats').addEventListener('focusout',e=>{ const i=e.target; if(i.dataset && i.dataset.id){ const v=g.teams[g.cur].plan[i.dataset.id]; i.value=v ? String(v) : ''; } });
+$('cats').addEventListener('keydown',e=>nextBox(e,[...$('cats').querySelectorAll('input')],$('plan-go')));
+$('plan-go').addEventListener('click',planNext);
+$('plan-shop').addEventListener('click',showShop);
+$('plan-fill').addEventListener('click',e=>{ fillTypical(); FF.backToMain(e); });
+$('adj-opts').addEventListener('click',e=>{ const b=e.target.closest('.opt'); if(b) chooseOpt(+b.dataset.i); });
+$('adj-save').addEventListener('input',e=>{
+  if(g.state!=='adjust') return;
+  const t=g.teams[g.cur], v=FF.parseNum(e.target.value);
+  t.save=Number.isFinite(v) ? Math.max(0,Math.min(sc().fund,Math.round(v))) : 0;
+  saveGame(); paintPlan();
+});
+$('adj-save').addEventListener('focusout',e=>{ const t=g.teams[g.cur]; e.target.value=t.save ? String(t.save) : ''; });
+$('adj-save').addEventListener('keydown',e=>nextBox(e,[$('adj-save'),$('adj-note')],$('c-rent')));
+$('adj-note').addEventListener('input',e=>{ if(g.state!=='adjust') return; g.teams[g.cur].ev[g.pos].note=e.target.value.slice(0,120); saveGame(); });
+$('adj-note').addEventListener('keydown',e=>nextBox(e,[$('adj-note')],$('plan-go')));
+$('shop-rows').addEventListener('input',onShopInput);
+$('shop-rows').addEventListener('focusout',e=>{
+  const tr=e.target.closest('tr'); if(!tr) return;
+  const r=g.teams[g.cur].shop[+tr.dataset.i];
+  if(e.target.classList.contains('s-price')) e.target.value = r.price==='' ? '' : r.price.toFixed(2);
+  if(e.target.classList.contains('s-qty')) e.target.value=r.qty;
+});
+$('shop-rows').addEventListener('keydown',e=>nextBox(e,[...$('shop-rows').querySelectorAll('input')],$('shop-use')));
+$('shop-rows').addEventListener('click',e=>{
+  const b=e.target.closest('[data-x]');
+  if(!b) return;
+  const t=g.teams[g.cur], i=+b.dataset.x;
+  t.shop.splice(i,1); saveGame(); paintShopRows();
+  const next=$('shop-rows').querySelectorAll('.s-item')[Math.min(i,t.shop.length-1)];
+  (next || $('shop-add')).focus();
+});
+$('shop-add').addEventListener('click',()=>{
+  const t=g.teams[g.cur];
+  if(t.shop.length>=MAX_ITEMS) return;
+  t.shop.push({item:'',price:'',qty:1}); saveGame(); paintShopRows();
+  const items=$('shop-rows').querySelectorAll('.s-item');
+  items[items.length-1].focus();
+});
+$('shop-use').addEventListener('click',()=>shopDone(true));
+$('shop-back').addEventListener('click',()=>shopDone(false));
+$('ev-go').addEventListener('click',()=>{ if(g.state==='event') go('adjust'); });
+$('review-print').addEventListener('click',printTeams);
+$('review-save').addEventListener('click',e=>saveFile(e.currentTarget));
+$('review-go').addEventListener('click',finish);
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

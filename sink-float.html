@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Sink or Float?</title>
+<meta name="description" content="Will it sink or float? Everyone gives a thumbs up or down, then you test it in a bowl of water and keep a tally of right and wrong guesses. For ages 3 to 7. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   SINK OR FLOAT?
+   Every thing to test has a picture; the results are shown in
+   a glass bowl, floating on top or resting on the bottom.
+   ============================================================ */
+
+/* Things to test: tiles to tick on the start screen */
+.objs{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:var(--s2)}
+.obj{position:relative;min-width:0}
+.obj-btn{
+  position:relative;width:100%;height:100%;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;
+  padding:var(--s2) var(--s1);border-radius:var(--r2);cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);
+  font-size:.8125rem;font-weight:700;line-height:1.15;color:var(--ink-2);text-align:center;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.obj-btn svg{width:46px;height:46px;flex:none;transition:opacity var(--dur) var(--ease)}
+.obj-btn span{overflow-wrap:normal;hyphens:auto;-webkit-hyphens:auto;max-width:100%}
+.obj-btn[aria-pressed="false"] svg{opacity:.55}
+.obj-btn[aria-pressed="true"]{background:var(--card);border-color:var(--navy);color:var(--ink)}
+.obj-btn .tick{
+  position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:var(--rf);
+  display:flex;align-items:center;justify-content:center;font-size:.75rem;line-height:1;
+  border:2px solid var(--line-strong);color:transparent;
+}
+.obj-btn[aria-pressed="true"] .tick{background:var(--navy);border-color:var(--navy);color:var(--surface)}
+.obj-x{
+  position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:var(--rf);cursor:pointer;
+  background:var(--sunken);border:0;font-size:1rem;font-weight:800;line-height:1;color:var(--ink-2);
+}
+@media (hover:hover){ .obj-btn:hover{border-color:var(--line-strong)} .obj-btn[aria-pressed="true"]:hover{border-color:var(--navy)} }
+.add-row{display:flex;gap:var(--s2);margin-top:var(--s3)}
+.add-row .btn{flex:none}
+.files{display:flex;flex-wrap:wrap;gap:0 var(--s1);margin:var(--s1) 0 0 calc(-1 * var(--s3))}
+
+/* The thing to test, and the bowl */
+.pic-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);
+  padding:var(--s4);text-align:center;
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);
+}
+.pic-card svg{display:block;width:min(150px,40vw);height:auto}
+.pic-card .bowl{width:min(250px,64vw)}
+.pc-name{font-size:1.5rem;font-weight:800;color:var(--navy);line-height:1.2;text-wrap:balance}
+.pc-big{font-size:1.75rem;font-weight:800;line-height:1.15}
+.pc-big[data-r="f"]{color:var(--t1-strong)}
+.pc-big[data-r="s"]{color:var(--navy)}
+
+/* Votes: a thumbs up or down for each player */
+.votes{display:flex;flex-direction:column;gap:var(--s2)}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--s2)}
+.vrow .nm{display:flex;align-items:center;gap:var(--s2);min-width:0;font-size:1.0625rem;font-weight:800}
+.vrow .nm span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow .nm .kb{margin-left:0}
+.vrow .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.vbtn{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;min-width:108px;
+  padding:var(--s1) var(--s3);border-radius:var(--r2);cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);font-size:1rem;font-weight:800;color:var(--ink-2);
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.vbtn .em{font-size:1.5rem;line-height:1}
+.vbtn:active{transform:scale(.96)}
+.vbtn[aria-pressed="true"]{background:var(--tc-soft);border-color:var(--tc);color:var(--ink);box-shadow:inset 0 0 0 1px var(--tc)}
+@media (hover:hover){ .vbtn:hover{border-color:var(--line-strong)} .vbtn[aria-pressed="true"]:hover{border-color:var(--tc)} }
+.vote-hint{text-align:center}
+
+/* Did it float or sink? */
+.answer{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.answer .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);min-height:120px;padding:var(--s2);font-size:1.25rem;font-weight:800}
+.answer svg{width:84px;height:auto}
+.answer .kb{margin-left:.4em}
+
+/* Why, and who was right */
+.why{
+  display:flex;flex-direction:column;gap:var(--s1);padding:var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);font-size:1.0625rem;font-weight:700;line-height:1.4;
+}
+.why .label{margin:0}
+.who-right{font-size:1.125rem;font-weight:800;text-align:center;line-height:1.35;text-wrap:balance}
+.safety{display:flex;gap:var(--s2);align-items:flex-start}
+.safety .em{font-size:1.25rem;line-height:1.2}
+
+/* The tally chart */
+.tally{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:1rem}
+.tally th,.tally td{text-align:left;padding:var(--s1) var(--s2);vertical-align:middle}
+.tally thead th{font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);padding-bottom:0}
+.tally tbody th{font-weight:800;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:var(--r1) 0 0 var(--r1);background:var(--surface)}
+.tally tbody td{background:var(--surface);white-space:nowrap}
+.tally tbody td:last-child{border-radius:0 var(--r1) var(--r1) 0}
+.tally .dot{display:inline-block;width:10px;height:10px;border-radius:var(--rf);background:var(--tc);margin-right:6px;vertical-align:1px}
+.tally .tm{height:1.9em;vertical-align:middle;margin-right:8px}
+.tally col.c-name{width:34%}
+#s-tally .tally{font-size:1.25rem}
+#s-tally .tally th,#s-tally .tally td{padding:var(--s2) var(--s3)}
+#s-tally .tally .tm{height:2.3em}
+.tally .tm path{stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;fill:none}
+.tally .tm path.hi{stroke:var(--good);stroke-width:3.4}
+.tally .tm path.hi-w{stroke:var(--gold);stroke-width:3.4}
+.tally .n{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.tally td.hi{background:var(--good-soft)}
+.tally td.hi-w{background:var(--card)}
+.tally .none{color:var(--ink-3);font-weight:700}
+
+.best{font-size:1.25rem;font-weight:800;text-align:center;text-wrap:balance}
+.groups{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.group{padding:var(--s3);border-radius:var(--r2);background:var(--surface);border:1px solid var(--line)}
+.group h3{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s2)}
+.group h3 svg{width:40px;height:auto}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px var(--s2) 2px 2px;border-radius:var(--rf);background:var(--sunken);font-size:.875rem;font-weight:700}
+.chip svg{width:26px;height:26px}
+.learn{display:flex;flex-direction:column;gap:var(--s2);padding-left:1.2em;font-size:1.0625rem;font-weight:700;line-height:1.4}
+
+@media (pointer:coarse){ .obj-x{width:36px;height:36px} }
+/* Phones: the picture sits beside its name, so the buttons stay in view */
+@media (max-width:699px),(max-height:599px){
+  .pic-card.row-card{flex-direction:row;gap:var(--s4);padding:var(--s3) var(--s4)}
+  .pic-card.row-card svg{width:min(96px,26vw)}
+  .pic-card.row-card .bowl{width:min(150px,40vw)}
+}
+@media (max-width:380px){
+  .vbtn{min-width:92px;padding:var(--s1) var(--s2);font-size:.9375rem}
+  .groups{grid-template-columns:1fr}
+}
+@media (min-width:700px) and (min-height:600px){
+  .objs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+  .obj-btn{min-height:104px;font-size:.875rem}
+  .obj-btn svg{width:54px;height:54px}
+  .pic-card{padding:var(--s6);gap:var(--s3)}
+  .pic-card svg{width:clamp(160px,26vmin,300px)}
+  .pic-card .bowl{width:clamp(260px,40vmin,460px)}
+  .pc-name{font-size:clamp(1.75rem,4vmin,3rem)}
+  .pc-big{font-size:clamp(2rem,5vmin,3.5rem)}
+  .vrow{gap:var(--s3)}
+  .vrow .nm{font-size:clamp(1.125rem,1.6vmin + 6px,1.625rem)}
+  .vrow .dot{width:14px;height:14px}
+  .vbtn{min-height:clamp(56px,7.4vmin,76px);min-width:clamp(120px,16vmin,170px);font-size:clamp(1.0625rem,1.2vmin + 8px,1.375rem)}
+  .vbtn .em{font-size:clamp(1.5rem,3.4vmin,2.25rem)}
+  .answer .btn{min-height:clamp(130px,20vmin,200px);font-size:clamp(1.25rem,2vmin + 6px,1.875rem)}
+  .answer svg{width:clamp(84px,13vmin,140px)}
+  .why{font-size:clamp(1.0625rem,1.4vmin + 6px,1.5rem);padding:var(--s3) var(--s5)}
+  .who-right{font-size:clamp(1.125rem,1.8vmin + 6px,1.75rem)}
+  .tally{font-size:clamp(1rem,1.2vmin + 7px,1.375rem);border-spacing:0 8px}
+  #s-tally .tally{font-size:clamp(1.25rem,1.6vmin + 9px,1.875rem)}
+  .tally thead th{font-size:clamp(.8125rem,.6vmin + 8px,1rem)}
+  .tally .dot{width:14px;height:14px}
+  .best{font-size:clamp(1.25rem,2.4vmin,2rem)}
+  .group{padding:var(--s4)}
+  .group h3{font-size:clamp(.875rem,1vmin + 6px,1.125rem)}
+  .group h3 svg{width:clamp(44px,6vmin,64px)}
+  .chip{font-size:clamp(.875rem,1vmin + 6px,1.125rem);padding-right:var(--s3)}
+  .chip svg{width:clamp(26px,4vmin,40px);height:clamp(26px,4vmin,40px)}
+  .learn{font-size:clamp(1.0625rem,1.8vmin + 4px,1.5rem);gap:var(--s3)}
+  #s-tally,#s-learn{max-width:900px;width:100%;margin:0 auto}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .pic-card .bowl{width:clamp(260px,min(36vw,54vh),520px)}
+  #s-vote,#s-reveal{grid-template-columns:minmax(0,1fr) minmax(340px,1.1fr)}
+}
+.p-pic{width:10mm;height:10mm;display:block}
+.p-tm{height:9mm;width:auto !important;vertical-align:middle}
+.p-tm path{stroke:#000;stroke-width:2.6;stroke-linecap:round;fill:none}
+.p-circ{display:inline-block;padding:0 4pt;border-radius:10pt;border:1.2pt solid #000;font-weight:800}
+.p-opt{color:#555;font-size:9pt;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-3-7.html">&larr; Ages 3 to 7</a>
+
+      <header class="masthead">
+        <!-- A glass bowl: a duck floats on top, a key rests on the bottom -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <ellipse cx="84" cy="34" rx="70" ry="6" fill="none" stroke="#2f5d94" stroke-width="2" opacity=".55"/>
+          <path d="M22 44Q84 50 146 44C142 76 118 96 84 96S26 76 22 44Z" fill="#a8d6f2"/>
+          <g transform="translate(44 15) scale(.62)"><path d="M8 36c4 2 8 1 12-1 8-3 22-4 30 0 6 3 7 10 4 15-4 6-14 8-24 8-14 0-24-8-22-22Z" fill="#f2c230" stroke="#a9861a" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="22" r="12" fill="#f2c230" stroke="#a9861a" stroke-width="3"/><path d="M50 22c4-1 9 0 10 3-2 3-7 4-11 3" fill="#f1843a" stroke="#b35c1c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="43" cy="19" r="2.2" fill="#2b1d12"/></g>
+          <g transform="translate(90 64) scale(.5)"><path d="M31 28H57V36H53V43H47V36H43V41H37V36H31Z" fill="#e1b43c" stroke="#94701a" stroke-width="3" stroke-linejoin="round"/><path d="M7 32a12 12 0 1 0 24 0 12 12 0 1 0-24 0Zm7 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z" fill="#e1b43c" fill-rule="evenodd" stroke="#94701a" stroke-width="3"/></g>
+          <path d="M22 44Q84 50 146 44C142 76 118 96 84 96S26 76 22 44Z" fill="#4f9fd9" opacity=".42"/>
+          <g fill="none" stroke="#fff" stroke-width="2" opacity=".85"><circle cx="102" cy="70" r="2.2"/><circle cx="106" cy="62" r="1.7"/><circle cx="100" cy="55" r="1.3"/></g>
+          <path d="M100 47q7 3 14 0t14 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+          <path d="M14 34C14 74 44 99 84 99S154 74 154 34" fill="none" stroke="#2f5d94" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <h1>Sink or Float?</h1>
+        <p class="lede">Thumbs up for float, thumbs down for sink! Make your guess, drop it in a bowl of water, and see who was right.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Predicting</li><li>Watching closely</li><li>Tally counting</li>
+        </ul>
+        <blockquote class="opening">
+          “And the waters prevailed, and were increased greatly upon the earth; and the ark went upon the face of the waters.”
+          <cite>Genesis 7:18</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Testing in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Scientists</legend>
+        <div class="nlist two" id="plist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-player">+ Add a scientist</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Things to test</legend>
+        <div class="objs" id="objs" role="group" aria-label="Things to test"></div>
+        <div class="add-row">
+          <label class="sr-only" for="own">Something else to test</label>
+          <input class="input" id="own" type="text" maxlength="20" placeholder="Add something else" autocomplete="off" spellcheck="false" enterkeyhint="done"/>
+          <button class="btn btn-secondary" type="button" id="own-add">Add</button>
+        </div>
+        <p class="hint" id="objs-hint" role="status"></p>
+        <div class="files">
+          <button class="btn btn-quiet" type="button" id="list-save">Save the list</button>
+          <button class="btn btn-quiet" type="button" id="list-open">Open a list</button>
+          <button class="btn btn-quiet" type="button" id="list-print">Print a tally sheet</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read aloud</span>
+            <span class="sw-d">Each thing, each question and each answer is spoken.</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A bloop for floating, a plop for sinking, and a cheer for right guesses.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>A big bowl of water, or a sink</li>
+          <li>The things you ticked (nothing water would spoil)</li>
+          <li>A towel for drips, and a grown-up at the water</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start testing</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Sink or Float?</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores" aria-keyshortcuts="T">Tally<kbd class="kb" aria-hidden="true">T</kbd></button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- Everyone votes -->
+    <section class="step" id="s-vote" aria-labelledby="vote-title" hidden>
+      <div class="pic-card row-card hero" id="vote-card">
+        <div id="vote-pic" aria-hidden="true"></div>
+        <p class="pc-name" id="vote-name"></p>
+      </div>
+      <div class="side">
+        <p class="kicker" id="vote-num"></p>
+        <h2 class="center" id="vote-title">Will it float or sink?</h2>
+        <div class="votes" id="votes" role="group" aria-label="Votes"></div>
+        <p class="hint vote-hint" id="vote-hint"></p>
+        <button class="btn btn-primary big" type="button" id="test-go"><span class="bl">Test it!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary say-btn" type="button" id="say-vote" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+      </div>
+    </section>
+
+    <!-- Into the water -->
+    <section class="step" id="s-test" aria-labelledby="test-title" hidden>
+      <div class="pic-card row-card hero" id="test-card">
+        <div id="test-pic" aria-hidden="true"></div>
+      </div>
+      <div class="side">
+        <h2 class="center" id="test-title"></h2>
+        <p class="lead center">Watch closely. Did it float or sink?</p>
+        <div class="answer">
+          <button class="btn btn-secondary" type="button" id="floated" aria-keyshortcuts="F"><span id="floated-pic" aria-hidden="true"></span><span><span class="bl">It floated</span><kbd class="kb" aria-hidden="true">F</kbd></span></button>
+          <button class="btn btn-secondary" type="button" id="sank" aria-keyshortcuts="S"><span id="sank-pic" aria-hidden="true"></span><span><span class="bl">It sank</span><kbd class="kb" aria-hidden="true">S</kbd></span></button>
+        </div>
+        <p class="tip safety"><span class="em" aria-hidden="true">🙋</span><span>A grown-up stays at the water. Let it go gently, no splashing!</span></p>
+        <button class="btn btn-secondary say-btn" type="button" id="say-test" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+      </div>
+    </section>
+
+    <!-- What happened, and why -->
+    <section class="step" id="s-reveal" aria-labelledby="reveal-title" hidden>
+      <div class="pic-card row-card hero" id="reveal-card">
+        <div id="reveal-pic" aria-hidden="true"></div>
+        <p class="pc-big" id="reveal-title"></p>
+      </div>
+      <div class="side">
+        <div class="why"><span class="label" id="why-label">Why?</span><span id="why"></span></div>
+        <p class="who-right" id="who-right"></p>
+        <div id="reveal-tally"></div>
+        <button class="btn btn-primary" type="button" id="next"><span class="bl">Next thing</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary say-btn" type="button" id="say-reveal" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="undo" aria-keyshortcuts="C"><span class="bl">Change it</span><kbd class="kb" aria-hidden="true">C</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- The tally chart -->
+    <section class="step single" id="s-tally" aria-labelledby="tally-title" hidden>
+      <h2 class="center" id="tally-title">Our tally chart</h2>
+      <div id="tally-big"></div>
+      <div class="bars" id="bars"></div>
+      <p class="best" id="best"></p>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="print-chart" aria-keyshortcuts="P"><span class="bl">Print our chart</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        <button class="btn btn-primary" type="button" id="learn-go"><span class="bl">What did we learn?</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- What did we learn? -->
+    <section class="step single" id="s-learn" aria-labelledby="learn-title" hidden>
+      <h2 class="center" id="learn-title">What did we learn?</h2>
+      <div class="groups" id="groups"></div>
+      <ul class="learn" id="learn"></ul>
+      <div class="row">
+        <button class="btn btn-secondary say-btn" type="button" id="say-learn" aria-keyshortcuts="R"><span class="bl">Read aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        <button class="btn btn-primary" type="button" id="finish"><span class="bl">See the scores</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= TALLY ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Tally chart</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="scroll" style="margin-top:var(--s3)"><div id="scores-tally"></div></div>
+    <p class="hint">Got one wrong? On the answer screen, tap <b>Change it</b>.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep testing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish testing</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“…and the ark went upon the face of the waters.” <cite>Genesis 7:18</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Test again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Fill a big bowl with water, and put out about ten things to test. Tick them on the start screen.</li>
+          <li>Show everyone the first thing. Will it float or sink? Each scientist taps <b>👍 Float</b> or <b>👎 Sink</b>.</li>
+          <li>Test it! Let it go gently into the water and watch closely.</li>
+          <li>Tap what happened. Everyone who guessed right gets a tally mark in the Right column; everyone else gets one in Wrong.</li>
+          <li>At the end, count the tally marks, see who was the best predictor, and talk about what you learned.</li>
+        </ol>
+        <h3 class="label">Tally marks</h3>
+        <ul class="tips">
+          <li>Draw one line for each guess. The fifth line goes across the other four, so you can count in fives.</li>
+          <li>No printer? Draw a chart on paper: a row for each scientist, with a Right column and a Wrong column.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Safe at the water</h3>
+        <ul class="tips">
+          <li>A grown-up stays at the bowl the whole time. Never leave little ones alone with water, even a bowl.</li>
+          <li>Keep a towel ready and wipe up spills, so nobody slips.</li>
+          <li>Coins, marbles and paper clips are small enough to swallow. A grown-up hands them out and puts them away after.</li>
+          <li>Lower the egg in gently on a spoon, and wash hands after touching it. Never use a lit candle.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Little ones just guess and watch. Older ones can say <b>why</b> before testing, or keep the tally marks on paper.</li>
+          <li>Some things are marked “It depends!”, because different kinds float or sink. There’s no right or wrong for those.</li>
+          <li>Things you add yourself have no answer saved: the test tells you!</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button. <b>1</b> to <b>6</b> switch a scientist’s vote between float and sink.</li>
+          <li><b>F</b> it floated, <b>S</b> it sank, <b>C</b> change it, <b>R</b> say it again, <b>T</b> the tally chart.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   r: what usually happens (f float, s sink, d it depends).
+   why: the kind of reason, for "What did we learn?".
+   size: big floaters and small sinkers make a good surprise.
+   ============================================================ */
+const ART={
+  apple:'<path d="M32 19c-6-4-20-4-22 10-2 13 8 28 16 28 3 0 4-2 6-2s3 2 6 2c8 0 18-15 16-28-2-14-16-14-22-10Z" fill="#e5484d" stroke="#9e2a2e" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 29c1-4 4-6 7-6" stroke="#f59a9d" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 19c0-5 1-9 4-12" stroke="#6b4a2a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M35 13c3-5 10-6 14-3-3 5-9 6-14 3Z" fill="#4fb35b" stroke="#2f7a3a" stroke-width="2" stroke-linejoin="round"/>',
+  orange:'<circle cx="32" cy="37" r="21" fill="#f1843a" stroke="#a9541c" stroke-width="2.5"/><path d="M20 31c2-5 6-8 10-9" stroke="#f9b27a" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#cf6a22"><circle cx="25" cy="40" r="1.4"/><circle cx="38" cy="45" r="1.4"/><circle cx="31" cy="50" r="1.4"/><circle cx="43" cy="33" r="1.4"/></g><path d="M32 16c0-4 1-7 4-9" stroke="#6b4a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M34 14c4-6 12-7 16-4-3 5-10 7-16 4Z" fill="#4fb35b" stroke="#2f7a3a" stroke-width="2" stroke-linejoin="round"/>',
+  peeled:'<circle cx="32" cy="35" r="20" fill="#f9a65a" stroke="#c46a1f" stroke-width="2.5"/><path d="M32 15C22 24 22 46 32 55M32 15C42 24 42 46 32 55M32 15C15 24 15 46 32 55M32 15C49 24 49 46 32 55" fill="none" stroke="#fde3c6" stroke-width="2"/><path d="M19 30c2-5 5-8 9-10" stroke="#fde3c6" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  spoon:'<path d="M30 35 51 56" stroke="#5d6470" stroke-width="8" stroke-linecap="round"/><path d="M30 35 51 56" stroke="#cdd2da" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="22" cy="24" rx="11" ry="16" transform="rotate(-45 22 24)" fill="#cdd2da" stroke="#5d6470" stroke-width="2.5"/><ellipse cx="19" cy="21" rx="3.5" ry="7.5" transform="rotate(-45 19 21)" fill="#f4f6f9"/>',
+  plspoon:'<path d="M30 35 51 56" stroke="#2f7a3a" stroke-width="8" stroke-linecap="round"/><path d="M30 35 51 56" stroke="#6cc47a" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="22" cy="24" rx="11" ry="16" transform="rotate(-45 22 24)" fill="#6cc47a" stroke="#2f7a3a" stroke-width="2.5"/><ellipse cx="19" cy="21" rx="3.5" ry="7.5" transform="rotate(-45 19 21)" fill="#b7e6be"/>',
+  cork:'<path d="M18 18 21 50A11 4 0 0 0 43 50L46 18Z" fill="#c8955c" stroke="#7d5128" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="18" rx="14" ry="5" fill="#ddb07a" stroke="#7d5128" stroke-width="2.5"/><g fill="#9a6a38"><circle cx="26" cy="30" r="1.4"/><circle cx="36" cy="27" r="1.2"/><circle cx="31" cy="38" r="1.5"/><circle cx="39" cy="42" r="1.2"/><circle cx="25" cy="45" r="1.2"/><circle cx="29" cy="17" r="1.1"/><circle cx="36" cy="19" r="1"/></g>',
+  coin:'<circle cx="32" cy="32" r="20" fill="#e1b43c" stroke="#94701a" stroke-width="2.5"/><circle cx="32" cy="32" r="14.5" fill="none" stroke="#c4961e" stroke-width="2"/><text x="32" y="39.5" text-anchor="middle" font-size="19" font-weight="800" fill="#94701a" font-family="Nunito, system-ui, sans-serif">1</text><path d="M18 26a15 15 0 0 1 7-8" stroke="#f3d77e" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+  ice:'<path d="M32 10 52 20 52 44 32 54 12 44 12 20Z" fill="#cdeefc"/><path d="M32 10 52 20 32 30 12 20Z" fill="#effaff"/><path d="M17 27v11M21.5 30v5" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M32 10 52 20 52 44 32 54 12 44 12 20ZM12 20 32 30 52 20M32 30V54" fill="none" stroke="#5aa7de" stroke-width="2.5" stroke-linejoin="round"/>',
+  duck:'<path d="M8 36c4 2 8 1 12-1 8-3 22-4 30 0 6 3 7 10 4 15-4 6-14 8-24 8-14 0-24-8-22-22Z" fill="#f2c230" stroke="#a9861a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="22" r="12" fill="#f2c230" stroke="#a9861a" stroke-width="2.5"/><path d="M50 22c4-1 9 0 10 3-2 3-7 4-11 3" fill="#f1843a" stroke="#b35c1c" stroke-width="2.2" stroke-linejoin="round"/><circle cx="43" cy="19" r="2" fill="#2b1d12"/><path d="M22 41c6 4 14 4 20 0" stroke="#d4a21c" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+  sponge:'<rect x="9" y="24" width="46" height="26" rx="4" fill="#f2c230" stroke="#a9861a" stroke-width="2.5"/><g fill="#d4a21c"><ellipse cx="18" cy="33" rx="2.6" ry="2"/><ellipse cx="30" cy="39" rx="3" ry="2.2"/><ellipse cx="44" cy="32" rx="2.2" ry="1.8"/><ellipse cx="21" cy="44" rx="2" ry="1.6"/><ellipse cx="46" cy="43" rx="2.8" ry="2"/><ellipse cx="36" cy="30" rx="1.6" ry="1.3"/></g><rect x="9" y="15" width="46" height="11" rx="3" fill="#4fb35b" stroke="#2f7a3a" stroke-width="2.5"/>',
+  pebble:'<path d="M9 40c0-12 10-22 24-22s22 8 22 18-10 17-24 17S9 51 9 40Z" fill="#a9a39a" stroke="#5f5a53" stroke-width="2.5"/><g fill="#8a847b"><circle cx="24" cy="42" r="1.6"/><circle cx="38" cy="36" r="1.4"/><circle cx="44" cy="44" r="1.8"/><circle cx="31" cy="47" r="1.2"/></g><path d="M17 34c2-5 7-8 12-9" stroke="#d1ccc4" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  pencil:'<g transform="rotate(-40 32 32)"><rect x="10" y="27" width="34" height="10" fill="#f2c230" stroke="#a9861a" stroke-width="2"/><path d="M14 30.5h30M14 33.5h30" stroke="#d4a21c" stroke-width="1.2"/><path d="M44 27 57 32 44 37Z" fill="#ecc489" stroke="#a8743a" stroke-width="2" stroke-linejoin="round"/><path d="M53 30.5 57 32 53 33.5Z" fill="#3a3530"/><rect x="3" y="27" width="8" height="10" rx="2.5" fill="#f07fb2" stroke="#b8457a" stroke-width="2"/><rect x="10" y="27" width="4.5" height="10" fill="#c9ced6" stroke="#5d6470" stroke-width="1.5"/></g>',
+  key:'<path d="M31 28H57V36H53V43H47V36H43V41H37V36H31Z" fill="#e1b43c" stroke="#94701a" stroke-width="2.5" stroke-linejoin="round"/><path d="M7 32a12 12 0 1 0 24 0 12 12 0 1 0-24 0Zm7 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z" fill="#e1b43c" fill-rule="evenodd" stroke="#94701a" stroke-width="2.5"/>',
+  pingpong:'<circle cx="32" cy="33" r="20" fill="#fff" stroke="#a9a196" stroke-width="2.5"/><path d="M12.6 36Q32 42 51.4 36" stroke="#d8d2c8" stroke-width="1.6" fill="none"/><path d="M21 25a13 13 0 0 1 9-8" stroke="#e8e3da" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  leaf:'<path d="M10 54C10 30 26 12 54 10 54 36 38 54 10 54Z" fill="#4fb35b" stroke="#2f7a3a" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 54 46 18M24 40h11M31 33h10M24 40l-1-10M31 33l-1-10" stroke="#2f7a3a" stroke-width="2" stroke-linecap="round" fill="none"/>',
+  marble:'<circle cx="32" cy="32" r="18" fill="#bfe3f5" stroke="#3d7fb8" stroke-width="2.5"/><path d="M19 38c6-10 18 4 26-8" stroke="#3d8fd6" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M22 23a12 12 0 0 1 8-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  egg:'<path d="M32 8c11 0 19 16 19 28 0 12-8 20-19 20s-19-8-19-20C13 24 21 8 32 8Z" fill="#f3e3cc" stroke="#a88a62" stroke-width="2.5"/><path d="M21 27c2-6 5-10 9-12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  clip:'<g transform="rotate(30 32 32)"><path d="M26 46V18a7 7 0 0 1 14 0v31a11 11 0 0 1-22 0V22" fill="none" stroke="#5d6470" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 46V18a7 7 0 0 1 14 0v31a11 11 0 0 1-22 0V22" fill="none" stroke="#dde1e7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>',
+  potato:'<path d="M10 36c-2-12 8-20 21-20 14 0 23 6 23 16 0 12-10 18-23 18-10 0-19-4-21-14Z" fill="#c8955c" stroke="#7d5128" stroke-width="2.5"/><g fill="#8b5a2b"><circle cx="23" cy="29" r="1.7"/><circle cx="40" cy="25" r="1.7"/><circle cx="45" cy="39" r="1.7"/><circle cx="28" cy="41" r="1.7"/></g><path d="M16 30c2-5 6-8 11-9" stroke="#e0b98a" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+  dough:'<path d="M9 45c0-15 10-25 23-25s23 10 23 25c0 6-10 8-23 8S9 51 9 45Z" fill="#8e5bd0" stroke="#583492" stroke-width="2.5"/><path d="M19 34c2-4 6-7 10-8" stroke="#b896e8" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="38" cy="38" rx="3.2" ry="2.2" fill="#7646b8"/><ellipse cx="27" cy="44" rx="2.6" ry="1.8" fill="#7646b8"/>',
+  bottle:'<path d="M27 11h10v5c0 3 9 6 9 14v24a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V30c0-8 9-11 9-14Z" fill="#dff1fb"/><rect x="18" y="33" width="28" height="12" fill="#3d8fd6"/><path d="M22.5 51V48M22.5 29v-1" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M27 11h10v5c0 3 9 6 9 14v24a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V30c0-8 9-11 9-14Z" fill="none" stroke="#5aa7de" stroke-width="2.5" stroke-linejoin="round"/><rect x="25.5" y="4" width="13" height="8" rx="2" fill="#e5484d" stroke="#9e2a2e" stroke-width="2"/>',
+  candle:'<path d="M32 15v-7" stroke="#3a3530" stroke-width="2.5" stroke-linecap="round"/><path d="M20 18v36a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3V18Z" fill="#f6e7c8" stroke="#b39a6a" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="18" rx="12" ry="3.5" fill="#fff8ea" stroke="#b39a6a" stroke-width="2.5"/><path d="M25 26v20" stroke="#fffaf0" stroke-width="3" stroke-linecap="round"/>',
+  block:'<path d="M32 8 54 19 32 30 10 19Z" fill="#ecc489"/><path d="M10 19 32 30V56L10 45Z" fill="#d6a15c"/><path d="M54 19 32 30V56L54 45Z" fill="#b9813f"/><path d="M14 29c5 2 9 4 14 7M14 38c5 2 9 4 14 7M36 36c5-2 10-5 14-7" stroke="#a8743a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M32 8 54 19V45L32 56 10 45V19ZM10 19 32 30 54 19M32 30V56" fill="none" stroke="#7d5128" stroke-width="2.5" stroke-linejoin="round"/>',
+  grapes:'<path d="M32 18V7M32 11c4-4 11-4 13 0" stroke="#2f7a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/><g fill="#8e5bd0" stroke="#583492" stroke-width="2"><circle cx="24" cy="25" r="7.5"/><circle cx="40" cy="25" r="7.5"/><circle cx="32" cy="37" r="7.5"/><circle cx="17" cy="37" r="7"/><circle cx="47" cy="37" r="7"/><circle cx="24" cy="48" r="7"/><circle cx="40" cy="48" r="7"/></g><g fill="#c3a6ef"><circle cx="21" cy="22" r="2"/><circle cx="29" cy="34" r="2"/><circle cx="37" cy="22" r="2"/></g>',
+  crayon:'<g transform="rotate(-40 32 32)"><rect x="6" y="26" width="38" height="12" rx="2" fill="#3d8fd6" stroke="#22598f" stroke-width="2"/><rect x="13" y="26" width="25" height="12" fill="#f4f1ea" stroke="#22598f" stroke-width="2"/><path d="M16 30h19M16 34h19" stroke="#3d8fd6" stroke-width="1.6"/><path d="M44 27 56 32 44 37Z" fill="#3d8fd6" stroke="#22598f" stroke-width="2" stroke-linejoin="round"/></g>',
+  car:'<path d="M5 44v-9c0-3 2-5 5-5h9l7-10h14l8 10h6c3 0 5 2 5 5v9Z" fill="#e5484d" stroke="#9e2a2e" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 23.5h11l5.5 6.5H23.5Z" fill="#bfe3f5"/><g fill="#3a3530" stroke="#1d1c20" stroke-width="2"><circle cx="18" cy="45" r="6.5"/><circle cx="46" cy="45" r="6.5"/></g><g fill="#cdd2da"><circle cx="18" cy="45" r="2.6"/><circle cx="46" cy="45" r="2.6"/></g>',
+  brick:'<rect x="16" y="19" width="11" height="9" rx="2" fill="#e5484d" stroke="#9e2a2e" stroke-width="2.5"/><rect x="37" y="19" width="11" height="9" rx="2" fill="#e5484d" stroke="#9e2a2e" stroke-width="2.5"/><rect x="10" y="26" width="44" height="24" rx="3" fill="#e5484d" stroke="#9e2a2e" stroke-width="2.5"/><path d="M15 31v14" stroke="#f59a9d" stroke-width="2.5" stroke-linecap="round"/>'
+};
+const THINGS=[
+  {id:'apple',   name:'apple',             r:'f',why:'air',  size:'big',  say:'An apple has lots of air inside it, so it bobs on top.'},
+  {id:'orange',  name:'orange with peel',  r:'f',why:'peel', size:'big',short:'orange',say:'Orange peel is full of tiny pockets of air. It works like a life jacket!'},
+  {id:'peeled',  name:'peeled orange',     r:'s',why:'peel',              say:'Without its peel, the orange has lost its air jacket, so down it goes!'},
+  {id:'spoon',   name:'metal spoon',       r:'s',why:'heavy',             say:'Metal is heavy for its size.'},
+  {id:'cork',    name:'cork',              r:'f',why:'air',               say:'Cork is full of tiny pockets of air, so it’s very light for its size.'},
+  {id:'coin',    name:'coin',              r:'s',why:'heavy',size:'small',say:'A coin is small, but it’s made of metal, and metal is heavy for its size.'},
+  {id:'ice',     name:'ice cube',          r:'f',why:'ice',               say:'Ice is frozen water. Water grows a little when it freezes, so ice is lighter than the same amount of water.'},
+  {id:'duck',    name:'rubber duck',       r:'f',why:'air',  size:'big',  say:'It’s hollow, with air inside.'},
+  {id:'sponge',  name:'sponge',            r:'f',why:'air',  size:'big',  say:'A sponge is full of little holes with air in them.'},
+  {id:'pebble',  name:'pebble',            r:'s',why:'heavy',size:'small',say:'Stone is heavy for its size.'},
+  {id:'pencil',  name:'wooden pencil',     r:'f',why:'light',             say:'Wood is lighter than the same amount of water.'},
+  {id:'key',     name:'key',               r:'s',why:'heavy',size:'small',say:'Keys are made of metal, and metal is heavy for its size.'},
+  {id:'pingpong',name:'ping pong ball',    r:'f',why:'air',               say:'It’s hollow and full of air.'},
+  {id:'leaf',    name:'leaf',              r:'f',why:'light',             say:'A leaf is very light for its size, so it rests on top of the water.'},
+  {id:'marble',  name:'marble',            r:'s',why:'heavy',size:'small',say:'A marble is made of glass, and glass is heavy for its size.'},
+  {id:'egg',     name:'fresh egg',         r:'s',why:'heavy',             say:'A fresh egg is a little heavier than the same amount of water. A very old egg can float, because air gets inside as it ages.',
+    how:'Lower it into the water gently on a spoon.'},
+  {id:'clip',    name:'paper clip',        r:'s',why:'heavy',size:'small',say:'Paper clips are metal, so they sink when you drop them in. Try laying one very gently on the water: the water’s skin can hold it up!',
+    alt:'It floated! You laid it so gently that the water’s skin held it up. Drop it in, and it sinks.'},
+  {id:'potato',  name:'potato',            r:'s',why:'heavy',             say:'A potato is a little heavier than the same amount of water. Stir in lots of salt, and it can float!'},
+  {id:'dough',   name:'ball of playdough', r:'s',why:'shape',             say:'Playdough is heavy for its size. Squash it into a little boat with sides, and it can float!'},
+  {id:'bottle',  name:'empty bottle',      r:'f',why:'air',  size:'big',  say:'It’s full of air, and the lid keeps the water out.',
+    how:'Put the lid on tight, then let it go gently into the water.'},
+  {id:'candle',  name:'candle',            r:'f',why:'light',             say:'Candle wax is lighter than the same amount of water.',
+    how:'Let it go gently into the water. Never use a lit candle!'},
+  {id:'block',   name:'wooden block',      r:'f',why:'light',size:'big',  say:'Wood is lighter than the same amount of water.'},
+  {id:'plspoon', name:'plastic spoon',     r:'d',                         say:'There are lots of kinds of plastic. Some float and some sink.'},
+  {id:'grapes',  name:'grapes',            r:'d',                         say:'Some grapes float and some sink.'},
+  {id:'crayon',  name:'crayon',            r:'d',                         say:'Some crayons float and some sink, because they’re made in different ways.'},
+  {id:'car',     name:'toy car',           r:'d',                         say:'Toy cars are made of different things, and some trap air inside.'},
+  {id:'brick',   name:'toy brick',         r:'d',                         say:'A plastic brick often floats when air is trapped inside it, but not always.'}
+];
+const THING={};
+THINGS.forEach(t=>{ THING[t.id]=t; });
+const STARTER=['apple','orange','peeled','spoon','cork','coin','ice','duck','pebble','sponge'];
+FF.speechFixes.push([/ping pong/gi,'ping-pong']);
+
+/* Sounds of the water: up for floating, down for sinking */
+FF.SFX.bob=()=>{ FF.tone(330,.12,{gain:.05,slide:2}); FF.tone(520,.14,{gain:.045,at:.12,slide:1.5}); };
+FF.SFX.plop=()=>{ FF.tone(620,.18,{gain:.06,slide:.35}); FF.tone(180,.2,{type:'triangle',gain:.04,at:.14,slide:.7}); };
+
+const svg=(inner,cls)=>`<svg${cls?` class="${cls}"`:''} viewBox="0 0 64 64" aria-hidden="true" focusable="false">${inner}</svg>`;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='sinkFloat';
+const MAX_PLAYERS=6, MAX_OWN=20, OWN_LEN=20, MAX_TESTS=24;
+const settings={names:[],players:2,things:STARTER.slice(),own:[],speak:true,sound:true};
+let saved=null;
+/* A round: k the thing, v each player's vote ('f', 's' or '-'), r what happened */
+const g={live:false,state:'',players:[],list:[],pos:0,votes:[],rounds:[],done:false};
+
+/* A thing: a list id, or "x:" and a name the family typed */
+const isOwn=k=>typeof k==='string' && k.slice(0,2)==='x:' && k.trim().length>2 && k.length<=2+OWN_LEN;
+const validKey=k=>!!THING[k] || isOwn(k);
+const thingName=k=>THING[k] ? THING[k].name : k.slice(2);
+const theName=k=>/^(the|my|our|a|an|some)\s/i.test(thingName(k)) ? thingName(k) : 'the '+thingName(k);
+const shortName=k=>THING[k] && THING[k].short ? 'the '+THING[k].short : theName(k);
+function thingArt(k){
+  if(THING[k]) return ART[k];
+  const ch=FF.esc((Array.from(k.slice(2).trim())[0]||'?').toUpperCase());
+  return '<rect x="8" y="8" width="48" height="48" rx="13" fill="#7fc3ee" stroke="#2f6f9e" stroke-width="2.5"/>'+
+    `<text x="32" y="44" text-anchor="middle" font-size="32" font-weight="800" fill="#123a5a" font-family="Nunito, system-ui, sans-serif">${ch}</text>`;
+}
+const expected=k=>THING[k] ? THING[k].r : '';
+const cleanOwn=s=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,OWN_LEN);
+
+function validGame(d){
+  if(!d || !Array.isArray(d.players) || d.players.length<1 || d.players.length>MAX_PLAYERS) return false;
+  const n=d.players.length;
+  return d.players.every(p=>p && typeof p.name==='string' && p.name.length<=16) &&
+    Array.isArray(d.list) && d.list.length>=1 && d.list.length<=MAX_TESTS && d.list.every(validKey) &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<=d.list.length &&
+    Array.isArray(d.rounds) && d.rounds.length===d.pos &&
+    d.rounds.every((r,i)=>r && r.k===d.list[i] && typeof r.v==='string' && r.v.length===n && /^[fs-]+$/.test(r.v) && (r.r==='f' || r.r==='s'));
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,MAX_PLAYERS,14);
+  settings.players=FF.int(settings.players,1,MAX_PLAYERS,2);
+  settings.own=[...new Set((Array.isArray(settings.own)?settings.own:[]).map(cleanOwn).filter(Boolean))].slice(0,MAX_OWN);
+  settings.things=[...new Set((Array.isArray(settings.things)?settings.things:[]).filter(k=>THING[k] || (isOwn(k) && settings.own.includes(k.slice(2)))))];
+  settings.speak=settings.speak!==false;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={players:g.players.map(p=>({name:p.name})),list:g.list.slice(),pos:g.pos,rounds:g.rounds.map(r=>({k:r.k,v:r.v,r:r.r}))};
+  store();
+}
+
+/* ============================================================
+   COUNTING
+   Things that depend have no right or wrong. For everything
+   else, what the water did is the truth.
+   ============================================================ */
+const scored=r=>expected(r.k)!=='d';
+function tallies(){
+  const right=g.players.map(()=>0), wrong=g.players.map(()=>0);
+  g.rounds.filter(scored).forEach(r=>{
+    [...r.v].forEach((v,i)=>{ if(v==='-') return; if(v===r.r) right[i]++; else wrong[i]++; });
+  });
+  return {right,wrong};
+}
+function paintBoard(){
+  const t=tallies();
+  FF.chips($('board'),g.players.map((p,i)=>({name:p.name,score:t.right[i]})),-1,['right guess','right guesses']);
+}
+
+/* Tally marks in fives: four lines, then one across them */
+function tallySvg(n,hi,cls){
+  if(!n) return '';
+  const groups=Math.ceil(n/5), w=groups*28-4;
+  let out='';
+  for(let i=0;i<n;i++){
+    const x=Math.floor(i/5)*28, j=i%5, c=(hi && i===n-1) ? ` class="${hi}"` : '';
+    out+= j<4 ? `<path${c} d="M${x+3+j*5} 3V23"/>` : `<path${c} d="M${x} 19 ${x+21} 7"/>`;
+  }
+  return `<svg class="${cls||'tm'}" viewBox="0 0 ${w} 26" style="width:${(w/26*1.5).toFixed(2)}em" aria-hidden="true" focusable="false">${out}</svg>`;
+}
+function tallyTable(hiRound){
+  const t=tallies(), last=hiRound && scored(hiRound) ? hiRound : null;
+  const rows=g.players.map((p,i)=>{
+    const v=last ? last.v[i] : '-';
+    const newR = v!=='-' && v===last.r, newW = v!=='-' && !newR && !!last;
+    const cell=(n,hi)=>`<td${hi?` class="${hi}"`:''}>${n ? tallySvg(n,hi) : ''}<span class="n${n?'':' none'}">${n}</span></td>`;
+    return `<tr data-team="${i%6}"><th scope="row"><span class="dot" aria-hidden="true"></span>${FF.esc(p.name)}</th>${cell(t.right[i],newR?'hi':'')}${cell(t.wrong[i],newW?'hi-w':'')}</tr>`;
+  }).join('');
+  return `<table class="tally"><colgroup><col class="c-name"/><col/><col/></colgroup><thead><tr><th scope="col"><span class="sr-only">Scientist</span></th><th scope="col">Right</th><th scope="col">Wrong</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* ============================================================
+   THE BOWL
+   ============================================================ */
+const WATER='M13 70Q80 77 147 70C143 106 116 123 80 123S17 106 13 70Z';
+function bowl(k,mode,cls){
+  const art=k ? thingArt(k) : '';
+  let under='', over='';
+  if(mode==='drop') over=`<g transform="translate(55 2) scale(.78)">${art}</g><path d="M80 53v9M75 58l5 5 5-5" fill="none" stroke="#2f5d94" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(mode==='f') under=`<g transform="translate(55 45) scale(.78)">${art}</g>`;
+  if(mode==='s') under=`<g transform="translate(57 74) scale(.7)">${art}</g><g fill="none" stroke="#fff" stroke-width="2"><circle cx="72" cy="80" r="2.5"/><circle cx="66" cy="88" r="1.8"/><circle cx="76" cy="74" r="1.5"/></g>`;
+  return `<svg class="${cls||'bowl'}" viewBox="0 0 160 130" aria-hidden="true" focusable="false">`+
+    '<ellipse cx="80" cy="58" rx="72" ry="7" fill="none" stroke="#2f5d94" stroke-width="2" opacity=".55"/>'+
+    `<path d="${WATER}" fill="#a8d6f2"/>${under}<path d="${WATER}" fill="#4f9fd9" opacity=".42"/>`+
+    '<path d="M18 72q8 3 16 0t16 0M110 72q8 3 16 0t16 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>'+
+    '<path d="M8 58C8 104 40 128 80 128S152 104 152 58" fill="none" stroke="#2f5d94" stroke-width="3" stroke-linecap="round"/>'+
+    over+'</svg>';
+}
+
+/* ============================================================
+   ROUNDS
+   vote → test → reveal, then the next thing. At the end the
+   tally chart, and what we learned.
+   ============================================================ */
+const cur=()=>g.list[g.pos];
+const speak=(text,o)=>{ if(settings.speak) FF.say(text,o); };
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('open-scores').disabled = !['vote','reveal'].includes(name);
+  paintBoard();
+}
+FF.mainButton=()=>{
+  const id={vote:'test-go',test:'floated',reveal:'next',tally:'learn-go',learn:'finish'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+
+function showVote(keep){
+  FF.stopSpeech();
+  const k=cur();
+  if(!keep) g.votes=g.players.map(()=>'-');
+  $('vote-pic').innerHTML=svg(thingArt(k));
+  $('vote-name').textContent=FF.cap(thingName(k));
+  $('vote-num').textContent=`Thing ${g.pos+1} of ${g.list.length}`;
+  $('vote-title').textContent = g.players.length>1 ? 'Will it float or sink? Everyone vote!' : 'Will it float or sink?';
+  $('votes').innerHTML=g.players.map((p,i)=>`<div class="vrow" data-team="${i%6}"><span class="nm"><span class="dot" aria-hidden="true"></span><span>${FF.esc(p.name)}</span>`+
+    (g.players.length>1 ? `<kbd class="kb" aria-hidden="true">${i+1}</kbd>` : '')+'</span>'+
+    `<button class="vbtn" type="button" data-i="${i}" data-v="f" aria-label="${FF.esc(p.name)}: float"><span class="em" aria-hidden="true">👍</span>Float</button>`+
+    `<button class="vbtn" type="button" data-i="${i}" data-v="s" aria-label="${FF.esc(p.name)}: sink"><span class="em" aria-hidden="true">👎</span>Sink</button></div>`).join('');
+  $('say-vote').hidden=!FF.canSpeak;
+  paintVotes();
+  setState('vote',$('votes').querySelector('.vbtn'));
+  speak(voteText());
+  FF.announce(voteText());
+}
+function voteText(){
+  return `Thing ${g.pos+1}: ${theName(cur())}. Will it float or sink? Thumbs up for float, thumbs down for sink!`;
+}
+function paintVotes(){
+  $('votes').querySelectorAll('.vbtn').forEach(b=>b.setAttribute('aria-pressed',String(g.votes[+b.dataset.i]===b.dataset.v)));
+  const n=g.votes.filter(v=>v!=='-').length, missing=g.players.filter((p,i)=>g.votes[i]==='-').map(p=>p.name);
+  $('test-go').disabled=!n;
+  FF.setLabel($('test-go'), n ? 'Test it!' : 'Vote first: 👍 or 👎');
+  $('vote-hint').textContent = n && missing.length ? `Still to vote: ${FF.listNames(missing)}` : '';
+  $('vote-hint').hidden=!$('vote-hint').textContent;
+}
+function vote(i,v){
+  if(g.state!=='vote' || i>=g.players.length) return;
+  g.votes[i] = v || (g.votes[i]==='f' ? 's' : 'f');
+  paintVotes();
+  FF.sfx('tap');
+  speak(g.votes[i]==='f' ? 'Float!' : 'Sink!',{rate:1});
+}
+
+function showTest(){
+  if(g.state!=='vote' || $('test-go').disabled) return;
+  FF.stopSpeech();
+  const k=cur();
+  $('test-pic').innerHTML=bowl(k,'drop');
+  $('test-title').textContent = THING[k] && THING[k].how ? `Test it! ${THING[k].how}` : `Test it! Let ${theName(k)} go gently into the water.`;
+  $('floated-pic').innerHTML=bowl(k,'f','mini');
+  $('sank-pic').innerHTML=bowl(k,'s','mini');
+  $('say-test').hidden=!FF.canSpeak;
+  setState('test',$('floated'));
+  speak(testText());
+}
+function testText(){ return `${$('test-title').textContent} Did it float or sink?`; }
+
+function tested(r){
+  if(g.state!=='test') return;
+  FF.stopSpeech();
+  g.rounds.push({k:cur(),v:g.votes.join(''),r});
+  g.pos++;
+  saveGame();
+  showReveal();
+  FF.sfx(r==='f' ? 'bob' : 'plop');
+}
+function showReveal(){
+  const round=g.rounds[g.rounds.length-1], k=round.k, t=THING[k], r=round.r;
+  $('reveal-pic').innerHTML=bowl(k,r);
+  $('reveal-title').textContent = r==='f' ? 'It floated!' : 'It sank!';
+  $('reveal-title').dataset.r=r;
+  let why, label='Why?', spoken='';
+  if(!t){ why='Now we know! You tested it and found out.'; label='We found out'; }
+  else if(t.r==='d'){ why=t.say+' No right or wrong this time.'; label='It depends!'; spoken='It depends! '; }
+  else if(t.r!==r){
+    why = t.alt || `Most of the time, ${theName(k)} ${t.r==='f'?'floats':'sinks'}. Yours ${r==='f'?'floated':'sank'}! Testing is how scientists find out.`;
+    label='A surprise!';
+  }else why=t.say;
+  $('why-label').textContent=label;
+  $('why').textContent=why;
+  $('who-right').textContent=whoRight(round);
+  $('reveal-tally').innerHTML=tallyTable(round);
+  $('reveal-tally').hidden = !scored(round);
+  FF.setLabel($('next'), g.pos>=g.list.length ? 'See our tally chart' : 'Next thing');
+  $('say-reveal').hidden=!FF.canSpeak;
+  setState('reveal',$('next'));
+  const said=`${$('reveal-title').textContent} ${spoken}${why} ${$('who-right').textContent}`;
+  $('say-reveal').dataset.text=said;
+  speak(said);
+  FF.announce(said);
+  if(scored(round) && [...round.v].some(v=>v===r)) setTimeout(()=>FF.sfx('yes'),500);
+}
+function whoRight(round){
+  if(!scored(round)) return '';
+  const names=i=>FF.listNames(i.map(n=>g.players[n].name));
+  const ids=g.players.map((p,i)=>i), voted=ids.filter(i=>round.v[i]!=='-');
+  const right=voted.filter(i=>round.v[i]===round.r), wrong=voted.filter(i=>round.v[i]!==round.r);
+  if(!voted.length) return '';
+  if(g.players.length===1) return right.length ? 'You guessed right!' : 'Good guess! Now you know.';
+  if(!wrong.length) return voted.length>1 ? 'Everyone guessed right!' : `${names(right)} guessed right!`;
+  if(!right.length) return 'Nobody guessed that one. Good guesses, everyone!';
+  return `${names(right)} guessed right! Good guess, ${names(wrong)}.`;
+}
+function undo(){
+  if(g.state!=='reveal' || !g.rounds.length) return;
+  const round=g.rounds.pop();
+  g.pos--;
+  g.votes=[...round.v];
+  saveGame();
+  showVote(true);
+  showTest();
+}
+function nextThing(){
+  if(g.state!=='reveal') return;
+  if(g.pos>=g.list.length) showTally(); else showVote();
+}
+
+/* ---------- the end: the chart, and what we learned ---------- */
+function showTally(){
+  FF.stopSpeech();
+  const t=tallies();
+  $('tally-big').innerHTML=tallyTable(null);
+  const box=$('bars');
+  box.innerHTML='';
+  const max=Math.max(1,...t.right);
+  g.players.forEach((p,i)=>{
+    const row=document.createElement('div');
+    row.className='bar'; row.dataset.team=i%6;
+    row.innerHTML=`<span class="b-name"></span><span class="b-track"><span class="b-fill"></span></span><span class="b-val">${t.right[i]}</span>`;
+    row.querySelector('.b-name').textContent=p.name;
+    row.setAttribute('aria-label',`${p.name}: ${FF.plural(t.right[i],'right guess','right guesses')}`);
+    box.appendChild(row);
+    requestAnimationFrame(()=>{ row.querySelector('.b-fill').style.width=(t.right[i]/max*100)+'%'; });
+  });
+  box.hidden = g.players.length<2;
+  $('best').textContent=bestLine(t);
+  setState('tally',$('learn-go'));
+  speak(`Our tally chart. ${$('best').textContent}`);
+}
+function bestLine(t){
+  const top=Math.max(...t.right);
+  if(!top) return g.rounds.some(scored) ? 'Water is full of surprises! Try again and see.' : 'Every test teaches us something.';
+  if(g.players.length===1) return `You guessed ${FF.plural(top,'thing','things')} right!`;
+  const best=g.players.filter((p,i)=>t.right[i]===top).map(p=>p.name);
+  if(best.length===g.players.length) return `What a team! Everyone got ${FF.plural(top,'right guess','right guesses')}.`;
+  return best.length>1 ? `Best predictors: ${FF.listNames(best)}, with ${top} right each!` : `Best predictor: ${best[0]}, with ${top} right!`;
+}
+function showLearn(){
+  if(g.state!=='tally') return;
+  FF.stopSpeech();
+  const group=(r,title)=>{
+    const ks=g.rounds.filter(x=>x.r===r).map(x=>x.k);
+    return `<div class="group"><h3 class="label">${bowl(ks[0]||null,r,'gpic')}${title}</h3><div class="chips">`+
+      (ks.length ? ks.map(k=>`<span class="chip">${svg(thingArt(k))}${FF.esc(FF.cap(thingName(k)))}</span>`).join('') : '<span class="hint">Nothing this time</span>')+'</div></div>';
+  };
+  $('groups').innerHTML=group('f','Floated')+group('s','Sank');
+  const lines=learnLines();
+  $('learn').innerHTML=lines.map(l=>`<li>${FF.esc(l)}</li>`).join('');
+  $('say-learn').hidden=!FF.canSpeak;
+  $('say-learn').dataset.text='What did we learn? '+lines.join(' ');
+  setState('learn',$('finish'));
+  speak($('say-learn').dataset.text);
+}
+function learnLines(){
+  const got=g.rounds.map(x=>({k:x.k,r:x.r,t:THING[x.k]}));
+  const pick=(why,r)=>got.filter(x=>x.t && x.t.why===why && x.r===r && x.t.r===r);
+  const like=a=>FF.listNames(a.slice(0,3).map(x=>shortName(x.k)));
+  const out=[];
+  const heavy=pick('heavy','s');
+  if(heavy.length) out.push(`Things that are heavy for their size sink, like ${like(heavy)}.`);
+  const air=pick('air','f');
+  if(air.length) out.push(`Air helps things float, like ${like(air)}.`);
+  const light=pick('light','f');
+  if(light.length) out.push(`Things that are light for their size float, like ${like(light)}.`);
+  if(pick('ice','f').length) out.push('Ice floats, because water grows a little when it freezes.');
+  const peel=pick('peel','f').some(x=>x.k==='orange') && pick('peel','s').some(x=>x.k==='peeled');
+  if(peel) out.push('The orange floated in its peel, but sank without it. The peel is like a life jacket!');
+  const big=got.find(x=>x.t && x.t.size==='big' && x.r==='f'), small=got.find(x=>x.t && x.t.size==='small' && x.r==='s');
+  if(big && small) out.push(`Big things don’t always sink: ${shortName(big.k)} floated, but ${shortName(small.k)} sank!`);
+  if(pick('shape','s').length) out.push('Try squashing the playdough into a little boat. Can you make it float?');
+  const dep=got.filter(x=>x.t && x.t.r==='d');
+  if(dep.length) out.push(`Some things depend on what they’re made of, like ${like(dep)}.`);
+  const surprise=got.filter(x=>x.t && x.t.r!=='d' && x.t.r!==x.r);
+  if(surprise.length) out.push(`${FF.cap(like(surprise))} surprised us! Testing is how scientists find out.`);
+  const own=got.filter(x=>!x.t);
+  if(own.length) out.push(`We found out about ${like(own)} too!`);
+  if(!out.length) out.push('Every test tells us something new. Try some more things!');
+  return out.slice(0,6);
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+/* Mixed up, but the orange with its peel comes just before the peeled one */
+function order(list){
+  const out=FF.shuffle(list.slice());
+  if(out.includes('orange') && out.includes('peeled')){
+    out.splice(out.indexOf('peeled'),1);
+    out.splice(out.indexOf('orange')+1,0,'peeled');
+  }
+  return out;
+}
+function newGame(){
+  const list=settings.things.filter(validKey).slice(0,MAX_TESTS);
+  if(!list.length){ listNote('Tick at least one thing to test.'); $('objs').querySelector('.obj-btn').focus(); return; }
+  Object.assign(g,{players:FF.teamsFrom(settings.names,settings.players,k=>`Scientist ${k+1}`).map(p=>({name:p.name})),
+    list:order(list),pos:0,rounds:[],votes:[],done:false});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{players:saved.players.map(p=>({name:p.name})),list:saved.list.slice(),pos:saved.pos,
+    rounds:saved.rounds.map(r=>({k:r.k,v:r.v,r:r.r})),votes:[],done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(g.pos>=g.list.length) showTally(); else showVote();
+}
+function leaveGame(){
+  FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  FF.stopSpeech();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const t=tallies();
+  const res=FF.finalRows($('frows'),g.players.map((p,i)=>({name:p.name,score:t.right[i]})),['right guess','right guesses']);
+  const n=g.rounds.length;
+  $('final-title').textContent='Great testing, scientists!';
+  let sub=`${FF.plural(n,'thing','things')} tested.`;
+  if(g.players.length>1 && !res.allTied && res.top>0) sub+=` ${FF.listNames(res.winners.map(k=>g.players[k].name))} ${res.winners.length>1?'were the best predictors':'was the best predictor'}.`;
+  $('final-sub').textContent=sub;
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${sub}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied ? g.players.map((p,k)=>k) : res.winners));
+}
+
+/* ---------- the tally dialog ---------- */
+function openScores(){
+  if(!g.live || $('open-scores').disabled) return;
+  $('scores-tally').innerHTML=tallyTable(null);
+  $('scores-sub').textContent = g.pos>=g.list.length ? 'All tested!' : `${FF.plural(g.pos,'thing','things')} tested, ${g.list.length-g.pos} to go`;
+  $('scores-end').hidden = !g.pos || g.pos>=g.list.length;
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    vote:  {enter:'test-go', r:'say-vote', t:'open-scores'},
+    test:  {f:'floated', s:'sank', r:'say-test'},
+    reveal:{enter:'next', r:'say-reveal', c:'undo', t:'open-scores'},
+    tally: {enter:'learn-go', p:'print-chart'},
+    learn: {enter:'finish', r:'say-learn'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state==='vote' && /^[1-6]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat) vote(+k-1);
+      return true;
+    }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('plist'), add:$('add-player'), names:()=>settings.names, max:MAX_PLAYERS, min:1, maxLen:14, teams:true,
+  count:()=>settings.players, setCount:n=>{ settings.players=n; },
+  placeholder:k=>`Scientist ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintObjs(){
+  const keys=THINGS.map(t=>t.id).concat(settings.own.map(n=>'x:'+n));
+  $('objs').innerHTML=keys.map(k=>`<div class="obj"><button class="obj-btn" type="button" data-k="${FF.esc(k)}" aria-pressed="${settings.things.includes(k)}">`+
+    `<span class="tick" aria-hidden="true">✓</span>${svg(thingArt(k))}<span class="nm"></span></button>`+
+    (isOwn(k) ? `<button class="obj-x" type="button" data-k="${FF.esc(k)}" aria-label="Remove ${FF.esc(thingName(k))}">&times;</button>` : '')+'</div>').join('');
+  $('objs').querySelectorAll('.obj-btn').forEach((b,i)=>{ b.querySelector('.nm').textContent=thingName(keys[i]); });
+  paintHint();
+}
+function toggleObj(k){
+  const i=settings.things.indexOf(k);
+  if(i<0){
+    if(settings.things.length>=MAX_TESTS){ listNote(`That’s ${MAX_TESTS}, plenty for one game!`); return; }
+    settings.things.push(k);
+  }else settings.things.splice(i,1);
+  $('objs').querySelector(`.obj-btn[data-k="${CSS.escape(k)}"]`).setAttribute('aria-pressed',String(i<0));
+  FF.sfx('tap');
+  store(); paintHint();
+}
+function addOwn(){
+  const n=cleanOwn($('own').value);
+  if(!n){ $('own').focus(); return; }
+  const same=settings.own.find(o=>o.toLowerCase()===n.toLowerCase());
+  if(!same){
+    if(settings.own.length>=MAX_OWN){ listNote('That’s plenty! Remove one before adding more.'); return; }
+    settings.own.push(n);
+  }
+  const k='x:'+(same||n);
+  if(!settings.things.includes(k) && settings.things.length<MAX_TESTS) settings.things.push(k);
+  $('own').value='';
+  store(); paintObjs();
+  $('own').focus();
+  FF.announce(`Added ${same||n}.`);
+}
+function removeOwn(k){
+  settings.own=settings.own.filter(o=>o!==k.slice(2));
+  settings.things=settings.things.filter(t=>t!==k);
+  store(); paintObjs();
+  $('own').focus();
+  FF.announce(`Removed ${k.slice(2)}.`);
+}
+let note='';
+function listNote(msg){ note=msg; paintHint(); }
+function paintHint(){
+  const n=settings.things.length;
+  const hint = n ? `${FF.plural(n,'thing','things')} to test.${n<6 ? ' About ten makes a good game.' : n>14 ? ' That’s a long game! About ten is plenty.' : ''}` : 'Tick the things you’ve put out to test.';
+  $('objs-hint').textContent = note ? `${note} ${hint}` : hint;
+  note='';
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  $('resume-score').textContent = saved.pos>=saved.list.length ? 'All tested · Ready for the tally chart'
+    : `Thing ${saved.pos+1} of ${saved.list.length} · ${saved.players.map(p=>p.name).join(', ')}`;
+}
+function paintMenu(){
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintObjs(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+/* ---------- keepsakes: the list in a file, the tally sheet on paper ---------- */
+function saveList(){
+  const data={game:'Sink or Float?',saved:FF.today(),things:settings.things.map(thingName),own:settings.own};
+  listNote(FF.download(`sink-or-float-${FF.today()}.json`,JSON.stringify(data,null,2)) ? 'Saved.' : 'Sorry, this browser couldn’t save the file.');
+}
+async function openList(){
+  const text=await FF.openFile();
+  if(text==null) return;
+  let d=null;
+  try{ d=JSON.parse(text); }catch(e){}
+  if(!d || !Array.isArray(d.things) || !Array.isArray(d.own)){ listNote('That file isn’t a sink or float list.'); return; }
+  const own=[...new Set(d.own.map(cleanOwn).filter(Boolean))].slice(0,MAX_OWN);
+  const byName=n=>{ const t=THINGS.find(x=>x.name===n); return t ? t.id : own.includes(n) ? 'x:'+n : ''; };
+  settings.own=own;
+  settings.things=[...new Set(d.things.map(n=>byName(cleanOwn(n))).filter(Boolean))].slice(0,MAX_TESTS);
+  store(); paintObjs();
+  listNote(`Opened a list with ${FF.plural(settings.things.length,'thing','things')}.`);
+}
+/* Blank from the menu; filled in with the results at the end */
+function printSheet(filled){
+  const people = filled ? g.players.map(p=>p.name) : FF.teamsFrom(settings.names,settings.players,k=>`Scientist ${k+1}`).map(p=>p.name);
+  const things = filled ? g.rounds.map(r=>r.k) : settings.things.slice(0,MAX_TESTS);
+  const rows=Math.max(things.length,filled ? 0 : 10);
+  const voteCell=(r,i)=>{
+    if(!r) return '<td class="p-opt">float · sink</td>';
+    const v=r.v[i];
+    return v==='-' ? '<td></td>' : `<td><span class="p-circ">${v==='f'?'float':'sink'}</span></td>`;
+  };
+  const body=Array.from({length:rows},(_,n)=>{
+    const k=things[n], r=filled ? g.rounds[n] : null;
+    return `<tr style="height:11mm"><td style="text-align:center">${k ? svg(thingArt(k),'p-pic') : ''}</td><td><b>${k ? FF.esc(FF.cap(thingName(k))) : ''}</b></td>`+
+      people.map((p,i)=>voteCell(r,i)).join('')+
+      `<td style="text-align:center">${r && r.r==='f' ? '✓' : ''}</td><td style="text-align:center">${r && r.r==='s' ? '✓' : ''}</td></tr>`;
+  }).join('');
+  const sheet1=`<section class="p-page">${FF.printHead('Sink or float?','Family Fun · Our guesses')}`+
+    '<p class="p-note">Before each test, circle each scientist’s guess. Then tick what really happened.</p>'+
+    '<table class="p-table" style="table-layout:fixed"><thead><tr><th style="width:14mm"></th><th style="width:34mm">Thing</th>'+
+    people.map(p=>`<th style="overflow-wrap:anywhere">${FF.esc(p)}</th>`).join('')+'<th style="width:17mm">Floated</th><th style="width:15mm">Sank</th></tr></thead>'+
+    `<tbody>${body}</tbody></table><p class="p-foot">A grown-up stays at the water. Small things like coins, marbles and paper clips are put away after.</p></section>`;
+  const t=filled ? tallies() : null;
+  const trow=(p,i)=>`<tr style="height:24mm"><td style="vertical-align:middle;font-size:16pt"><b>${FF.esc(p)}</b></td>`+
+    (t ? `<td style="vertical-align:middle">${tallySvg(t.right[i],false,'p-tm')} <b>${t.right[i]}</b></td><td style="vertical-align:middle">${tallySvg(t.wrong[i],false,'p-tm')} <b>${t.wrong[i]}</b></td>` : '<td></td><td></td>')+'</tr>';
+  const sheet2=`<section class="p-page">${FF.printHead('Our tally chart','Family Fun · Sink or float?')}`+
+    `<p class="p-note">Draw a line for each guess: Right or Wrong. The fifth line goes across the other four, like this: ${tallySvg(5,false,'p-tm')} That’s five!</p>`+
+    '<table class="p-table"><thead><tr><th style="width:40mm">Scientist</th><th>Right</th><th>Wrong</th></tr></thead>'+
+    `<tbody>${people.map(trow).join('')}</tbody></table>`+
+    (t ? `<p class="p-note" style="margin-top:8pt">${FF.esc(bestLine(t))}</p>` : '')+'</section>';
+  FF.print(sheet1+sheet2);
+}
+
+$('objs').addEventListener('click',e=>{
+  const x=e.target.closest('.obj-x');
+  if(x){ removeOwn(x.dataset.k); return; }
+  const b=e.target.closest('.obj-btn');
+  if(b) toggleObj(b.dataset.k);
+});
+$('own').addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); addOwn(); } });
+$('own-add').addEventListener('click',addOwn);
+$('list-save').addEventListener('click',saveList);
+$('list-open').addEventListener('click',openList);
+$('list-print').addEventListener('click',()=>printSheet(false));
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('Will it float or sink?'); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('bob'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('votes').addEventListener('click',e=>{
+  const b=e.target.closest('.vbtn');
+  if(!b) return;
+  vote(+b.dataset.i,b.dataset.v);
+  if(!$('test-go').disabled && g.votes.every(v=>v!=='-')) FF.backToMain(e);
+});
+$('test-go').addEventListener('click',showTest);
+$('say-vote').addEventListener('click',e=>{ FF.say(voteText()); FF.backToMain(e); });
+$('floated').addEventListener('click',()=>tested('f'));
+$('sank').addEventListener('click',()=>tested('s'));
+$('say-test').addEventListener('click',e=>{ FF.say(testText()); FF.backToMain(e); });
+$('next').addEventListener('click',nextThing);
+$('say-reveal').addEventListener('click',function(e){ FF.say(this.dataset.text); FF.backToMain(e); });
+$('undo').addEventListener('click',undo);
+$('learn-go').addEventListener('click',showLearn);
+$('print-chart').addEventListener('click',e=>{ printSheet(true); FF.backToMain(e); });
+$('say-learn').addEventListener('click',function(e){ FF.readAloud(this,this.dataset.text); FF.backToMain(e); });
+$('finish').addEventListener('click',()=>{ if(g.state==='learn') finish(); });
+$('scores-end').addEventListener('click',()=>{
+  FF.closeDialog($('scores'));
+  g.list=g.list.slice(0,g.pos);
+  saveGame(); showTally();
+});
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

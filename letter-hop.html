@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Letter Hop</title>
+<meta name="description" content="Lay letter or number cards on the floor in a winding path. Hear a sound, hop to its card, then say a word that starts with it. For ages 3 to 7. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   LETTER HOP
+   Each call shows the card to hop to, as it lies on the floor,
+   with a picture for the sound, or dots and fingers for numbers.
+   ============================================================ */
+.crest .k-card{fill:var(--card);stroke:var(--card-line);stroke-width:1.5}
+.crest .k-hop{fill:none;stroke:var(--ink-3);stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round}
+.crest .k-a{fill:var(--t4)}
+.crest .k-b{fill:var(--t1)}
+.crest .k-3{fill:var(--t3)}
+.crest .k-base{fill:var(--card-line)}
+
+.cards-row{margin-top:var(--s3)}
+
+/* The call card */
+.call{
+  --fw:min(146px,38vw);--emo:min(88px,23vw);--cell:min(22px,5.6vw);
+  display:flex;flex-direction:column;align-items:center;gap:var(--s3);
+  padding:var(--s4);text-align:center;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
+}
+.call-say{font-size:1.375rem;font-weight:800;line-height:1.25;text-wrap:balance}
+.trail{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.trail svg{width:18px;height:18px;display:block}
+.trail .s-done{fill:var(--gold)}
+.trail .s-now{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
+.trail .s-todo{fill:var(--line-strong)}
+.art{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--s3) var(--s4)}
+.stack{display:flex;flex-direction:column;align-items:center;gap:var(--s2)}
+
+/* A card as it lies on the floor, with its "this way up" line */
+.fcard{
+  position:relative;flex:none;width:var(--fw);aspect-ratio:4/5;
+  display:flex;align-items:center;justify-content:center;padding-bottom:calc(var(--fw) * .06);
+  background:var(--card);border:2px dashed var(--card-line);border-radius:var(--r2);
+  font-size:calc(var(--fw) * .64);font-weight:800;line-height:1;color:var(--navy);
+}
+.fcard::after{content:"";position:absolute;left:32%;right:32%;bottom:11%;height:4px;border-radius:2px;background:var(--card-line)}
+.fcard[data-len="2"]{font-size:calc(var(--fw) * .5)}
+.fcard.q{color:var(--ink-3)}
+.fcard.got{border-style:solid;border-color:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
+.fcard.mini{--fw:58px;border-width:1.5px}
+.fcard.mini::after{height:2px}
+.arrow{font-size:calc(var(--fw) * .3);font-weight:800;color:var(--ink-3)}
+
+/* Pictures */
+.pic{display:flex;flex-direction:column;align-items:center;gap:var(--s1);min-width:0}
+.emo{display:block;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:var(--emo);line-height:1.15}
+.emo svg{display:block;width:1em;height:1em}
+.pic-word{font-size:1.125rem;font-weight:800;line-height:1.2;color:var(--ink)}
+.pic-word b{color:var(--t4-strong)}
+.pic-word .as{font-weight:700;color:var(--ink-2)}
+.blanks{display:flex;gap:var(--s2);font-size:calc(var(--fw) * .34);font-weight:800;line-height:1;color:var(--navy)}
+.blanks span{min-width:1.1em;padding-bottom:4px;border-bottom:4px solid var(--card-line);text-align:center}
+.blanks .q{color:var(--ink-3)}
+
+/* Sums */
+.eq{font-size:calc(var(--fw) * .36);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.eq .ans{color:var(--good)}
+.eq .q{color:var(--ink-3)}
+
+/* Ten-frames */
+.tfs{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2)}
+.tf{
+  display:grid;grid-template-columns:repeat(5,var(--cell));grid-auto-rows:var(--cell);gap:3px;padding:4px;
+  border-radius:8px;background:var(--line-strong);
+}
+.cell{display:flex;align-items:center;justify-content:center;background:var(--surface);border-radius:4px;transition:box-shadow var(--dur) var(--ease)}
+.dot{width:74%;height:74%;border-radius:50%}
+.d-a{background:var(--t1)}
+.d-b{background:var(--t2)}
+.d-x{position:relative;border:2px solid var(--ink-3)}
+.d-x::before,.d-x::after{content:"";position:absolute;left:-15%;right:-15%;top:calc(50% - 1.5px);height:3px;border-radius:2px;background:var(--hot);transform:rotate(45deg)}
+.d-x::after{transform:rotate(-45deg)}
+.cell.lit{box-shadow:inset 0 0 0 3px var(--hot)}
+.hands{display:flex;gap:2px}
+.hands svg{display:block;width:calc(var(--cell) * 2.4);height:auto}
+.legend-dots{font-size:.9375rem;font-weight:700;color:var(--ink-2)}
+
+/* Words that start with the sound */
+.examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);width:100%}
+.examples .pic{padding:var(--s2) var(--s1);background:var(--sunken);border-radius:var(--r2)}
+.examples .emo{font-size:calc(var(--emo) * .62)}
+.examples .pic-word{font-size:1rem}
+
+/* Cards to make, and the final summary */
+.cgrid{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center}
+.cgrid .fcard{font-size:calc(var(--fw) * .6)}
+.cgrid .fcard[data-len="2"]{font-size:calc(var(--fw) * .46)}
+.make-steps{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s1);color:var(--ink-2)}
+.make-steps b{color:var(--ink)}
+.stars-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:var(--s3)}
+.stars-row svg{width:28px;height:28px;fill:var(--gold)}
+
+/* The shared print rule is outranked by the dark-mode one, which paints the page margins dark */
+@media print{ :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{color-scheme:light} }
+/* Printed cards: a big glyph with its "this way up" line */
+.p-glyph{font-family:var(--ff);font-size:150pt;font-weight:800;line-height:1}
+.p-base{display:block;width:34mm;height:2.5pt;margin:6mm auto 0;background:#999;border-radius:2pt}
+
+@media (max-width:380px){
+  .call-say{font-size:1.25rem}
+  .call{--fw:min(128px,34vw);--emo:min(76px,21vw);--cell:min(20px,5.4vw)}
+}
+@media (min-width:700px) and (min-height:600px){
+  .call{
+    --fw:clamp(150px,30vmin,320px);--emo:clamp(96px,19vmin,210px);--cell:clamp(26px,5.2vmin,54px);
+    padding:var(--s5) var(--s6);gap:var(--s4);
+  }
+  .call-say{font-size:clamp(1.75rem,4vmin,2.875rem)}
+  .trail svg{width:clamp(20px,2.6vmin,30px);height:clamp(20px,2.6vmin,30px)}
+  .pic-word{font-size:clamp(1.25rem,2.6vmin,2rem)}
+  .examples .pic-word{font-size:clamp(1.0625rem,2vmin,1.5rem)}
+  .legend-dots{font-size:clamp(1rem,1.8vmin,1.375rem)}
+  .fcard.mini{--fw:72px}
+  #cards .sheet{max-width:640px}
+}
+@media (prefers-reduced-motion: reduce){ .cell{transition:none} }
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-3-7.html">&larr; Ages 3 to 7</a>
+
+      <header class="masthead">
+        <!-- Cards on the floor and the hops between them -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <path class="k-hop" d="M33 52Q44 8 72 26M100 24Q128 6 136 48"/>
+          <g transform="rotate(-8 33 72)">
+            <rect class="k-card" x="15" y="50" width="36" height="44" rx="5"/>
+            <text class="k-a" x="33" y="82" font-size="30" font-weight="800" text-anchor="middle" font-family="Nunito, system-ui, sans-serif">a</text>
+            <rect class="k-base" x="27" y="86" width="12" height="2.5" rx="1.25"/>
+          </g>
+          <g transform="rotate(6 86 46)">
+            <rect class="k-card" x="68" y="24" width="36" height="44" rx="5"/>
+            <text class="k-b" x="86" y="56" font-size="30" font-weight="800" text-anchor="middle" font-family="Nunito, system-ui, sans-serif">b</text>
+            <rect class="k-base" x="80" y="60" width="12" height="2.5" rx="1.25"/>
+          </g>
+          <g transform="rotate(-5 136 72)">
+            <rect class="k-card" x="118" y="50" width="36" height="44" rx="5"/>
+            <text class="k-3" x="136" y="82" font-size="30" font-weight="800" text-anchor="middle" font-family="Nunito, system-ui, sans-serif">3</text>
+            <rect class="k-base" x="130" y="86" width="12" height="2.5" rx="1.25"/>
+          </g>
+        </svg>
+        <h1>Letter Hop</h1>
+        <p class="lede">Lay letter or number cards on the floor in a winding path. Hear a sound, hop to its card, then say a word that starts with it.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Phonics</li><li>Letters</li><li>Numbers</li><li>Adding</li><li>Hopping</li>
+        </ul>
+        <blockquote class="opening">
+          “Thy word is a lamp unto my feet, and a light unto my path.”
+          <cite>Psalm 119:105</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Hopping in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Call out</legend>
+        <div class="seg" style="--n:4">
+          <input type="radio" name="mode" id="m-sounds" value="sounds"/><label for="m-sounds">Letter sounds</label>
+          <input type="radio" name="mode" id="m-names" value="names"/><label for="m-names">Letter names</label>
+          <input type="radio" name="mode" id="m-numbers" value="numbers"/><label for="m-numbers">Numbers</label>
+          <input type="radio" name="mode" id="m-sums" value="sums"/><label for="m-sums">Sums</label>
+        </div>
+        <p class="hint" id="mode-hint"></p>
+      </fieldset>
+
+      <fieldset id="set-field">
+        <legend>Which letters</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="set" id="set-all" value="all"/><label for="set-all">All 26</label>
+          <input type="radio" name="set" id="set-starter" value="starter"/><label for="set-starter">Starter: s a t p i n m d</label>
+        </div>
+      </fieldset>
+
+      <fieldset id="case-field">
+        <legend>Letters on the cards</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="case" id="c-lower" value="lower"/><label for="c-lower">Lowercase a b c</label>
+          <input type="radio" name="case" id="c-upper" value="upper"/><label for="c-upper">Capitals A B C</label>
+        </div>
+      </fieldset>
+
+      <fieldset id="range-field">
+        <legend>Numbers</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="range" id="r10" value="10"/><label for="r10">0 to 10</label>
+          <input type="radio" name="range" id="r20" value="20"/><label for="r20">0 to 20</label>
+        </div>
+      </fieldset>
+
+      <fieldset id="sum-field">
+        <legend>Sums</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="summax" id="s5" value="5"/><label for="s5">Answers up to 5</label>
+          <input type="radio" name="summax" id="s10" value="10"/><label for="s10">Answers up to 10</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Hoppers</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="turns" id="t-together" value="together"/><label for="t-together">All together</label>
+          <input type="radio" name="turns" id="t-turns" value="turns"/><label for="t-turns">Take turns</label>
+        </div>
+        <div id="names-field" hidden>
+          <div class="nlist two" id="hlist" style="margin-top:var(--s3)"></div>
+          <button class="btn btn-quiet add" type="button" id="add-hopper">+ Add a hopper</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Calls in a game</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="length" id="n5" value="5"/><label for="n5">5</label>
+          <input type="radio" name="length" id="n10" value="10"/><label for="n10">10</label>
+          <input type="radio" name="length" id="n15" value="15"/><label for="n15">15</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read the calls aloud</span>
+            <span class="sw-d">For hoppers who can’t read yet. Every call is spoken, and you can hear it again.</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-listen">
+          <span class="sw-text">
+            <span class="sw-t">Listening challenge</span>
+            <span class="sw-d">Hide the card on screen until after the hop, so they find it by listening.</span>
+          </span>
+          <input type="checkbox" id="sw-listen" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-big">
+          <span class="sw-text">
+            <span class="sw-t">Big kids</span>
+            <span class="sw-d" id="big-hint"></span>
+          </span>
+          <input type="checkbox" id="sw-big" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A boing for every hop and a cheer at the end.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li id="need-cards"></li>
+          <li>A clear floor with room to hop</li>
+          <li>Tape, if your floor is smooth, so the cards don’t slide</li>
+        </ul>
+        <div class="row cards-row">
+          <button class="btn btn-secondary" type="button" id="print-cards">Print the cards</button>
+          <button class="btn btn-secondary" type="button" id="make-cards">Make your own</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start hopping</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Letter Hop</h1>
+    <button class="btn btn-quiet" type="button" id="open-cards" aria-keyshortcuts="K">Cards<kbd class="kb" aria-hidden="true">K</kbd></button>
+  </div>
+
+  <div class="panel">
+    <!-- The call -->
+    <section class="step" id="s-call" aria-labelledby="call-say" hidden>
+      <div class="call hero" id="call-card">
+        <div class="trail" id="trail" role="img"></div>
+        <div class="art" id="call-art"></div>
+        <p class="call-say" id="call-say"></p>
+      </div>
+      <div class="side">
+        <p class="kicker" id="call-kicker"></p>
+        <p class="tip" id="call-tip"><span class="label">Grown-ups</span><span id="tip-text"></span></p>
+        <button class="btn btn-primary big" type="button" id="hopped"><span class="bl">We hopped there!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary say-btn" type="button" id="say-call" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="swap" aria-keyshortcuts="S"><span class="bl">A different one</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- After the hop -->
+    <section class="step" id="s-after" aria-labelledby="after-say" hidden>
+      <div class="call hero" id="after-card">
+        <div class="trail" id="trail2" role="img"></div>
+        <div class="art" id="after-art"></div>
+        <p class="call-say" id="after-say"></p>
+        <div class="examples" id="examples" hidden></div>
+      </div>
+      <div class="side">
+        <p class="kicker" id="after-kicker"></p>
+        <button class="btn btn-primary big" type="button" id="next"><span class="bl">Next call</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="words" aria-keyshortcuts="W"><span class="bl">Show some words</span><kbd class="kb" aria-hidden="true">W</kbd></button>
+          <button class="btn btn-secondary" type="button" id="count" aria-keyshortcuts="C"><span class="bl">Count with me</span><kbd class="kb" aria-hidden="true">C</kbd></button>
+          <button class="btn btn-secondary say-btn" type="button" id="say-after" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= CARDS ================= -->
+<div class="scrim" id="cards" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cards-title" aria-describedby="cards-sub">
+    <h2 id="cards-title">Make your own cards</h2>
+    <p class="sub" id="cards-sub"></p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <ol class="make-steps">
+        <li>Write each one <b>big</b> on its own sheet of paper, with a thick pen.</li>
+        <li>Draw a short line underneath, so everyone knows which way is up. That stops <b>b</b> and <b>d</b>, or <b>6</b> and <b>9</b>, getting mixed up.</li>
+        <li>Lay them on the floor in a winding path, about one hop apart. Mix up the order!</li>
+      </ol>
+      <div class="cgrid" id="cgrid" aria-label="The cards to make"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Done</button>
+      <button class="btn btn-secondary" type="button" id="cards-print">Print them</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+        <div class="stars-row" id="final-stars" aria-hidden="true"></div>
+      </div>
+      <div>
+        <p class="label" id="done-label"></p>
+        <div class="cgrid" id="done"></div>
+      </div>
+      <p class="verse">“Thy word is a lamp unto my feet, and a light unto my path.” <cite>Psalm 119:105</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Hop again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Print the cards, or write your own. Lay them on the floor in a winding path, about one hop apart.</li>
+          <li>Everyone stands at the start. The call is read aloud, like “Hop to the sound at the start of bus!”</li>
+          <li>Hop, hop, hop to the right card! Then tap <b>We hopped there</b>.</li>
+          <li>Say a word that starts with that sound. Stuck? Tap <b>Show some words</b>.</li>
+          <li>Numbers and sums work the same way: hop to the number, or to the answer.</li>
+        </ol>
+        <h3 class="label">Saying the sounds</h3>
+        <ul class="tips">
+          <li>Keep sounds short: “buh”, not “buh-uh”. Some sounds can stretch: “mmm”, “sss”, “fff”.</li>
+          <li>Vowels use their short sound: a as in apple, e as in egg, i as in igloo, o as in octopus, u as in umbrella.</li>
+          <li>x is special: it says “ks” at the end of words like fox and box.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Safe hopping</h3>
+        <ul class="tips">
+          <li>Paper slides on smooth floors. Tape the cards down, or play on a rug or carpet.</li>
+          <li>Bare feet or grippy socks, and room to land. Little ones can step or jump with two feet instead.</li>
+          <li>Keep the path away from stairs, corners and the edges of tables.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>An older child makes a great caller: hold the phone, show the call and say the sound.</li>
+          <li><b>Big kids</b> adds harder calls, like the sound at the end of a word, spelling c-a-t by hopping, or one more than 7.</li>
+          <li><b>Take turns</b> calls each hopper by name, so everyone gets a go.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button on each screen.</li>
+          <li><b>R</b> says it again, <b>S</b> picks a different call, <b>W</b> shows some words, <b>C</b> counts with you, and <b>K</b> shows the cards.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Each letter's picture word starts with its main short sound
+   (x ends it, as in fox). Three more words for "say a word".
+   ============================================================ */
+const IGLOO='<svg viewBox="0 0 64 64" focusable="false"><path d="M4 52a28 28 0 0 1 56 0Z" fill="#eef6fc" stroke="#6d9cc2" stroke-width="2.5" stroke-linejoin="round"/>'+
+  '<path d="M6 44h52M9 36h46M16 29h32M14 52v-8M50 52v-8M20 44v-8M32 44v-8M44 44v-8M26 36v-7M38 36v-7M32 29v-5" stroke="#a9c8e0" stroke-width="2" fill="none"/>'+
+  '<path d="M22 52v-7a10 10 0 0 1 20 0v7Z" fill="#35577a"/><path d="M2 52h60" stroke="#6d9cc2" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const ZIGZAG='<svg viewBox="0 0 64 64" focusable="false"><path d="M6 44 18 20 30 44 42 20 54 44" fill="none" stroke="#e5484d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+const LETTERS={
+  a:{w:'apple',p:'🍎',ex:[['ant','🐜'],['ambulance','🚑'],['alligator','🐊']]},
+  b:{w:'bus',p:'🚌',ex:[['bear','🐻'],['banana','🍌'],['bed','🛏️']]},
+  c:{w:'cat',p:'🐱',ex:[['car','🚗'],['cow','🐄'],['cake','🎂']]},
+  d:{w:'dog',p:'🐶',ex:[['door','🚪'],['dinosaur','🦕'],['drum','🥁']]},
+  e:{w:'egg',p:'🥚',ex:[['elephant','🐘'],['elf','🧝'],['elk','🦌']]},
+  f:{w:'fish',p:'🐟',ex:[['fox','🦊'],['frog','🐸'],['foot','🦶']]},
+  g:{w:'goat',p:'🐐',ex:[['gift','🎁'],['guitar','🎸'],['gorilla','🦍']]},
+  h:{w:'horse',p:'🐴',ex:[['hat','🎩'],['house','🏠'],['hippo','🦛']]},
+  i:{w:'igloo',p:IGLOO,ex:[['insect','🐞'],['inchworm','🐛'],['iguana','🦎']]},
+  j:{w:'juice',p:'🧃',ex:[['jeans','👖'],['jewel','💎'],['juggle','🤹']]},
+  k:{w:'key',p:'🔑',ex:[['kite','🪁'],['kangaroo','🦘'],['koala','🐨']]},
+  l:{w:'lion',p:'🦁',ex:[['leaf','🍂'],['lemon','🍋'],['lollipop','🍭']]},
+  m:{w:'moon',p:'🌙',ex:[['monkey','🐵'],['mouse','🐭'],['milk','🥛']]},
+  n:{w:'nose',p:'👃',ex:[['nut','🥜'],['noodles','🍜'],['nine','9️⃣']]},
+  o:{w:'octopus',p:'🐙',ex:[['otter','🦦'],['ox','🐂'],['octagon','🛑']]},
+  p:{w:'pig',p:'🐷',ex:[['pizza','🍕'],['penguin','🐧'],['pencil','✏️']]},
+  q:{w:'queen',p:'👸',ex:[['quack','🦆'],['question','❓'],['quiet','🤫']]},
+  r:{w:'rabbit',p:'🐰',ex:[['rainbow','🌈'],['rocket','🚀'],['robot','🤖']]},
+  s:{w:'sun',p:'🌞',ex:[['sock','🧦'],['snake','🐍'],['star','⭐']]},
+  t:{w:'turtle',p:'🐢',ex:[['tiger','🐯'],['tent','⛺'],['tooth','🦷']]},
+  u:{w:'umbrella',p:'☔',ex:[['up','⬆️'],['upside down','🙃'],['unhappy','🙁']]},
+  v:{w:'van',p:'🚐',ex:[['violin','🎻'],['volcano','🌋'],['vest','🦺']]},
+  w:{w:'wolf',p:'🐺',ex:[['watermelon','🍉'],['watch','⌚'],['wave','👋']]},
+  x:{w:'fox',p:'🦊',end:true,ex:[['box','📦'],['six','6️⃣'],['ox','🐂']]},
+  y:{w:'yo-yo',p:'🪀',ex:[['yarn','🧶'],['yellow','💛'],['yawn','🥱']]},
+  z:{w:'zebra',p:'🦓',ex:[['zero','0️⃣'],['zipper','🤐'],['zigzag',ZIGZAG]]}
+};
+const ABC=Object.keys(LETTERS);
+const STARTER=['s','a','t','p','i','n','m','d'];
+const VOWELS='aeiou', STRETCHY='flmnrsvz';
+/* What a grown-up says for each sound. Stretchy sounds can be held. */
+const SND={b:'buh',c:'kuh',d:'duh',f:'fff',g:'guh',h:'hh',j:'juh',k:'kuh',l:'lll',m:'mmm',n:'nnn',p:'puh',q:'kwuh',r:'rrr',
+  s:'sss',t:'tuh',v:'vvv',w:'wuh',x:'ks',y:'yuh',z:'zzz'};
+/* Letter names spelled out, so every voice says them the same way (and zed, as in Canada) */
+const NAME={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'jee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',
+  p:'pee',q:'cue',r:'ar',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zed'};
+/* Three-letter words for the Big kids calls */
+const WORDS=[
+  ['cat','🐱'],['dog','🐶'],['sun','🌞'],['bus','🚌'],['pig','🐷'],['bed','🛏️'],['hat','🎩'],['map','🗺️'],['bat','🦇'],['fox','🦊'],
+  ['box','📦'],['hen','🐔'],['bug','🐛'],['cup','☕'],['pen','🖊️'],['pin','📌'],['van','🚐'],['web','🕸️'],['leg','🦵'],['hug','🤗'],
+  ['nut','🥜'],['red','🟥'],['rat','🐀'],['ten','🔟'],['six','6️⃣'],['zip','🤐'],['jet','✈️'],['lip','👄'],['tap','🚰'],['nap','😴'],
+  ['man','👨'],['pan','🍳'],['tin','🥫'],['ant','🐜'],['sad','😢'],['sit','🪑'],['sip','🥤'],['mad','😠']
+].map(([w,p])=>({w,p}));
+const WORD={};
+WORDS.forEach(x=>{ WORD[x.w]=x; });
+const ACTS=['clap','jump','stomp your feet','pat your head','touch your toes','wiggle'];
+
+const MODES={
+  sounds: 'Hear a sound, like “the sound at the start of bus”, and hop to its letter.',
+  names:  'Hear a letter’s name, like “the letter bee”, and hop to it.',
+  numbers:'Hear a number and hop to it. Then clap that many times!',
+  sums:   'Hear a sum, like 3 + 2, and hop to the answer. Dots help you count.'
+};
+const BIG={
+  sounds: 'Mixes in harder calls: the sound at the end of a word, and spelling words like c-a-t by hopping.',
+  names:  'Mixes in harder calls: spelling words like c-a-t, and which letter comes before or after.',
+  numbers:'Mixes in harder calls: one more than, and one less than.',
+  sums:   'Mixes in take-away sums, like 5 − 2.'
+};
+const LENGTHS=[5,10,15];
+const MAX_HOPPERS=6;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='letterHop';
+const settings={mode:'sounds',set:'all',caps:false,range:10,sumMax:5,turns:'together',names:[],hoppers:2,length:10,
+  listen:false,big:false,speak:true,sound:true};
+let saved=null;
+const g={live:false,state:'',mode:'sounds',set:'all',caps:false,range:10,sumMax:5,listen:false,big:false,
+  hoppers:[],calls:[],pos:0,hops:0,phase:'call',done:false};
+
+const isLetter=c=>typeof c==='string' && LETTERS.hasOwnProperty(c);
+const isInt=(n,lo,hi)=>Number.isInteger(n) && n>=lo && n<=hi;
+function validCall(c,d){
+  if(!c || typeof c!=='object') return false;
+  const lettersOn = d.mode==='sounds' || d.mode==='names';
+  switch(c.k){
+    case 'sound': return d.mode==='sounds' && isLetter(c.l);
+    case 'name':  return d.mode==='names' && isLetter(c.l);
+    case 'after': return d.mode==='names' && isLetter(c.l) && c.l!=='z';
+    case 'before':return d.mode==='names' && isLetter(c.l) && c.l!=='a';
+    case 'spell': return lettersOn && WORD.hasOwnProperty(c.w);
+    case 'end':   return d.mode==='sounds' && WORD.hasOwnProperty(c.w);
+    case 'num':   return d.mode==='numbers' && isInt(c.n,0,d.range);
+    case 'more':  return d.mode==='numbers' && isInt(c.n,0,d.range-1);
+    case 'less':  return d.mode==='numbers' && isInt(c.n,1,d.range);
+    case 'sum':   return d.mode==='sums' && isInt(c.a,0,10) && isInt(c.b,0,10) && c.a+c.b<=d.sumMax;
+    case 'minus': return d.mode==='sums' && isInt(c.a,0,d.sumMax) && isInt(c.b,0,c.a);
+  }
+  return false;
+}
+function validGame(d){
+  return !!d && !!MODES[d.mode] && (d.set==='all' || d.set==='starter') && [10,20].includes(d.range) && [5,10].includes(d.sumMax) &&
+    Array.isArray(d.hoppers) && d.hoppers.length<=MAX_HOPPERS && d.hoppers.every(h=>typeof h==='string') &&
+    Array.isArray(d.calls) && d.calls.length>=1 && d.calls.length<=15 && d.calls.every(c=>validCall(c,d)) &&
+    isInt(d.pos,0,d.calls.length-1) && isInt(d.hops,0,d.calls.length) && (d.phase==='call' || d.phase==='after');
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.mode=FF.oneOf(settings.mode,Object.keys(MODES),'sounds');
+  settings.set=FF.oneOf(settings.set,['all','starter'],'all');
+  settings.caps=settings.caps===true;
+  settings.range=FF.oneOf(+settings.range,[10,20],10);
+  settings.sumMax=FF.oneOf(+settings.sumMax,[5,10],5);
+  settings.turns=FF.oneOf(settings.turns,['together','turns'],'together');
+  settings.names=FF.names(settings.names,MAX_HOPPERS,14);
+  settings.hoppers=FF.int(settings.hoppers,1,MAX_HOPPERS,2);
+  settings.length=FF.oneOf(+settings.length,LENGTHS,10);
+  settings.listen=settings.listen===true;
+  settings.big=settings.big===true;
+  settings.speak=settings.speak!==false;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={mode:g.mode,set:g.set,caps:g.caps,range:g.range,sumMax:g.sumMax,listen:g.listen,big:g.big,
+    hoppers:g.hoppers.slice(),calls:g.calls.map(c=>({...c})),pos:g.pos,hops:g.hops,phase:g.phase};
+  store();
+}
+
+/* ============================================================
+   CALLS
+   ============================================================ */
+const range=(a,b)=>Array.from({length:b-a+1},(_,k)=>a+k);
+const lettersOf=c=>c.set==='starter' ? STARTER : ABC;
+const wordsFor=c=>WORDS.filter(x=>[...x.w].every(ch=>lettersOf(c).includes(ch)));
+function basePool(c){
+  if(c.mode==='sounds' || c.mode==='names') return lettersOf(c).map(l=>({k:c.mode==='sounds'?'sound':'name',l}));
+  if(c.mode==='numbers') return range(0,c.range).map(n=>({k:'num',n}));
+  const out=[];
+  for(let a=1;a<c.sumMax;a++) for(let b=1;a+b<=c.sumMax;b++) out.push({k:'sum',a,b});
+  return out;
+}
+function bigPool(c){
+  const out=[];
+  if(c.mode==='sounds' || c.mode==='names'){
+    wordsFor(c).forEach(x=>{
+      out.push({k:'spell',w:x.w});
+      if(c.mode==='sounds') out.push({k:'end',w:x.w});
+    });
+    if(c.mode==='names' && c.set==='all') ABC.forEach((l,i)=>{ if(i<25) out.push({k:'after',l}); if(i>0) out.push({k:'before',l}); });
+  }else if(c.mode==='numbers'){
+    range(0,c.range-1).forEach(n=>out.push({k:'more',n}));
+    range(1,c.range).forEach(n=>out.push({k:'less',n}));
+  }else{
+    for(let a=2;a<=c.sumMax;a++) for(let b=1;b<a;b++) out.push({k:'minus',a,b});
+  }
+  return out;
+}
+const same=(x,y)=>!!x && !!y && JSON.stringify(x)===JSON.stringify(y);
+/* Mostly the plain calls; with Big kids on, about two in five are harder */
+function makeCalls(c,n){
+  const base=basePool(c), big=c.big ? bigPool(c) : [];
+  let deck=[], bdeck=[], tries=0;
+  const out=[];
+  while(out.length<n && tries++<500){
+    const hard=big.length && out.length>0 && Math.random()<.4;
+    if(hard && !bdeck.length) bdeck=FF.shuffle(big.slice());
+    if(!hard && !deck.length) deck=FF.shuffle(base.slice());
+    const call=(hard ? bdeck : deck).pop();
+    const last=out[out.length-1];
+    if(last && (same(last,call) || answer(last)===answer(call))) continue;   // never the same card twice running
+    out.push(call);
+  }
+  return out;
+}
+function answer(c){
+  switch(c.k){
+    case 'sound': case 'name': return c.l;
+    case 'after': return ABC[ABC.indexOf(c.l)+1];
+    case 'before':return ABC[ABC.indexOf(c.l)-1];
+    case 'spell': return c.w;
+    case 'end':   return c.w.slice(-1);
+    case 'num':   return c.n;
+    case 'more':  return c.n+1;
+    case 'less':  return c.n-1;
+    case 'sum':   return c.a+c.b;
+    case 'minus': return c.a-c.b;
+  }
+  return '';
+}
+const callNow=()=>g.calls[g.pos];
+const hopperNow=()=>g.hoppers.length ? g.hoppers[g.pos%g.hoppers.length] : '';
+
+/* ============================================================
+   PICTURES
+   ============================================================ */
+const STAR='<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>';
+const lc=l=>g.caps ? l.toUpperCase() : l;
+const emo=p=>`<span class="emo" aria-hidden="true">${p}</span>`;
+function fcard(text,o){
+  o=o||{};
+  const t=String(text);
+  return `<span class="fcard${o.q?' q':''}${o.got?' got':''}${o.mini?' mini':''}" data-len="${t.length}" aria-hidden="true">${FF.esc(t)}</span>`;
+}
+/* "bus" with its first sound marked, or "fox" with its last */
+function keyWord(word,atEnd){
+  const w=FF.esc(word);
+  return atEnd ? `${w.slice(0,-1)}<b>${w.slice(-1)}</b>` : `<b>${w.charAt(0)}</b>${w.slice(1)}`;
+}
+function keyPic(l,plain){
+  const L=LETTERS[l];
+  return `<span class="pic">${emo(L.p)}<span class="pic-word"><span class="as">as in</span> ${plain ? FF.esc(L.w) : keyWord(L.w,L.end)}</span></span>`;
+}
+function wordPic(word,mark){
+  const x=WORD[word];
+  return `<span class="pic">${emo(x.p)}<span class="pic-word">${mark ? keyWord(word,true) : FF.esc(word)}</span></span>`;
+}
+/* Ten-frames: parts fill in order, a = blue, b = gold, x = taken away */
+function frames(parts){
+  const dots=[];
+  parts.forEach(p=>{ for(let i=0;i<p.n;i++) dots.push(p.c); });
+  const nf=Math.max(1,Math.ceil(dots.length/10));
+  let html='';
+  for(let f=0;f<nf;f++){
+    html+='<span class="tf">'+range(0,9).map(i=>{ const d=dots[f*10+i]; return `<span class="cell">${d?`<span class="dot d-${d}"></span>`:''}</span>`; }).join('')+'</span>';
+  }
+  return `<span class="tfs" aria-hidden="true">${html}</span>`;
+}
+/* A hand holding up n fingers: index first, thumb last */
+function hand(n,left){
+  const up=k=>n>k;
+  const f=(k,x,y,h)=>up(k) ? `<rect x="${x}" y="${y}" width="9" height="${h}" rx="4.5"/>` : `<rect x="${x}" y="30" width="9" height="14" rx="4.5"/>`;
+  return `<svg viewBox="-10 0 70 80" aria-hidden="true" focusable="false"><g fill="#ffcf4a" stroke="#c9932c" stroke-width="2"${left?' transform="translate(50 0) scale(-1 1)"':''}>`+
+    f(0,15,10,34)+f(1,25,5,39)+f(2,35,8,36)+f(3,45,15,29)+
+    (up(4) ? '<rect x="11.5" y="33" width="11" height="29" rx="5.5" transform="rotate(-30 17 62)"/>' : '')+
+    '<rect x="13" y="34" width="43" height="38" rx="14"/>'+
+    (up(4) ? '' : '<rect x="12" y="48" width="24" height="9" rx="4.5"/>')+
+    '</g></svg>';
+}
+function hands(n){
+  if(n<0 || n>10) return '';
+  return `<span class="hands" aria-hidden="true">${hand(Math.min(n,5),true)}${n>5?hand(n-5,false):''}</span>`;
+}
+function paintTrail(box){
+  const n=g.calls.length;
+  box.innerHTML=g.calls.map((c,k)=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="${k<g.hops?'s-done':k===g.pos && g.phase==='call'?'s-now':'s-todo'}">${STAR}</svg>`).join('');
+  box.setAttribute('aria-label',`${FF.plural(g.hops,'star','stars')} of ${n}`);
+}
+
+/* ============================================================
+   WORDS FOR EACH CALL
+   show: on screen, say: read aloud, tip: for the grown-up
+   ============================================================ */
+function sndTip(l){
+  const L=LETTERS[l];
+  if(VOWELS.includes(l)) return `Say the short “${l}” sound, as in ${L.w}.`;
+  if(l==='x') return 'Say “ks”, the sound at the end of fox.';
+  return STRETCHY.includes(l) ? `Say “${SND[l]}”, as in ${L.w}. You can stretch this one.` : `Say “${SND[l]}”, short and quick, as in ${L.w}.`;
+}
+function callWords(c){
+  const L=c.l && LETTERS[c.l];
+  switch(c.k){
+    case 'sound': return L.end
+      ? {show:`Hop to the sound at the end of ${L.w}!`,say:`Hop to the sound at the end of ${L.w}. ${FF.cap(L.w)}!`,tip:sndTip(c.l)}
+      : {show:`Hop to the sound at the start of ${L.w}!`,say:`Hop to the sound at the start of ${L.w}. ${FF.cap(L.w)}!`,tip:sndTip(c.l)};
+    case 'name': return {show:`Hop to the letter ${lc(c.l)}!`,say:`Hop to the letter ${NAME[c.l]}!`,
+      tip: VOWELS.includes(c.l) ? `${lc(c.l)} makes the short “${c.l}” sound, as in ${L.w}.` : `${lc(c.l)} says “${SND[c.l]}”, as in ${L.w}.`};
+    case 'after': return {show:`Which letter comes after ${lc(c.l)}? Hop to it!`,say:`Which letter comes after ${NAME[c.l]}? Hop to it!`,
+      tip:'Sing the alphabet song to find out.'};
+    case 'before': return {show:`Which letter comes just before ${lc(c.l)}? Hop to it!`,say:`Which letter comes just before ${NAME[c.l]}? Hop to it!`,
+      tip:'Sing the alphabet song to find out.'};
+    case 'spell': return {show:'Can you spell it? Hop to each letter in turn.',say:`Can you spell ${c.w}? Hop to each letter in ${c.w}, one at a time.`,
+      tip:`Say “${c.w}” slowly together: ${[...c.w].join('-')}.`};
+    case 'end': return {show:'What sound is at the end? Hop to it!',say:`Hop to the sound at the end of ${c.w}. ${FF.cap(c.w)}!`,
+      tip:`Stretch out “${c.w}” slowly. The last sound is “${SND[c.w.slice(-1)]}”.`};
+    case 'num': return {show:`Hop to number ${c.n}!`,say:`Hop to the number ${c.n}!`,
+      tip: c.n===0 ? 'Zero means none at all.' : c.n<=10 ? `Hold up ${FF.plural(c.n,'finger','fingers')} to help.` : `${c.n} is ten and ${c.n-10} more.`};
+    case 'more': return {show:`Hop to one more than ${c.n}!`,say:`Hop to the number that is one more than ${c.n}!`,tip:`Count on one from ${c.n}.`};
+    case 'less': return {show:`Hop to one less than ${c.n}!`,say:`Hop to the number that is one less than ${c.n}!`,tip:`Count back one from ${c.n}.`};
+    case 'sum': return {show:'Hop to the answer!',say:`What is ${c.a} + ${c.b}? Hop to the answer!`,
+      tip:`Count all the dots, or start at ${Math.max(c.a,c.b)} and count on ${Math.min(c.a,c.b)}.`};
+    case 'minus': return {show:'Hop to the answer!',say:`What is ${c.a} take away ${c.b}? Hop to the answer!`,
+      tip:`Start with ${c.a} and take away ${c.b}. How many are left?`};
+  }
+  return {show:'',say:'',tip:''};
+}
+function callArt(c){
+  const hide=g.listen;
+  switch(c.k){
+    case 'sound': case 'name': return fcard(hide ? '?' : lc(c.l),{q:hide})+keyPic(c.l,hide);
+    case 'after': return fcard(lc(c.l))+'<span class="arrow" aria-hidden="true">→</span>'+fcard('?',{q:true});
+    case 'before':return fcard('?',{q:true})+'<span class="arrow" aria-hidden="true">→</span>'+fcard(lc(c.l));
+    case 'spell': return `<span class="stack">${emo(WORD[c.w].p)}<span class="blanks" aria-hidden="true">${[...c.w].map(()=>'<span>&nbsp;</span>').join('')}</span></span>`;
+    case 'end': return `<span class="stack">${emo(WORD[c.w].p)}<span class="blanks" aria-hidden="true">${[...c.w].map((ch,k)=>k<c.w.length-1?`<span>${FF.esc(lc(ch))}</span>`:'<span class="q">?</span>').join('')}</span></span>`;
+    case 'num': return fcard(hide ? '?' : c.n,{q:hide});
+    case 'more': return `<span class="stack"><span class="eq">${c.n} + 1 = <span class="q">?</span></span>${frames([{n:c.n,c:'a'},{n:1,c:'b'}])}</span>`;
+    case 'less': return `<span class="stack"><span class="eq">${c.n} − 1 = <span class="q">?</span></span>${frames([{n:c.n,c:'a'}])}</span>`;
+    case 'sum': return `<span class="stack"><span class="eq">${c.a} + ${c.b} = <span class="q">?</span></span>${frames([{n:c.a,c:'a'},{n:c.b,c:'b'}])}</span>`;
+    case 'minus': return `<span class="stack"><span class="eq">${c.a} − ${c.b} = <span class="q">?</span></span>${frames([{n:c.a,c:'a'}])}</span>`;
+  }
+  return '';
+}
+/* After the hop: the answer, and what to do next */
+function afterWords(c){
+  const L=c.l && LETTERS[c.l], ans=answer(c);
+  switch(c.k){
+    case 'sound': return L.end
+      ? {show:`Now say a word that ends with ${lc(c.l)}!`,say:`Yes! Now say a word that ends like ${L.w}.`}
+      : {show:`Now say a word that starts with ${lc(c.l)}!`,say:`Yes! Now say a word that starts like ${L.w}.`};
+    case 'name': return {show:`Now say a word that starts with ${lc(c.l)}!`,say:`Yes! Now say a word that starts with the letter ${NAME[c.l]}.`};
+    case 'after': return {show:`${lc(ans)} comes after ${lc(c.l)}!`,say:`${FF.cap(NAME[ans])} comes after ${NAME[c.l]}!`};
+    case 'before':return {show:`${lc(ans)} comes just before ${lc(c.l)}!`,say:`${FF.cap(NAME[ans])} comes just before ${NAME[c.l]}!`};
+    case 'spell': return {show:`${[...c.w].map(lc).join(', ')} spells ${c.w}!`,say:`${FF.cap([...c.w].map(ch=>NAME[ch]).join(', '))} spells ${c.w}!`};
+    case 'end': return {show:`${FF.cap(c.w)} ends with ${lc(ans)}!`,say:`${FF.cap(c.w)} ends with the letter ${NAME[ans]}. Can you think of another word that ends like ${c.w}?`};
+    case 'num': {
+      if(c.n===0) return {show:'Zero! Now clap zero times. Shh!',say:'Zero! Now clap zero times. Shh!'};
+      const act=ACTS[g.pos%ACTS.length], t=c.n===1 ? 'once' : `${c.n} times`;
+      return {show:`Now ${act} ${t}!`,say:`${c.n}! Now ${act} ${t}. Count out loud!`};
+    }
+    case 'more': return {show:`One more than ${c.n} is ${ans}!`,say:`One more than ${c.n} is ${ans}! Did you hop to ${ans}?`};
+    case 'less': return {show:`One less than ${c.n} is ${ans}!`,say:`One less than ${c.n} is ${ans}! Did you hop to ${ans}?`};
+    case 'sum': return {show:`Did you hop to ${ans}?`,say:`${c.a} + ${c.b} = ${ans}! Did you hop to ${ans}?`};
+    case 'minus': return {show:`Did you hop to ${ans}?`,say:`${c.a} take away ${c.b} leaves ${ans}! Did you hop to ${ans}?`};
+  }
+  return {show:'',say:''};
+}
+function afterArt(c){
+  const ans=answer(c);
+  switch(c.k){
+    case 'sound': case 'name': return fcard(lc(c.l),{got:true})+keyPic(c.l);
+    case 'after': return fcard(lc(c.l))+'<span class="arrow" aria-hidden="true">→</span>'+fcard(lc(ans),{got:true});
+    case 'before':return fcard(lc(ans),{got:true})+'<span class="arrow" aria-hidden="true">→</span>'+fcard(lc(c.l));
+    case 'spell': return `<span class="stack">${wordPic(c.w)}<span class="blanks" aria-hidden="true">${[...c.w].map(ch=>`<span>${FF.esc(lc(ch))}</span>`).join('')}</span></span>`;
+    case 'end': return `<span class="stack">${wordPic(c.w,true)}</span>`+fcard(lc(ans),{got:true});
+    case 'num': return fcard(c.n,{got:true})+`<span class="stack">${frames([{n:c.n,c:'a'}])}${hands(c.n)}</span>`;
+    case 'more': return `<span class="stack"><span class="eq">${c.n} + 1 = <span class="ans">${ans}</span></span>${frames([{n:c.n,c:'a'},{n:1,c:'b'}])}${hands(ans)}</span>`;
+    case 'less': return `<span class="stack"><span class="eq">${c.n} − 1 = <span class="ans">${ans}</span></span>${frames([{n:ans,c:'a'},{n:1,c:'x'}])}${hands(ans)}</span>`;
+    case 'sum': return `<span class="stack"><span class="eq">${c.a} + ${c.b} = <span class="ans">${ans}</span></span>${frames([{n:c.a,c:'a'},{n:c.b,c:'b'}])}${hands(ans)}</span>`;
+    case 'minus': return `<span class="stack"><span class="eq">${c.a} − ${c.b} = <span class="ans">${ans}</span></span>${frames([{n:ans,c:'a'},{n:c.b,c:'x'}])}${hands(ans)}</span>`;
+  }
+  return '';
+}
+/* Words to say next: three that start (or end) with the sound */
+function examplesOf(c){
+  if(c.k==='sound' || c.k==='name') return LETTERS[c.l].ex.map(([w,p])=>({w,p}));
+  if(c.k==='end') return WORDS.filter(x=>x.w!==c.w && x.w.slice(-1)===c.w.slice(-1)).slice(0,3);
+  return [];
+}
+
+/* ============================================================
+   SCREENS
+   call → after → call … → final
+   ============================================================ */
+FF.SFX.hop=()=>{ FF.tone(260,.16,{type:'triangle',gain:.05,slide:2.4}); FF.tone(520,.14,{type:'triangle',gain:.04,at:.12,slide:1.6}); };
+let counting=null;
+function stopCount(){
+  if(counting){ clearInterval(counting); counting=null; }
+  document.querySelectorAll('.cell.lit').forEach(c=>c.classList.remove('lit'));
+}
+function talk(text,o){ if(settings.speak) FF.say(text,o||{rate:.9}); }
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+}
+FF.mainButton=()=>{
+  const b=$(g.state==='after' ? 'next' : 'hopped');
+  return FF.usable(b) ? b : null;
+};
+function kickerHTML(text){
+  const who=hopperNow();
+  if(!who) return FF.esc(text);
+  return `<span class="dot" aria-hidden="true"></span>${FF.esc(text)}`;
+}
+/* With the listening challenge on, the screen doesn't give the card away */
+function shownCall(c,w){ return g.listen && (c.k==='name' || c.k==='num') ? 'Listen carefully, then hop!' : w.show; }
+function callSpeech(){
+  const w=callWords(callNow()), who=hopperNow();
+  return who ? `${who}, ${w.say.charAt(0).toLowerCase()}${w.say.slice(1)}` : w.say;
+}
+function showCall(){
+  stopCount(); FF.stopSpeech();
+  g.phase='call';
+  const c=callNow(), w=callWords(c), who=hopperNow();
+  paintTrail($('trail'));
+  $('call-art').innerHTML=callArt(c);
+  $('call-say').textContent=shownCall(c,w);
+  $('tip-text').textContent=' '+w.tip;
+  const k=$('call-kicker');
+  if(who){ k.dataset.team=g.pos%g.hoppers.length; k.innerHTML=kickerHTML(`${who}’s turn · ${g.pos+1} of ${g.calls.length}`); }
+  else{ delete k.dataset.team; k.textContent=`Call ${g.pos+1} of ${g.calls.length}`; }
+  FF.setLabel($('hopped'), c.k==='sum' || c.k==='minus' || c.k==='more' || c.k==='less' || c.k==='after' || c.k==='before' ? 'Show the answer'
+    : c.k==='spell' ? 'We spelled it!' : 'We hopped there!');
+  $('say-call').hidden=!FF.canSpeak;
+  setState('call',$('hopped'));
+  talk(callSpeech());
+  FF.announce(`${who ? who+'’s turn. ' : ''}${shownCall(c,w)}`);
+}
+function swapCall(){
+  if(g.state!=='call') return;
+  const pool=basePool(g).concat(g.big ? bigPool(g) : []);
+  const prev=g.calls[g.pos-1], cur=callNow();
+  const fresh=pool.filter(x=>!g.calls.some(y=>same(x,y)) && !(prev && answer(prev)===answer(x)));
+  const from=fresh.length ? fresh : pool.filter(x=>!same(x,cur));
+  if(!from.length) return;
+  g.calls[g.pos]=FF.pick(from);
+  saveGame();
+  showCall();
+}
+function hopped(){
+  if(g.state!=='call') return;
+  g.hops=Math.min(g.calls.length,g.hops+1);
+  FF.sfx('hop');
+  showAfter(true);
+}
+function showAfter(fresh){
+  stopCount(); FF.stopSpeech();
+  g.phase='after';
+  saveGame();
+  const c=callNow(), w=afterWords(c), who=hopperNow();
+  paintTrail($('trail2'));
+  $('after-art').innerHTML=afterArt(c);
+  $('after-say').textContent=w.show;
+  $('examples').hidden=true; $('examples').innerHTML='';
+  const ex=examplesOf(c);
+  $('words').hidden=!ex.length;
+  $('count').hidden = ex.length>0 || !$('after-art').querySelector('.dot:not(.d-x)');
+  $('say-after').hidden=!FF.canSpeak;
+  const k=$('after-kicker');
+  if(who){ k.dataset.team=g.pos%g.hoppers.length; k.innerHTML=kickerHTML(`Well hopped, ${who}!`); }
+  else{ delete k.dataset.team; k.textContent=FF.pick(['Well hopped!','Hop, hop, hooray!','Super hopping!']); }
+  const last=g.pos>=g.calls.length-1;
+  FF.setLabel($('next'), last ? 'See our stars' : 'Next call');
+  setState('after',$('next'));
+  if(fresh) setTimeout(()=>{ if(g.state==='after') talk(w.say); },350);
+  else talk(w.say);
+  FF.announce(w.show);
+}
+function showWords(){
+  if(g.state!=='after') return;
+  const ex=examplesOf(callNow());
+  if(!ex.length) return;
+  const box=$('examples');
+  box.innerHTML=ex.map(x=>`<span class="pic">${emo(x.p)}<span class="pic-word">${FF.esc(x.w)}</span></span>`).join('');
+  box.hidden=false;
+  talk(ex.map(x=>FF.cap(x.w)).join('. ')+'.',{rate:.85});
+  FF.announce(ex.map(x=>x.w).join(', '));
+}
+/* Light the dots one by one and count them out loud */
+function countAlong(){
+  if(g.state!=='after') return;
+  stopCount();
+  const cells=[...$('after-art').querySelectorAll('.dot:not(.d-x)')].map(d=>d.parentElement);
+  if(!cells.length) return;
+  let k=0;
+  const step=()=>{
+    if(k>0) cells[k-1].classList.remove('lit');
+    if(k>=cells.length){ stopCount(); return; }
+    cells[k].classList.add('lit');
+    k++;
+    if(settings.speak && FF.canSpeak) FF.say(String(k),{rate:1.1}); else FF.sfx('count');
+    if(k===cells.length) FF.announce(`${k}!`);
+  };
+  step();
+  counting=setInterval(step,850);
+}
+function nextCall(){
+  if(g.state!=='after') return;
+  if(g.pos>=g.calls.length-1){ finish(); return; }
+  g.pos++;
+  g.phase='call';
+  saveGame();
+  showCall();
+}
+
+/* ============================================================
+   CARDS: on paper, or to copy by hand
+   ============================================================ */
+function cardsFor(c){
+  if(c.mode==='sounds' || c.mode==='names') return lettersOf(c).map(l=>c.caps ? l.toUpperCase() : l);
+  return (c.mode==='numbers' ? range(0,c.range) : range(1,c.sumMax)).map(String);   // no sum has 0 for an answer
+}
+function cardsName(c){
+  const list=cardsFor(c);
+  if(c.mode==='sounds' || c.mode==='names'){
+    const kind=c.caps ? 'capital letter' : 'lowercase letter';
+    return c.set==='starter' ? `${list.length} ${kind} cards: ${list.join(' ')}` : `26 ${kind} cards, ${list[0]} to ${list[25]}`;
+  }
+  return `${list.length} number cards, ${list[0]} to ${list[list.length-1]}`;
+}
+const conf=()=>g.live ? g : settings;
+function openCards(){
+  const c=conf();
+  $('cards-sub').textContent=`You need ${cardsName(c)}.`;
+  $('cgrid').innerHTML=cardsFor(c).map(t=>fcard(t,{mini:true})).join('');
+  $('cgrid').setAttribute('aria-label',`The cards to make: ${cardsFor(c).join(', ')}`);
+  FF.openDialog($('cards'),$('cards').querySelector('[data-close]'));
+}
+function printCards(){
+  const c=conf(), list=cardsFor(c), per=6, pages=[];
+  for(let i=0;i<list.length;i+=per) pages.push(list.slice(i,i+per));
+  const sub=FF.cap(cardsName(c).replace(/:.*/,''));
+  FF.print(pages.map((p,k)=>`<section class="p-page">${FF.printHead('Letter Hop cards',`${sub} · Sheet ${k+1} of ${pages.length}`)}`+
+    (k===0 ? '<p class="p-note">Cut along the dashed lines. Keep the short line at the bottom of each card, so b and d (or 6 and 9) don’t get mixed up. Tape the cards down on a smooth floor.</p>' : '')+
+    `<div class="p-grid" style="--cols:2;--card-h:${k===0?74:78}mm">`+
+    p.map(t=>`<div class="p-card"><span class="p-glyph"${t.length>1?' style="font-size:130pt"':''}>${FF.esc(t)}</span><span class="p-base"></span></div>`).join('')+
+    '</div></section>').join(''));
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const c=settings;
+  Object.assign(g,{mode:c.mode,set:c.set,caps:c.caps,range:c.range,sumMax:c.sumMax,listen:c.listen,big:c.big,
+    hoppers:c.turns==='turns' ? FF.teamsFrom(c.names,c.hoppers,k=>`Hopper ${k+1}`).map(h=>h.name) : [],
+    pos:0,hops:0,phase:'call',done:false});
+  g.calls=makeCalls(g,c.length);
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{mode:saved.mode,set:saved.set,caps:!!saved.caps,range:saved.range,sumMax:saved.sumMax,listen:!!saved.listen,big:!!saved.big,
+    hoppers:saved.hoppers.slice(),calls:saved.calls.map(c=>({...c})),pos:saved.pos,hops:saved.hops,phase:saved.phase,done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(g.phase==='after') showAfter(false); else showCall();
+}
+function leaveGame(){
+  stopCount(); FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  stopCount(); FF.stopSpeech();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const n=g.hops, letters=g.mode==='sounds' || g.mode==='names';
+  $('final-title').textContent='Hop, hop, hooray!';
+  $('final-sub').textContent = g.hoppers.length>1
+    ? `${FF.listNames(g.hoppers)} made ${FF.plural(n,'hop','hops')} and earned ${FF.plural(n,'star','stars')} together.`
+    : `${FF.plural(n,'hop','hops')} and ${FF.plural(n,'star','stars')}. Every hop is great practice!`;
+  $('final-stars').innerHTML=range(1,n).map(()=>`<svg viewBox="0 0 24 24">${STAR}</svg>`).join('');
+  /* The cards they hopped to, once each, in order */
+  const seen=[];
+  g.calls.slice(0,n).forEach(c=>{
+    const a=c.k==='spell' ? [...c.w] : [String(answer(c))];
+    a.forEach(x=>{ x=letters ? lc(x) : x; if(!seen.includes(x)) seen.push(x); });
+  });
+  if(!letters) seen.sort((x,y)=>x-y);
+  $('done-label').textContent = letters ? 'Letters you hopped to' : 'Numbers you hopped to';
+  $('done').innerHTML=seen.map(t=>fcard(t,{mini:true})).join('');
+  $('done').setAttribute('aria-label',seen.join(', '));
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${$('final-sub').textContent}`);
+  FF.sfx('end');
+  FF.celebrate(['--t1','--t2','--t3','--t4']);
+  talk(`Hop, hop, hooray! You earned ${FF.plural(n,'star','stars')}!`);
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    call: {enter:'hopped', r:'say-call', s:'swap', k:'open-cards'},
+    after:{enter:'next', r:'say-after', w:'words', c:'count', k:'open-cards'}
+  },
+  state:()=>g.state,
+  live:()=>g.live
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('hlist'), add:$('add-hopper'), names:()=>settings.names, max:MAX_HOPPERS, min:1, maxLen:14, teams:true,
+  count:()=>settings.hoppers, setCount:n=>{ settings.hoppers=n; },
+  placeholder:k=>`Hopper ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintMode(){
+  const m=settings.mode, letters=m==='sounds' || m==='names';
+  $('mode-hint').textContent=MODES[m];
+  $('big-hint').textContent=BIG[m];
+  $('set-field').hidden=!letters;
+  $('case-field').hidden=!letters;
+  $('range-field').hidden=m!=='numbers';
+  $('sum-field').hidden=m!=='sums';
+  $('names-field').hidden=settings.turns!=='turns';
+  $('need-cards').textContent=FF.cap(cardsName(settings));
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const what={sounds:'Letter sounds',names:'Letter names',numbers:'Numbers',sums:'Sums'}[saved.mode];
+  $('resume-score').textContent=`${what} · ${FF.plural(saved.hops,'star','stars')} · Call ${saved.pos+1} of ${saved.calls.length}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="mode"][value="${settings.mode}"]`).checked=true;
+  document.querySelector(`input[name="set"][value="${settings.set}"]`).checked=true;
+  document.querySelector(`input[name="case"][value="${settings.caps?'upper':'lower'}"]`).checked=true;
+  document.querySelector(`input[name="range"][value="${settings.range}"]`).checked=true;
+  document.querySelector(`input[name="summax"][value="${settings.sumMax}"]`).checked=true;
+  document.querySelector(`input[name="turns"][value="${settings.turns}"]`).checked=true;
+  document.querySelector(`input[name="length"][value="${settings.length}"]`).checked=true;
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-listen').checked=settings.listen;
+  $('sw-big').checked=settings.big;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintMode(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+function radios(name,fn){
+  document.querySelectorAll(`input[name="${name}"]`).forEach(r=>r.addEventListener('change',()=>{ fn(r.value); paintMode(); store(); }));
+}
+radios('mode',v=>{ settings.mode=v; });
+radios('set',v=>{ settings.set=v; });
+radios('case',v=>{ settings.caps=v==='upper'; });
+radios('range',v=>{ settings.range=+v; });
+radios('summax',v=>{ settings.sumMax=+v; });
+radios('turns',v=>{ settings.turns=v; });
+radios('length',v=>{ settings.length=+v; });
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('Hop to the sound at the start of bus. Bus!',{rate:.9}); });
+$('sw-listen').addEventListener('change',e=>{ settings.listen=e.target.checked; store(); });
+$('sw-big').addEventListener('change',e=>{ settings.big=e.target.checked; store(); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('hop'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('print-cards').addEventListener('click',printCards);
+$('make-cards').addEventListener('click',openCards);
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-cards').addEventListener('click',openCards);
+$('cards-print').addEventListener('click',printCards);
+$('hopped').addEventListener('click',hopped);
+$('say-call').addEventListener('click',e=>{ FF.say(callSpeech(),{rate:.9}); FF.backToMain(e); });
+$('swap').addEventListener('click',swapCall);
+$('next').addEventListener('click',nextCall);
+$('words').addEventListener('click',e=>{ showWords(); FF.backToMain(e); });
+$('count').addEventListener('click',e=>{ countAlong(); FF.backToMain(e); });
+$('say-after').addEventListener('click',e=>{ stopCount(); FF.say(afterWords(callNow()).say,{rate:.9}); FF.backToMain(e); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

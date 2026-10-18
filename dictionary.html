@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>The Dictionary Game</title>
+<meta name="description" content="The reader picks a strange but real word, everyone writes a pretend meaning, and you vote for the real one. Score for finding it, or for fooling everyone else. For ages 12 and up. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   THE DICTIONARY GAME
+   A dictionary entry on cream card for the word, numbered
+   meanings to choose from, and a hand-over screen whenever the
+   phone goes to one person only.
+   ============================================================ */
+.crest .k-book{fill:var(--navy)}
+.crest .k-page{fill:#fbf5e8;stroke:#d9c496;stroke-width:1.2}
+.crest .k-line{fill:none;stroke:#c9b48a;stroke-width:2.2;stroke-linecap:round}
+.crest .k-word{fill:#1f3a5f}
+.crest .k-tick{fill:none;stroke:var(--good);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.crest .k-q{fill:var(--gold)}
+
+/* A dictionary entry */
+.entry .d-word{font-family:var(--serif);font-size:2.25rem;font-weight:700;line-height:1.1;color:var(--navy);overflow-wrap:anywhere}
+.entry .d-say{font-size:1rem;font-weight:700;letter-spacing:.04em;color:var(--ink-2)}
+.entry .d-pos{font-family:var(--serif);font-style:italic;font-size:1.0625rem;color:var(--gold)}
+.entry .d-def{font-family:var(--serif);font-size:1.375rem;line-height:1.35;color:var(--ink)}
+.entry .d-spell{font-size:.875rem;font-weight:700;letter-spacing:.12em;color:var(--ink-2);overflow-wrap:anywhere}
+.secret{display:inline-flex;align-items:center;gap:6px}
+.secret svg{width:16px;height:16px}
+
+/* Tips for a good fake */
+.tips-box{display:flex;flex-direction:column;gap:var(--s1)}
+.tips-box ul{padding-left:1.1em;display:flex;flex-direction:column;gap:2px}
+
+/* Numbered meanings */
+.defs{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.defs li{
+  display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  font-family:var(--serif);font-size:1.1875rem;line-height:1.35;
+}
+.nb-badge{
+  flex:none;min-width:2em;height:2em;border-radius:var(--rf);display:inline-flex;align-items:center;justify-content:center;
+  background:var(--navy);color:var(--bg);font-family:var(--ff);font-size:.9375rem;font-weight:800;margin-top:-1px;
+}
+.defs.small li{font-size:1rem;padding:var(--s2) var(--s3)}
+.defs.small .nb-badge{min-width:1.75em;height:1.75em;font-size:.8125rem}
+
+/* The reader's own lists: the reading order, or checking what was typed */
+.olist{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.orow{
+  display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s3);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+}
+.orow .who{flex:1;min-width:0;font-weight:800;font-size:1.0625rem}
+.orow .who small{display:block;font-weight:600;font-size:.875rem;color:var(--ink-2);font-family:var(--serif);font-style:italic}
+.orow[data-real="true"]{background:var(--good-soft);border-color:var(--good)}
+.orow[data-real="true"] .nb-badge{background:var(--good)}
+.orow[data-out="true"]{background:var(--sunken);border-style:dashed}
+.orow[data-out="true"] .nb-badge{background:var(--line-strong)}
+.orow .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.close-btn{
+  flex:none;min-height:40px;padding:var(--s1) var(--s3);border-radius:var(--rf);cursor:pointer;
+  font-size:.8125rem;font-weight:800;background:var(--surface);border:1.5px solid var(--line-strong);color:var(--ink-2);
+}
+.close-btn[aria-pressed="true"]{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.crow{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.crow-head{display:flex;align-items:center;gap:var(--s2);font-weight:800}
+.crow-head .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.crow-head .nm{flex:1;min-width:0}
+.crow textarea.input{min-height:64px;font-family:var(--serif);font-weight:400;font-size:1.0625rem}
+.crow[data-out="true"]{background:var(--sunken);border-style:dashed}
+.crow[data-out="true"] textarea{opacity:.5}
+.real-row{padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--good-soft);border:1px solid var(--good)}
+.real-row .label{color:var(--good);display:block;margin-bottom:2px}
+.real-row p{font-family:var(--serif);font-size:1.0625rem}
+
+/* Typing a fake */
+.type-word{font-family:var(--serif);font-size:1.75rem;font-weight:700;color:var(--navy);overflow-wrap:anywhere}
+#fake-text{min-height:120px;font-family:var(--serif);font-size:1.25rem;font-weight:400;line-height:1.4}
+
+/* Votes */
+.vrows{display:flex;flex-direction:column;gap:var(--s2)}
+.vrow{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.vrow .v-name{display:flex;align-items:center;gap:var(--s2);width:7.5em;flex:none;min-width:0;font-weight:800}
+.vrow .v-name span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.nums{flex:1;display:flex;flex-wrap:wrap;gap:var(--s1)}
+.num-btn{
+  min-width:44px;height:44px;padding:0 var(--s2);border-radius:var(--r1);cursor:pointer;
+  font-size:1.125rem;font-weight:800;background:var(--sunken);border:1.5px solid transparent;color:var(--ink);
+}
+.num-btn[aria-pressed="true"]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.num-btn:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+@media (hover:hover){ .num-btn:hover:not(:disabled):not([aria-pressed="true"]){border-color:var(--line-strong)} }
+.picks{display:flex;flex-direction:column;gap:var(--s2)}
+.pick{
+  display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s3) var(--s4);min-height:60px;text-align:left;cursor:pointer;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r2);
+  font-family:var(--serif);font-size:1.1875rem;line-height:1.35;color:var(--ink);
+}
+.pick:disabled{opacity:.45;cursor:not-allowed}
+.pick .yours{display:block;font-family:var(--ff);font-size:.8125rem;font-weight:800;color:var(--ink-2)}
+@media (hover:hover){ .pick:hover:not(:disabled){border-color:var(--navy)} }
+.picks.nums-only{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.picks.nums-only .pick{justify-content:center;align-items:center;font-family:var(--ff);font-size:1.75rem;font-weight:800;min-height:72px}
+.picks.nums-only .nb-badge{min-width:0;height:auto;background:none;color:inherit;font-size:inherit;margin:0}
+
+/* Who scored what */
+.res{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.res li{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);border-radius:var(--r2);background:var(--tc-soft,var(--surface));border:1px solid var(--tc,var(--line))}
+.res .pts{flex:none;min-width:2.4em;font-size:1.25rem;font-weight:800;color:var(--tc-strong);text-align:center}
+.res .why{flex:1;min-width:0;font-size:.9375rem;line-height:1.35}
+.res .why b{font-weight:800}
+.tally{list-style:none;display:flex;flex-direction:column;gap:2px;font-size:.875rem;color:var(--ink-2)}
+.tally li{display:flex;gap:var(--s2)}
+.tally .tn{flex:none;font-weight:800;color:var(--ink);min-width:1.6em}
+.tally .tt{flex:1;min-width:0}
+
+@media (max-width:380px){
+  .entry .d-word{font-size:2rem}
+  .vrow .v-name{width:6em}
+  .picks.nums-only{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:700px) and (min-height:600px){
+  .entry .d-word{font-size:clamp(2.5rem,6vmin,4.25rem)}
+  .entry .d-say{font-size:clamp(1.0625rem,1.2vmin + 8px,1.375rem)}
+  .entry .d-pos{font-size:clamp(1.125rem,1.4vmin + 8px,1.5rem)}
+  .entry .d-def{font-size:clamp(1.375rem,2.8vmin,2.125rem)}
+  .entry .d-spell{font-size:clamp(.9375rem,1vmin + 6px,1.25rem)}
+  .defs li,.pick{font-size:clamp(1.1875rem,2vmin,1.625rem);padding:var(--s3) var(--s5)}
+  .defs.small li{font-size:clamp(1rem,1.3vmin + 4px,1.25rem);padding:var(--s2) var(--s4)}
+  .nb-badge{font-size:1.0625rem}
+  .orow .who{font-size:1.25rem}
+  .orow .who small{font-size:1rem}
+  .type-word{font-size:clamp(2rem,4vmin,3rem)}
+  .vrow{padding:var(--s3) var(--s4)}
+  .vrow .v-name{font-size:1.125rem;width:9em}
+  .num-btn{min-width:52px;height:52px;font-size:1.375rem}
+  .res .why{font-size:clamp(1rem,1vmin + 8px,1.25rem)}
+  .res .pts{font-size:clamp(1.25rem,2vmin,1.75rem)}
+  .tally{font-size:1rem}
+  .picks.nums-only .pick{font-size:2.25rem;min-height:96px}
+  #s-type,#s-check,#s-order,#s-list,#s-vote,#s-vpick{max-width:860px;width:100%;margin:0 auto}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  #s-reveal .side{max-height:calc(100dvh - 260px);overflow-y:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-12-up.html">&larr; Ages 12 and up</a>
+
+      <header class="masthead">
+        <!-- An open dictionary, three meanings, and a tick by the real one -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <path class="k-book" d="M22 22h58l4 4 4-4h58v66H88l-4 4-4-4H22Z"/>
+          <path class="k-page" d="M27 16h53a4 4 0 0 1 4 4v64a4 4 0 0 0-4-4H27Z"/>
+          <path class="k-page" d="M141 16H88a4 4 0 0 0-4 4v64a4 4 0 0 1 4-4h53Z"/>
+          <text class="k-word" x="34" y="34" font-size="12" font-weight="700" font-family="Georgia, serif" font-style="italic">zarf</text>
+          <path class="k-line" d="M34 44h38M34 54h32M34 64h36M34 74h24"/>
+          <path class="k-line" d="M94 34h34M94 44h40M94 64h34M94 74h28"/>
+          <path class="k-tick" d="M118 51l6 6 12-14"/>
+          <text class="k-q" x="146" y="40" font-size="20" font-weight="800" font-family="Georgia, serif">?</text>
+        </svg>
+        <h1>The Dictionary Game</h1>
+        <p class="lede">The reader finds a strange but real word. Everyone writes a pretend meaning, and then you all vote for the real one.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Vocabulary</li><li>Persuasive writing</li><li>Word roots</li><li>Reading people</li>
+        </ul>
+        <blockquote class="opening">
+          “The preacher sought to find out acceptable words: and that which was written was upright, even words of truth.”
+          <cite>Ecclesiastes 12:10</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Game in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Players</legend>
+        <div class="nlist two" id="plist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-player">+ Add a player</button>
+        <p class="hint">3 to 8 players. Everyone takes a turn as the reader.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Game length</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="laps" id="laps1" value="1"/><label for="laps1">Everyone reads once</label>
+          <input type="radio" name="laps" id="laps2" value="2"/><label for="laps2">Everyone reads twice</label>
+        </div>
+        <p class="hint" id="laps-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pretend meanings</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="collect" id="c-paper" value="paper"/><label for="c-paper">Written on paper</label>
+          <input type="radio" name="collect" id="c-device" value="device"/><label for="c-device">Typed on this device</label>
+        </div>
+        <p class="hint" id="collect-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Votes</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="vote" id="v-together" value="together"/><label for="v-together">All at once</label>
+          <input type="radio" name="vote" id="v-secret" value="secret"/><label for="v-secret">In secret</label>
+        </div>
+        <p class="hint" id="vote-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Writing time</legend>
+        <div class="seg" style="--n:4">
+          <input type="radio" name="secs" id="t0" value="0"/><label for="t0">No timer</label>
+          <input type="radio" name="secs" id="t60" value="60"/><label for="t60">1 min</label>
+          <input type="radio" name="secs" id="t120" value="120"/><label for="t120">2 min</label>
+          <input type="radio" name="secs" id="t180" value="180"/><label for="t180">3 min</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">Ticks at the end of the writing time, and a fanfare for the real meaning.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul id="needs-list">
+          <li>Slips of paper (a sheet torn into 8 strips) and a pen each</li>
+          <li>Somewhere to write where nobody can peek</li>
+        </ul>
+        <button class="btn btn-quiet" type="button" id="print-slips" style="margin:var(--s1) 0 0 calc(-1 * var(--s3))">Print slips to write on</button>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Open the dictionary</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Dictionary Game</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- Hand the device to one person (the reader, a writer or a voter) -->
+    <section class="step" id="s-hand" aria-labelledby="hand-title" hidden>
+      <div class="cover hero" id="hand-cover">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="hand-kicker"></span></p>
+        <h2 id="hand-title"></h2>
+        <p class="lead" id="hand-lead"></p>
+      </div>
+      <div class="side">
+        <button class="btn btn-team big" type="button" id="hand-go"><span class="bl"></span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <p class="tip" id="hand-tip" hidden></p>
+      </div>
+    </section>
+
+    <!-- The reader's word, for the reader only -->
+    <section class="step" id="s-word" aria-labelledby="word-title" hidden>
+      <article class="paper entry hero" id="word-card">
+        <div class="paper-top"><span class="secret"></span><span class="num" id="word-num"></span></div>
+        <p class="d-word" id="w-word"></p>
+        <p class="d-say" id="w-say"></p>
+        <p class="d-pos" id="w-pos"></p>
+        <p class="d-def" id="w-def"></p>
+      </article>
+      <div class="side">
+        <h2 id="word-title"></h2>
+        <p class="lead" id="word-lead"></p>
+        <button class="btn btn-team" type="button" id="hide-word"><span class="bl">Hide it and tell everyone the word</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary" type="button" id="swap-word" aria-keyshortcuts="S"><span class="bl">I know this one: a different word</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+      </div>
+    </section>
+
+    <!-- Everyone writes a pretend meaning -->
+    <section class="step" id="s-write" aria-labelledby="write-title" hidden>
+      <article class="paper entry" id="write-card">
+        <p class="d-word" id="ww-word"></p>
+        <p class="d-say" id="ww-say"></p>
+        <p class="d-spell" id="ww-spell"></p>
+      </article>
+      <div class="stage hero" id="write-stage">
+        <div class="timer" id="timer" data-low="false"></div>
+      </div>
+      <div class="side">
+        <h2 id="write-title">Everyone, write a pretend meaning</h2>
+        <div class="tip tips-box">
+          <span class="label">Make it convincing</span>
+          <ul id="tips-list"></ul>
+        </div>
+        <button class="btn btn-primary" type="button" id="written"><span class="bl">Everyone’s done</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Typing a fake, one person at a time -->
+    <section class="step single" id="s-type" aria-labelledby="type-title" hidden>
+      <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="type-kicker"></span></p>
+      <h2 id="type-title"></h2>
+      <p class="type-word" id="type-word"></p>
+      <label class="sr-only" for="fake-text">Your pretend meaning</label>
+      <textarea class="input" id="fake-text" maxlength="160" rows="3" autocomplete="off" placeholder="a small lantern carried by Scottish shepherds"></textarea>
+      <p class="hint" id="type-hint">Just the meaning, short and plain, the way a dictionary says it.</p>
+      <button class="btn btn-team" type="button" id="type-done" disabled><span class="bl">Hide it and pass it on</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- The reader checks the typed meanings -->
+    <section class="step single" id="s-check" aria-labelledby="check-title" hidden>
+      <h2 id="check-title"></h2>
+      <p class="lead">Fix any spelling that would give a fake away. If one says the real meaning, tap <b>Too close</b>: that player scores 2 and it’s left out.</p>
+      <div class="real-row"><span class="label">The real meaning</span><p id="check-real"></p></div>
+      <div class="olist" id="check-list"></div>
+      <button class="btn btn-primary" type="button" id="mix-in"><span class="bl">Mix them in with the real one</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- On paper: the reader's reading order -->
+    <section class="step single" id="s-order" aria-labelledby="order-title" hidden>
+      <h2 id="order-title"></h2>
+      <p class="lead" id="order-lead"></p>
+      <ol class="olist" id="order-list"></ol>
+      <p class="hint" id="order-hint">Someone wrote the real meaning? Tap <b>Too close</b> for them: they score 2 and their slip is left out.</p>
+      <button class="btn btn-primary" type="button" id="order-done"><span class="bl">We’ve heard them all: vote</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- On this device: all the meanings, numbered -->
+    <section class="step single" id="s-list" aria-labelledby="list-title" hidden>
+      <h2 id="list-title"></h2>
+      <p class="lead" id="list-lead"></p>
+      <ol class="defs" id="defs"></ol>
+      <button class="btn btn-primary" type="button" id="list-done"><span class="bl">Time to vote</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- Everyone votes at once -->
+    <section class="step single" id="s-vote" aria-labelledby="vote-title" hidden>
+      <h2 id="vote-title">Which is the real meaning?</h2>
+      <p class="lead" id="vote-lead"></p>
+      <ol class="defs small" id="vote-defs"></ol>
+      <div class="vrows" id="vrows"></div>
+      <p class="err" id="vote-err" role="alert" hidden></p>
+      <button class="btn btn-primary" type="button" id="votes-done" disabled><span class="bl">Show the real meaning</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- A secret vote -->
+    <section class="step single" id="s-vpick" aria-labelledby="vpick-title" hidden>
+      <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="vpick-kicker"></span></p>
+      <h2 id="vpick-title"></h2>
+      <div class="picks" id="picks"></div>
+    </section>
+
+    <!-- The real meaning, and who fooled whom -->
+    <section class="step" id="s-reveal" aria-labelledby="reveal-line" hidden>
+      <p class="reveal-line top" id="reveal-line"></p>
+      <article class="paper entry hero" id="reveal-card">
+        <div class="paper-top"><span>The real meaning</span><span class="num" id="reveal-num"></span></div>
+        <p class="d-word" id="r-word"></p>
+        <p class="d-say" id="r-say"></p>
+        <p class="d-pos" id="r-pos"></p>
+        <p class="d-def" id="r-def"></p>
+      </article>
+      <div class="side">
+        <ul class="res" id="res"></ul>
+        <ul class="tally" id="tally" aria-label="Every meaning and who chose it"></ul>
+        <button class="btn btn-primary" type="button" id="next-round"><span class="bl">Next round</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Scores</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="scroll" style="margin-top:var(--s2)"><div class="srows" id="srows" style="margin-top:0"></div></div>
+    <p class="hint">Use − and + to fix a score.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“The preacher sought to find out acceptable words: and that which was written was upright, even words of truth.” <cite>Ecclesiastes 12:10</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>The reader looks at a strange but real word and its meaning, on their own. Everyone else looks away.</li>
+          <li>The reader says the word and spells it. Everyone else writes a pretend meaning that sounds real. The reader copies out the real one.</li>
+          <li>The reader reads all the meanings aloud, mixed together and numbered, twice through, with a straight face.</li>
+          <li>Everyone except the reader votes for the meaning they think is real. You can’t vote for your own!</li>
+          <li>The reader reveals the real meaning. Then the next player becomes the reader.</li>
+        </ol>
+        <h3 class="label">Scoring</h3>
+        <ul class="tips">
+          <li><b>2 points</b> if you vote for the real meaning.</li>
+          <li><b>1 point</b> for every vote your pretend meaning gets.</li>
+          <li><b>3 points</b> for the reader if nobody finds the real meaning.</li>
+          <li>Wrote the real meaning (or close enough)? The reader gives you <b>2 points</b> and leaves your slip out.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Writing a good fake</h3>
+        <ul class="tips">
+          <li>Sound like a dictionary: start with <b>noun</b>, <b>verb</b> or <b>adjective</b>, and keep it short and plain.</li>
+          <li>Add a small, real-sounding detail: “in old Scotland”, “used of birds”, “a kind of rope”.</li>
+          <li>Give an example, like “as in ‘the sailors hauled it aboard’”.</li>
+          <li>Listen to the word. Does it sound like an animal, a tool or a feeling? Use that.</li>
+          <li>Readers: read every slip the same way, even the silly ones.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Younger players can team up with a grown-up and write one fake together.</li>
+          <li>Funny fakes are welcome! A laugh is worth more than a point.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button. <b>S</b> swaps the reader’s word.</li>
+          <li>Secret votes: <b>1</b> to <b>9</b> pick a meaning.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Each word is [word, part of speech, how to say it, meaning].
+   Real words with one clear meaning, checked against standard
+   dictionaries. Add new words at the end, so the "already used"
+   list stays right.
+   ============================================================ */
+const WORDS=[
+  ['snollygoster','noun','SNOL-ee-gos-ter','a shrewd person with no principles, especially a politician'],
+  ['bumbershoot','noun','BUM-ber-shoot','an umbrella'],
+  ['lollygag','verb','LOL-ee-gag','to waste time by fooling around; to dawdle'],
+  ['collywobbles','noun','KOL-ee-wob-ulz','a stomach ache, or a fluttery, nervous feeling in the stomach'],
+  ['widdershins','adverb','WID-er-shinz','in the direction opposite to the sun’s path; counterclockwise'],
+  ['deasil','adverb','DEE-zul','in the same direction as the sun’s path; clockwise'],
+  ['absquatulate','verb','ab-SKWOCH-uh-layt','to leave in a hurry; to run off'],
+  ['borborygmus','noun','bor-buh-RIG-mus','a rumbling or gurgling sound from the stomach'],
+  ['flibbertigibbet','noun','FLIB-er-tee-jib-it','a silly, flighty person who chatters too much'],
+  ['hornswoggle','verb','HORN-swog-ul','to trick or cheat someone'],
+  ['mumpsimus','noun','MUMP-sih-mus','a person who sticks to a wrong idea or habit, even after being shown it is wrong'],
+  ['ultracrepidarian','noun','ul-truh-krep-ih-DAIR-ee-un','a person who gives opinions on things they know nothing about'],
+  ['quidnunc','noun','KWID-nunk','a nosy person who always wants to know the latest news and gossip'],
+  ['sesquipedalian','adjective','ses-kwih-pih-DAY-lee-un','fond of using long words'],
+  ['agelast','noun','AJ-uh-last','a person who never laughs'],
+  ['erinaceous','adjective','er-ih-NAY-shus','like a hedgehog'],
+  ['gongoozler','noun','gon-GOOZ-ler','a person who idly watches the boats on a canal'],
+  ['hobbledehoy','noun','HOB-ul-dee-hoy','an awkward, gawky young man'],
+  ['jentacular','adjective','jen-TAK-yuh-ler','having to do with breakfast'],
+  ['pandiculation','noun','pan-dik-yuh-LAY-shun','stretching and yawning, especially when you have just woken up'],
+  ['valetudinarian','noun','val-ih-too-dih-NAIR-ee-un','a person who worries all the time about their health'],
+  ['yex','verb','YEKS','to hiccup'],
+  ['zarf','noun','ZARF','a holder, often of decorated metal, for a coffee cup with no handle'],
+  ['abecedarian','noun','ay-bee-see-DAIR-ee-un','a person learning the alphabet; a beginner'],
+  ['bloviate','verb','BLOH-vee-ayt','to talk on and on in a pompous, boastful way'],
+  ['gobemouche','noun','gohb-MOOSH','a gullible person who believes everything they hear'],
+  ['hebetude','noun','HEB-ih-tood','dullness of mind; sluggishness'],
+  ['jackanapes','noun','JAK-uh-nayps','a cheeky, impertinent person, especially a mischievous child'],
+  ['mondegreen','noun','MON-dih-green','a misheard word or phrase, especially in a song'],
+  ['pettifogger','noun','PET-ee-fog-er','a person who argues over small, unimportant details'],
+  ['quire','noun','KWIRE','a set of 24 or 25 sheets of paper'],
+  ['smellfungus','noun','SMEL-fung-gus','a person who finds fault with everything; a grumbler'],
+  ['tatterdemalion','noun','tat-er-dih-MAYL-yun','a person dressed in ragged clothes'],
+  ['xenial','adjective','ZEE-nee-ul','having to do with hospitality between a host and a guest'],
+  ['yclept','adjective','ih-KLEPT','named; called (an old word)'],
+  ['zugzwang','noun','ZUG-zwang','in chess, a position in which any move a player makes will make things worse'],
+  ['apricity','noun','uh-PRIS-ih-tee','the warmth of the sun in winter'],
+  ['bibliopole','noun','BIB-lee-oh-pohl','a seller of books, especially rare ones'],
+  ['cachinnate','verb','KAK-ih-nayt','to laugh loudly'],
+  ['fanfaronade','noun','fan-fair-uh-NAYD','empty boasting; bluster'],
+  ['gallimaufry','noun','gal-uh-MAW-free','a jumble of different things; a hodgepodge'],
+  ['jobbernowl','noun','JOB-er-nohl','a foolish person; a blockhead'],
+  ['kenspeckle','adjective','KEN-spek-ul','easy to recognize because it stands out (a Scottish word)'],
+  ['nidifugous','adjective','nih-DIF-yuh-gus','(of baby birds) leaving the nest soon after hatching'],
+  ['omphaloskepsis','noun','om-fuh-loh-SKEP-sis','gazing at your own belly button as a way of thinking deeply'],
+  ['tergiversate','verb','ter-JIV-er-sayt','to keep changing your mind, or to dodge giving a straight answer'],
+  ['velleity','noun','veh-LEE-ih-tee','a wish so slight that you never act on it'],
+  ['williwaw','noun','WIL-ee-waw','a sudden, violent gust of cold wind blowing down from mountains to the sea'],
+  ['crwth','noun','KROOTH','an ancient Celtic stringed instrument played with a bow'],
+  ['cwm','noun','KOOM','a bowl-shaped hollow at the head of a mountain valley'],
+  ['gewgaw','noun','GYOO-gaw','a showy trinket of little value'],
+  ['inglenook','noun','ING-gul-nook','a cosy corner beside a fireplace'],
+  ['kakemono','noun','kah-keh-MOH-noh','a Japanese painting or piece of writing on a scroll, hung on a wall'],
+  ['lagniappe','noun','LAN-yap','a small extra gift given to a customer with what they bought'],
+  ['paraph','noun','PAIR-uf','a flourish or squiggle added to the end of a signature'],
+  ['ullage','noun','UL-ij','the amount by which a bottle or barrel falls short of being full'],
+  ['zenzizenzizenzic','noun','zen-zih-zen-zih-ZEN-zik','a number raised to the eighth power (an old word from mathematics)'],
+  ['aglet','noun','AG-lit','the plastic or metal tip on the end of a shoelace'],
+  ['armscye','noun','ARM-sy','the armhole of a piece of clothing'],
+  ['ferrule','noun','FAIR-ul','a metal ring or cap on the end of a handle or stick, like the band that holds a pencil’s eraser'],
+  ['lunula','noun','LOON-yuh-luh','the pale half-moon shape at the base of a fingernail'],
+  ['philtrum','noun','FIL-trum','the groove between your nose and your upper lip'],
+  ['glabella','noun','gluh-BEL-uh','the smooth spot between your eyebrows'],
+  ['griffonage','noun','GRIF-uh-nij','careless, hard-to-read handwriting'],
+  ['fipple','noun','FIP-ul','the wooden plug in the mouthpiece of a recorder or tin whistle that steers the air'],
+  ['interrobang','noun','in-TAIR-uh-bang','a punctuation mark (‽) that combines a question mark and an exclamation mark'],
+  ['octothorpe','noun','OK-tuh-thorp','the symbol #'],
+  ['pilcrow','noun','PIL-kroh','the paragraph mark ¶'],
+  ['kerf','noun','KERF','the slit or groove made by a saw'],
+  ['snath','noun','SNATH','the long handle of a scythe'],
+  ['muntin','noun','MUN-tin','a strip of wood or metal between the panes of glass in a window'],
+  ['newel','noun','NOO-ul','the post at the top or bottom of a staircase that holds up the handrail'],
+  ['finial','noun','FIN-ee-ul','an ornament on the very top of a spire, a lamp or a fence post'],
+  ['vambrace','noun','VAM-brays','a piece of armour that protects the forearm'],
+  ['skirl','noun','SKURL','the high, shrill sound of bagpipes'],
+  ['susurrus','noun','soo-SUR-us','a soft whispering or rustling sound'],
+  ['tintinnabulation','noun','tin-tih-nab-yuh-LAY-shun','the ringing of bells'],
+  ['syzygy','noun','SIZ-ih-jee','the lining up of three bodies in space, such as the Sun, the Moon and the Earth'],
+  ['gnomon','noun','NOH-mon','the part of a sundial that casts the shadow'],
+  ['orrery','noun','OR-er-ee','a moving model of the planets going around the Sun'],
+  ['lucubration','noun','loo-kyoo-BRAY-shun','hard study, especially late at night'],
+  ['matutinal','adjective','muh-TOO-tih-nul','happening in the morning'],
+  ['brumal','adjective','BROO-mul','having to do with winter; wintry'],
+  ['sennight','noun','SEN-ite','a week (an old word: seven nights)'],
+  ['ort','noun','ORT','a scrap of food left over after a meal'],
+  ['spurtle','noun','SPUR-tul','a wooden stick for stirring porridge'],
+  ['firkin','noun','FER-kin','a small barrel, holding about a quarter of a regular barrel'],
+  ['mizzle','verb','MIZ-ul','to rain in very fine drops; to drizzle'],
+  ['sastruga','noun','sas-TROO-guh','a long ridge of hard snow carved by the wind'],
+  ['graupel','noun','GROW-pul','soft hail: small, soft pellets of snow'],
+  ['virga','noun','VER-guh','streaks of rain that fall from a cloud but dry up before they reach the ground'],
+  ['drumlin','noun','DRUM-lin','a long, smooth, oval hill shaped by a glacier'],
+  ['esker','noun','ES-ker','a long, winding ridge of sand and gravel left by a stream under a melting glacier'],
+  ['pingo','noun','PING-goh','a dome-shaped hill with a core of ice, found in the Arctic'],
+  ['nunatak','noun','NUN-uh-tak','a mountain peak that sticks up through a glacier or an ice sheet'],
+  ['lemniscate','noun','lem-NIS-kit','a figure-eight curve, like the infinity sign ∞'],
+  ['vexillology','noun','vek-sih-LOL-uh-jee','the study of flags'],
+  ['deltiology','noun','del-tee-OL-uh-jee','collecting and studying postcards'],
+  ['funambulist','noun','fyoo-NAM-byuh-list','a tightrope walker'],
+  ['tonsorial','adjective','ton-SOR-ee-ul','having to do with barbers or haircutting'],
+  ['lagomorph','noun','LAG-uh-morf','an animal of the rabbit family, such as a rabbit, a hare or a pika'],
+  ['quahog','noun','KOH-hog','a thick-shelled clam from the Atlantic coast of North America'],
+  ['geoduck','noun','GOO-ee-duck','a very large clam with a long neck, from the Pacific coast of North America'],
+  ['kinkajou','noun','KING-kuh-joo','a rainforest animal related to the raccoon, with a long tail that can grip branches'],
+  ['spillikins','noun','SPIL-ih-kinz','the game of pick-up sticks'],
+  ['mountebank','noun','MOWN-tuh-bank','a swindler, especially one who once sold fake medicines from a stage'],
+  ['popinjay','noun','POP-in-jay','a vain person who shows off and chatters'],
+  ['ninnyhammer','noun','NIN-ee-ham-er','a fool; a silly person'],
+  ['taradiddle','noun','TAIR-uh-did-ul','a small, silly lie; a fib'],
+  ['flapdoodle','noun','FLAP-doo-dul','nonsense'],
+  ['foozle','verb','FOO-zul','to do something clumsily, especially to make a bad shot in golf'],
+  ['mulligrubs','noun','MUL-ih-grubz','a grumpy, gloomy mood'],
+  ['dumbledore','noun','DUM-bul-dor','a bumblebee (an old country word)'],
+  ['blatherskite','noun','BLATH-er-skyte','a person who talks a lot of nonsense'],
+  ['fribble','noun','FRIB-ul','a silly person who wastes time on unimportant things'],
+  ['crambo','noun','KRAM-boh','a game in which one player gives a word or line, and the others must find rhymes for it'],
+  ['logomachy','noun','loh-GOM-uh-kee','an argument about words'],
+  ['paronomasia','noun','pair-uh-noh-MAY-zhuh','a pun; playing with words that sound alike'],
+  ['tmesis','noun','tuh-MEE-sis','putting a word in the middle of another word, as in “abso-blooming-lutely”'],
+  ['logophile','noun','LOG-uh-file','a lover of words'],
+  ['cynosure','noun','SY-nuh-shoor','someone or something that everyone looks at; the centre of attention'],
+  ['coruscate','verb','KOR-uh-skayt','to sparkle or flash'],
+  ['clepsydra','noun','KLEP-sih-druh','an ancient clock that measured time by the flow of water'],
+  ['virgule','noun','VER-gyool','the slanted line / used in writing, as in “and/or”'],
+  ['boustrophedon','noun','boo-struh-FEE-don','writing in which the lines go left to right, then right to left, the way an ox ploughs a field'],
+  ['palimpsest','noun','PAL-imp-sest','a page that was scraped clean and written on again, with traces of the old writing still showing'],
+  ['incunabulum','noun','in-kyoo-NAB-yuh-lum','a book printed before the year 1501'],
+  ['scriptorium','noun','skrip-TOR-ee-um','a room in a monastery where monks copied books by hand'],
+  ['ptarmigan','noun','TAR-mih-gun','a grouse of cold northern places, whose feathers turn white in winter'],
+  ['horripilation','noun','hor-ip-ih-LAY-shun','goosebumps: hair standing up on the skin from cold or fear'],
+  ['quincunx','noun','KWIN-kunks','five things arranged with one at each corner of a square and one in the middle, like the five on a die'],
+  ['cattywampus','adjective','KAT-ee-wom-pus','crooked; not lined up straight']
+];
+const TIPS=[
+  'Start with “noun”, “verb” or “adjective”.',
+  'Keep it short and plain, like a real dictionary.',
+  'Add a small detail: “in old Scotland”, “used of birds”.',
+  'Listen to the word: does it sound like an animal, a tool or a mood?',
+  'Write your name on the back of your slip.'
+];
+const COLLECTS={
+  paper:'Everyone writes on a slip and hands it to the reader, who reads them all aloud.',
+  device:'Pass this device round and type your pretend meaning while nobody looks. Then everyone sees them all, numbered.'
+};
+const VOTES={
+  together:'On the count of three, everyone holds up fingers for their choice, and the reader taps them in.',
+  secret:'Pass this device round, and each player taps their vote while nobody looks.'
+};
+const TIMES=[0,60,120,180];
+const MIN_PLAYERS=3, MAX_PLAYERS=8;
+
+const EYE='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+/* A meaning as it's shown: capital first letter, no full stop, so nothing gives the real one away */
+const tidy=s=>{ s=String(s).trim().replace(/\s+/g,' ').replace(/[.。]+$/,''); return s ? FF.cap(s) : s; };
+/* Typed fakes lose a leading "noun:" or "verb." so they look like the real one on screen */
+const meaningOnly=s=>tidy(String(s).trim().replace(/^(?:(?:noun|verb|adjective|adverb|adj|adv)\s*[:.,;–—-]|[nv]\s*[:.])\s*/i,''));
+const spell=w=>w.toUpperCase().split('').join('-');
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='dictionaryGame';
+const settings={names:[],players:4,laps:1,collect:'paper',vote:'together',secs:120,sound:true};
+let saved=null, seen=[];
+const g={live:false,state:'',players:[],laps:1,collect:'paper',vote:'together',secs:120,round:0,rounds:0,reader:0,word:0,
+  fakes:[],order:[],votes:{},queue:[],qpos:0,hand:null,nextWord:0,voter:-1,done:false};
+
+function validGame(d){
+  return !!d && Array.isArray(d.players) && d.players.length>=MIN_PLAYERS && d.players.length<=MAX_PLAYERS &&
+    d.players.every(p=>p && typeof p.name==='string' && Number.isInteger(p.score) && p.score>=0) &&
+    (d.laps===1 || d.laps===2) && !!COLLECTS[d.collect] && !!VOTES[d.vote] && TIMES.includes(d.secs) &&
+    Number.isInteger(d.rounds) && d.rounds===d.players.length*d.laps &&
+    Number.isInteger(d.round) && d.round>=0 && d.round<d.rounds &&
+    Number.isInteger(d.word) && d.word>=0 && d.word<WORDS.length;
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,MAX_PLAYERS,14);
+  settings.players=FF.int(settings.players,MIN_PLAYERS,MAX_PLAYERS,4);
+  settings.laps=FF.oneOf(+settings.laps,[1,2],1);
+  settings.collect=FF.oneOf(settings.collect,Object.keys(COLLECTS),'paper');
+  settings.vote=FF.oneOf(settings.vote,Object.keys(VOTES),'together');
+  settings.secs=FF.oneOf(+settings.secs,TIMES,120);
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+  seen=Array.isArray(d.seen) ? d.seen.filter(n=>Number.isInteger(n) && n>=0 && n<WORDS.length) : [];
+}
+function store(){ FF.save(KEY,{s:settings,game:saved,seen}); }
+/* A scored round counts as played, so Continue starts the next one with its new word */
+function saveGame(){
+  const scored=g.state==='reveal', round=g.round+(scored?1:0);
+  if(round>=g.rounds){ saved=null; store(); return; }
+  saved={players:g.players.map(p=>({name:p.name,score:p.score})),laps:g.laps,collect:g.collect,vote:g.vote,secs:g.secs,
+    round,rounds:g.rounds,word:scored ? g.nextWord : g.word};
+  store();
+}
+/* The next word nobody has seen lately */
+function drawWord(not){
+  const pool=WORDS.map((w,i)=>i).filter(i=>i!==not);
+  const d=FF.deal(pool,seen);
+  seen=d.seen;
+  seen.push(d.order[0]);
+  return d.order[0];
+}
+
+/* ============================================================
+   SCREENS
+   hand (reader) → word → write → [type…] → check / order →
+   [list] → vote / [vpick…] → reveal
+   ============================================================ */
+const timer=FF.timer($('timer'),{ticks:10,onEnd:timeUp});
+const W=()=>WORDS[g.word];
+const reader=()=>g.players[g.reader];
+
+function setState(name,step,focusEl){
+  g.state=name;
+  FF.step(step||name,focusEl);
+  $('open-scores').disabled = !['hand','write','reveal'].includes(name) || (name==='hand' && g.hand && g.hand.kind!=='reader');
+  paintBoard();
+}
+function paintBoard(){ FF.chips($('board'),g.players,g.reader); }
+FF.mainButton=()=>{
+  const id={hand:'hand-go',word:'hide-word',write:'written',type:'type-done',check:'mix-in',order:'order-done',
+    list:'list-done',vote:'votes-done',reveal:'next-round'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+
+/* ---------- handing the device to one person ---------- */
+function hand(o){
+  g.hand=o;
+  const k=o.who;
+  $('s-hand').dataset.team=k%6;
+  $('hand-kicker').textContent=o.kicker;
+  $('hand-title').textContent=o.title;
+  $('hand-lead').textContent=o.lead;
+  $('hand-tip').hidden=!o.tip;
+  $('hand-tip').textContent=o.tip||'';
+  FF.setLabel($('hand-go'),o.button);
+  setState('hand','hand',$('hand-go'));
+  FF.announce(`${o.title} ${o.lead}`);
+}
+function handGo(){ if(g.state==='hand' && g.hand) g.hand.go(); }
+
+function showReader(){
+  timer.stop();
+  g.fakes=[]; g.order=[]; g.votes={};
+  const r=reader();
+  hand({kind:'reader',who:g.reader,kicker:`Round ${g.round+1} of ${g.rounds}`,title:`${r.name} is the reader`,
+    lead:`Everyone else, look away from the screen. ${r.name}, tap to see your word.`,button:'Show me the word',go:showWord,
+    tip: g.round===0 ? 'The reader finds the word. Everyone else makes up a meaning for it.' : ''});
+}
+function showWord(){
+  const w=W(), r=reader();
+  $('word-card').querySelector('.secret').innerHTML=EYE+'<span>For the reader only</span>';
+  $('word-num').textContent=`Round ${g.round+1}`;
+  $('w-word').textContent=w[0];
+  $('w-say').textContent=w[2];
+  $('w-pos').textContent=w[1];
+  $('w-def').textContent=w[3];
+  $('s-word').dataset.team=g.reader%6;
+  $('word-title').textContent=`Only you can see this, ${r.name}.`;
+  $('word-lead').textContent = g.collect==='paper'
+    ? 'Copy the real meaning onto a slip, so it looks like everyone else’s. Then hide the screen and say the word.'
+    : 'Remember the real meaning. Then hide the screen, say the word, and spell it out.';
+  setState('word','word',$('hide-word'));
+}
+function swapWord(){
+  if(g.state!=='word') return;
+  g.word=drawWord(g.word);
+  saveGame();
+  showWord();
+  FF.announce(`A different word: ${W()[0]}.`);
+}
+function showWrite(){
+  if(g.state!=='word') return;
+  const w=W();
+  $('ww-word').textContent=w[0];
+  $('ww-say').textContent=`Say it: ${w[2]}`;
+  $('ww-spell').textContent=`Spell it: ${spell(w[0])}`;
+  const tips = g.collect==='paper' ? TIPS : ['Write just the meaning, the way a dictionary says it.'].concat(TIPS.slice(1,4));
+  $('tips-list').innerHTML=tips.map(t=>`<li>${FF.esc(t)}</li>`).join('');
+  const timed=!!g.secs;
+  $('s-write').dataset.team=g.reader%6;
+  $('write-stage').hidden=!timed;
+  $('s-write').classList.toggle('fill',timed);
+  $('write-card').classList.toggle('hero',!timed);
+  $('write-card').classList.toggle('top',timed);
+  $('write-title').textContent = g.collect==='paper' ? 'Everyone, write a pretend meaning' : 'Everyone, think of a pretend meaning';
+  FF.setLabel($('written'), g.collect==='paper' ? `Everyone’s done: slips to ${reader().name}` : 'Everyone’s ready to type');
+  setState('write','write',$('written'));
+  if(timed){ timer.start(g.secs); FF.sfx('go'); }
+  FF.announce(`The word is ${w[0]}. Write a pretend meaning.`);
+}
+function timeUp(){
+  if(g.state!=='write') return;
+  FF.sfx('buzz'); FF.vibrate();
+  $('write-title').textContent='Time’s up! Pens down.';
+  FF.announce('Time’s up! Pens down.');
+}
+/* Everyone but the reader writes, in seat order after the reader */
+function writers(){
+  const n=g.players.length;
+  return Array.from({length:n-1},(_,i)=>(g.reader+1+i)%n);
+}
+function written(){
+  if(g.state!=='write') return;
+  timer.stop();
+  if(g.collect==='paper'){
+    g.fakes=writers().map(k=>({k,text:'',close:false}));
+    const r=reader();
+    hand({kind:'reader',who:g.reader,kicker:'Slips to the reader',title:`Pass every slip to ${r.name}`,
+      lead:`${r.name}, read the slips to yourself first. Only you look at the next screen.`,button:'Show me the reading order',go:showOrder});
+  }else{
+    g.fakes=[]; g.queue=writers(); g.qpos=0;
+    nextTyper();
+  }
+}
+
+/* ---------- typing on this device ---------- */
+function nextTyper(){
+  if(g.qpos>=g.queue.length){
+    const r=reader();
+    hand({kind:'reader',who:g.reader,kicker:'Back to the reader',title:`Pass it back to ${r.name}`,
+      lead:`${r.name}, check the meanings before anyone else sees them.`,button:`I’m ${r.name}: show me`,go:showCheck});
+    return;
+  }
+  const k=g.queue[g.qpos], p=g.players[k];
+  hand({kind:'typer',who:k,kicker:`${g.qpos+1} of ${g.queue.length}`,title:`Pass it to ${p.name}`,
+    lead:'Nobody else looks while you type.',button:`I’m ${p.name}: let me type`,go:()=>showType(k)});
+}
+function showType(k){
+  const p=g.players[k];
+  $('s-type').dataset.team=k%6;
+  $('type-kicker').textContent=p.name;
+  $('type-title').textContent='Your pretend meaning for';
+  $('type-word').textContent=W()[0];
+  $('fake-text').value='';
+  $('type-done').disabled=true;
+  setState('type','type',$('fake-text'));
+}
+function typed(){
+  if(g.state!=='type') return;
+  const text=meaningOnly($('fake-text').value);
+  if(!text) return;
+  g.fakes.push({k:g.queue[g.qpos],text,close:false});
+  $('fake-text').value='';
+  FF.sfx('tap');
+  g.qpos++;
+  nextTyper();
+}
+function showCheck(){
+  $('check-title').textContent=`${reader().name}, check them before you read them out`;
+  $('check-real').textContent=tidy(W()[3]);
+  const box=$('check-list');
+  box.innerHTML='';
+  g.fakes.forEach((f,i)=>{
+    const row=document.createElement('div');
+    row.className='crow'; row.dataset.team=f.k%6; row.dataset.out=String(f.close);
+    row.innerHTML=`<div class="crow-head"><span class="dot" aria-hidden="true"></span><span class="nm"></span>`+
+      `<button class="close-btn" type="button" data-i="${i}" aria-pressed="${f.close}">Too close</button></div>`+
+      `<label class="sr-only" for="fk-${i}"></label><textarea class="input" id="fk-${i}" data-i="${i}" maxlength="160" rows="2"></textarea>`;
+    row.querySelector('.nm').textContent=g.players[f.k].name;
+    row.querySelector('label').textContent=`${g.players[f.k].name}’s meaning`;
+    row.querySelector('.close-btn').setAttribute('aria-label',`${g.players[f.k].name}’s is too close to the real meaning`);
+    row.querySelector('textarea').value=f.text;
+    box.appendChild(row);
+  });
+  setState('check','check',$('mix-in'));
+}
+function mixIn(){
+  if(g.state!=='check') return;
+  g.fakes.forEach((f,i)=>{ const t=meaningOnly($(`fk-${i}`).value); if(t) f.text=t; });
+  makeOrder();
+  showList();
+}
+/* The real meaning shuffled in with every fake that's still in */
+function makeOrder(){
+  g.order=FF.shuffle([{k:-1}].concat(g.fakes.filter(f=>!f.close).map(f=>({k:f.k}))));
+}
+const entryText=e=>e.k<0 ? tidy(W()[3]) : g.fakes.find(f=>f.k===e.k).text;
+function showList(){
+  $('list-title').textContent=`${reader().name}, read them all aloud`;
+  $('list-lead').textContent=`What does “${W()[0]}” mean? Read each one twice, with a straight face.`;
+  $('defs').innerHTML=g.order.map((e,i)=>`<li><span class="nb-badge">${i+1}</span><span>${FF.esc(entryText(e))}</span></li>`).join('');
+  setState('list','list',$('list-done'));
+  FF.announce(`${g.order.length} meanings, numbered.`);
+}
+
+/* ---------- on paper: the reading order ---------- */
+function showOrder(){
+  makeOrder();
+  paintOrder();
+  setState('order','order',$('order-done'));
+}
+function paintOrder(){
+  const r=reader();
+  $('order-title').textContent=`${r.name}, read them in this order`;
+  $('order-lead').textContent='Read them all aloud, twice through, with a straight face. Say the number before each one.';
+  const list=$('order-list');
+  list.innerHTML='';
+  let n=0;
+  const rows=g.order.slice();
+  /* Slips left out show at the end, greyed, so they can be put back */
+  g.fakes.filter(f=>f.close).forEach(f=>rows.push({k:f.k,out:true}));
+  rows.forEach(e=>{
+    const li=document.createElement('li');
+    li.className='orow';
+    if(e.k<0){
+      li.dataset.real='true';
+      li.innerHTML=`<span class="nb-badge">${++n}</span><span class="who">The real meaning<small></small></span>`;
+      li.querySelector('small').textContent=tidy(W()[3]);
+    }else{
+      const f=g.fakes.find(x=>x.k===e.k);
+      li.dataset.team=e.k%6;
+      li.dataset.out=String(!!e.out);
+      li.innerHTML=`<span class="nb-badge">${e.out ? '–' : ++n}</span><span class="who"></span>`+
+        `<button class="close-btn" type="button" data-k="${e.k}" aria-pressed="${f.close}">Too close</button>`;
+      li.querySelector('.who').textContent=`${g.players[e.k].name}’s slip`+(e.out ? ' (left out: +2)' : '');
+      li.querySelector('.close-btn').setAttribute('aria-label',`${g.players[e.k].name}’s slip is too close to the real meaning`);
+    }
+    list.appendChild(li);
+  });
+}
+function toggleClose(k,from){
+  const f=g.fakes.find(x=>x.k===k);
+  if(!f) return;
+  f.close=!f.close;
+  if(g.state==='order'){
+    if(f.close) g.order=g.order.filter(e=>e.k!==k);
+    else g.order.splice(FF.randInt(0,g.order.length),0,{k});
+    paintOrder();
+    const b=$('order-list').querySelector(`.close-btn[data-k="${k}"]`);
+    if(b) b.focus();
+  }else{
+    from.setAttribute('aria-pressed',String(f.close));
+    from.closest('.crow').dataset.out=String(f.close);
+  }
+  FF.announce(f.close ? `${g.players[k].name} wrote the real meaning: 2 points, left out.` : `${g.players[k].name}’s is back in.`);
+}
+
+/* ---------- voting ---------- */
+function voters(){ return writers().filter(k=>!g.fakes.find(f=>f.k===k && f.close)); }
+const ownEntry=k=>g.order.findIndex(e=>e.k===k);
+function startVote(){
+  if(g.state!=='order' && g.state!=='list') return;
+  g.votes={};
+  if(g.order.length<2 || !voters().length){ reveal(); return; }
+  if(g.vote==='secret'){ g.queue=voters(); g.qpos=0; nextVoter(); }
+  else showVote();
+}
+function showVote(){
+  $('vote-lead').textContent='On the count of three, everyone holds up fingers for the number they think is real. Then tap them in.';
+  const defs=$('vote-defs');
+  defs.hidden = g.collect!=='device';
+  defs.innerHTML = g.collect==='device' ? g.order.map((e,i)=>`<li><span class="nb-badge">${i+1}</span><span>${FF.esc(entryText(e))}</span></li>`).join('') : '';
+  const box=$('vrows');
+  box.innerHTML='';
+  voters().forEach(k=>{
+    const row=document.createElement('div');
+    row.className='vrow'; row.dataset.team=k%6;
+    /* Own numbers aren't greyed out here: everyone can see this screen, and that would give away whose is whose */
+    row.innerHTML='<span class="v-name"><span class="dot" aria-hidden="true"></span><span></span></span>'+
+      `<span class="nums" role="group">${g.order.map((e,i)=>`<button class="num-btn" type="button" data-k="${k}" data-i="${i}" aria-pressed="false">${i+1}</button>`).join('')}</span>`;
+    row.querySelector('.v-name span:last-child').textContent=g.players[k].name;
+    row.querySelector('.nums').setAttribute('aria-label',`${g.players[k].name}’s vote`);
+    row.querySelectorAll('.num-btn').forEach((b,i)=>b.setAttribute('aria-label',`${g.players[k].name} votes ${i+1}`));
+    box.appendChild(row);
+  });
+  $('vote-err').hidden=true;
+  paintVotesDone();
+  setState('vote','vote',box.querySelector('.num-btn'));
+}
+function setVote(k,i){
+  if(g.state!=='vote') return;
+  const err=$('vote-err');
+  if(i===ownEntry(k)){
+    err.textContent=`${g.players[k].name}, you can’t vote for your own. Choose another!`;
+    err.hidden=false;
+    FF.sfx('no');
+    return;
+  }
+  err.hidden=true;
+  g.votes[k]=i;
+  $('vrows').querySelectorAll(`.num-btn[data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));
+  FF.sfx('tap');
+  paintVotesDone();
+}
+function paintVotesDone(){
+  const left=voters().filter(k=>!(k in g.votes)).length;
+  $('votes-done').disabled=left>0;
+  FF.setLabel($('votes-done'), left ? `${FF.plural(left,'vote','votes')} to go` : 'Show the real meaning');
+}
+function nextVoter(){
+  if(g.qpos>=g.queue.length){
+    const r=reader();
+    hand({kind:'reader',who:g.reader,kicker:'All the votes are in',title:'Everyone has voted',
+      lead:`${r.name}, show everyone the real meaning.`,button:'Show the real meaning',go:reveal});
+    return;
+  }
+  const k=g.queue[g.qpos], p=g.players[k];
+  hand({kind:'voter',who:k,kicker:`Vote ${g.qpos+1} of ${g.queue.length}`,title:`Pass it to ${p.name}`,
+    lead:'Vote in secret: nobody else looks.',button:`I’m ${p.name}: let me vote`,go:()=>showPick(k)});
+}
+function showPick(k){
+  const p=g.players[k], own=ownEntry(k), device=g.collect==='device';
+  $('s-vpick').dataset.team=k%6;
+  $('vpick-kicker').textContent=p.name;
+  $('vpick-title').textContent = device ? `Which is the real meaning of “${W()[0]}”?` : `Which number was the real meaning of “${W()[0]}”?`;
+  const box=$('picks');
+  box.classList.toggle('nums-only',!device);
+  box.innerHTML=g.order.map((e,i)=>`<button class="pick" type="button" data-i="${i}"${i===own?' disabled':''}>`+
+    `<span class="nb-badge">${i+1}</span>`+(device ? `<span>${FF.esc(entryText(e))}${i===own?'<span class="yours">Yours</span>':''}</span>` : '')+
+    '</button>').join('');
+  box.querySelectorAll('.pick').forEach((b,i)=>b.setAttribute('aria-label',(i===own ? `${i+1}, your own` : `Vote ${i+1}`)+(device ? `: ${entryText(g.order[i])}` : '')));
+  g.state='vpick'; g.voter=k;
+  FF.step('vpick',box.querySelector('.pick:not(:disabled)'));
+  $('open-scores').disabled=true;
+  paintBoard();
+}
+function pick(i){
+  if(g.state!=='vpick' || i<0 || i>=g.order.length || i===ownEntry(g.voter)) return;
+  g.votes[g.voter]=i;
+  FF.sfx('tap');
+  g.qpos++;
+  nextVoter();
+}
+
+/* ---------- the reveal ---------- */
+function score(){
+  const realAt=g.order.findIndex(e=>e.k<0);
+  const pts={}, why={};
+  const add=(k,n,text)=>{ pts[k]=(pts[k]||0)+n; (why[k]=why[k]||[]).push(text); };
+  const vs=Object.keys(g.votes).map(Number);
+  const finders=vs.filter(k=>g.votes[k]===realAt);
+  finders.forEach(k=>add(k,2,'found the real meaning'));
+  g.fakes.forEach(f=>{
+    if(f.close){ add(f.k,2,'wrote the real meaning'); return; }
+    const at=ownEntry(f.k);
+    const fooled=vs.filter(k=>g.votes[k]===at);
+    if(fooled.length) add(f.k,fooled.length,`fooled ${FF.listNames(fooled.map(k=>g.players[k].name))}`);
+  });
+  if(vs.length && !finders.length) add(g.reader,3,'nobody found the real meaning');
+  return {realAt,pts,why,finders,voted:vs.length};
+}
+function reveal(){
+  if(!['vote','hand','order','list'].includes(g.state)) return;
+  const s=score(), w=W();
+  Object.keys(s.pts).forEach(k=>{ g.players[k].score+=s.pts[k]; });
+  const last=g.round+1>=g.rounds;
+  g.nextWord = last ? g.word : drawWord(g.word);
+  $('reveal-line').textContent = s.voted ? (s.finders.length ? `It was number ${s.realAt+1}!` : `Number ${s.realAt+1}: nobody found it!`) : 'Here’s the real meaning';
+  $('reveal-num').textContent=`Number ${s.realAt+1}`;
+  $('r-word').textContent=w[0];
+  $('r-say').textContent=w[2];
+  $('r-pos').textContent=w[1];
+  $('r-def').textContent=w[3];
+  paintResults(s);
+  FF.setLabel($('next-round'), last ? 'See the final scores' : `Next round: ${g.players[(g.round+1)%g.players.length].name} reads`);
+  setState('reveal','reveal',$('next-round'));
+  saveGame();
+  FF.sfx(s.finders.length ? 'yes' : 'bonus');
+  FF.announce(`${$('reveal-line').textContent} ${w[0]}: ${w[3]}.`);
+}
+function paintResults(s){
+  const res=$('res');
+  res.innerHTML='';
+  const ks=Object.keys(s.pts).map(Number).sort((a,b)=>s.pts[b]-s.pts[a]);
+  if(!ks.length){ res.innerHTML='<li><span class="why">No points this round.</span></li>'; }
+  ks.forEach(k=>{
+    const li=document.createElement('li');
+    li.dataset.team=k%6;
+    li.innerHTML=`<span class="pts">+${s.pts[k]}</span><span class="why"><b></b> </span>`;
+    li.querySelector('b').textContent=g.players[k].name+(k===g.reader ? ' (reader)' : '');
+    li.querySelector('.why').append(s.why[k].join(', and ')+'.');
+    res.appendChild(li);
+  });
+  /* Every meaning, whose it was, and who chose it */
+  const tally=$('tally');
+  tally.innerHTML='';
+  g.order.forEach((e,i)=>{
+    const by=Object.keys(g.votes).map(Number).filter(k=>g.votes[k]===i).map(k=>g.players[k].name);
+    const li=document.createElement('li');
+    const whose = e.k<0 ? 'The real one' : `${g.players[e.k].name}’s`;
+    const text = g.collect==='device' && e.k>=0 ? `: “${entryText(e)}”` : '';
+    li.innerHTML=`<span class="tn">${i+1}.</span><span class="tt"></span>`;
+    li.querySelector('.tt').textContent=`${whose}${text}`+(by.length ? ` · chosen by ${FF.listNames(by)}` : ' · no votes');
+    tally.appendChild(li);
+  });
+  tally.hidden=g.order.length<2;
+}
+function nextRound(){
+  if(g.state!=='reveal') return;
+  if(g.round+1>=g.rounds){ finish(); return; }
+  g.round++;
+  g.reader=g.round%g.players.length;
+  g.word=g.nextWord;
+  showReader();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const n=settings.players;
+  Object.assign(g,{players:FF.teamsFrom(settings.names,n,k=>`Player ${k+1}`),laps:settings.laps,collect:settings.collect,
+    vote:settings.vote,secs:settings.secs,round:0,rounds:n*settings.laps,reader:0,word:drawWord(),done:false});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{players:saved.players.map(p=>({name:p.name,score:p.score})),laps:saved.laps,collect:saved.collect,vote:saved.vote,
+    secs:saved.secs,round:saved.round,rounds:saved.rounds,reader:saved.round%saved.players.length,word:saved.word,done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  showReader();
+}
+/* Leaving mid-round keeps the word and the reader, so the round starts again */
+function leaveGame(){
+  timer.stop();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  timer.stop();
+  const played=g.round+(g.state==='reveal'?1:0);
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const res=FF.finalRows($('frows'),g.players);
+  $('final-title').textContent=FF.winTitle(g.players,res);
+  $('final-sub').textContent = played ? `${FF.plural(played,'word','words')} from the dictionary. How many will you remember?` : 'Come back for another word soon!';
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${g.players.map(p=>`${p.name} ${p.score}`).join(', ')}.`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied ? g.players.map((p,k)=>k) : res.winners));
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || $('open-scores').disabled) return;
+  FF.scoreRows($('srows'),g.players,()=>{ saveGame(); paintBoard(); });
+  $('scores-sub').textContent=`Round ${g.round+1} of ${g.rounds} · ${reader().name} reads`;
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ---------- printing slips ---------- */
+function printSlips(){
+  const slip='<div class="p-card" style="align-items:stretch;text-align:left;justify-content:flex-start;min-height:58mm">'+
+    '<div class="p-small">Word:</div><div class="p-lines"><span></span></div>'+
+    '<div class="p-small" style="margin-top:8pt">Meaning (start with noun, verb or adjective):</div><div class="p-lines"><span></span><span></span><span></span></div>'+
+    '<div class="p-small" style="margin-top:8pt">Your name goes on the back.</div></div>';
+  const page=`<section class="p-page">${FF.printHead('The Dictionary Game','Slips: cut along the dashed lines')}<div class="p-grid" style="--cols:2">${slip.repeat(8)}</div></section>`;
+  FF.print(page+page);
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    hand:{enter:'hand-go'}, word:{enter:'hide-word',s:'swap-word'}, write:{enter:'written'},
+    check:{enter:'mix-in'}, order:{enter:'order-done'}, list:{enter:'list-done'}, vote:{enter:'votes-done'},
+    reveal:{enter:'next-round'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state==='vpick' && /^[1-9]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat && !FF.armed()) pick(+k-1);
+      return true;
+    }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('plist'), add:$('add-player'), names:()=>settings.names, max:MAX_PLAYERS, min:MIN_PLAYERS, maxLen:14, teams:true,
+  count:()=>settings.players, setCount:n=>{ settings.players=n; paintHints(); },
+  placeholder:k=>`Player ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintHints(){
+  const r=settings.players*settings.laps;
+  $('laps-hint').textContent=`${FF.plural(r,'round','rounds')} with ${FF.plural(settings.players,'player','players')}.`;
+  $('collect-hint').textContent=COLLECTS[settings.collect];
+  $('vote-hint').textContent=VOTES[settings.vote];
+  const paper=settings.collect==='paper';
+  $('needs-list').innerHTML = paper
+    ? '<li>Slips of paper (a sheet torn into 8 strips) and a pen each</li><li>Somewhere to write where nobody can peek</li>'
+    : '<li>Scrap paper for jotting ideas (if you like)</li><li>Somewhere to type where nobody can peek</li>';
+  $('print-slips').hidden=!paper;
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  $('resume-score').textContent=saved.players.map(p=>`${p.name} ${p.score}`).join(' · ')+` · Round ${saved.round+1} of ${saved.rounds}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="laps"][value="${settings.laps}"]`).checked=true;
+  document.querySelector(`input[name="collect"][value="${settings.collect}"]`).checked=true;
+  document.querySelector(`input[name="vote"][value="${settings.vote}"]`).checked=true;
+  document.querySelector(`input[name="secs"][value="${settings.secs}"]`).checked=true;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintHints(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+document.querySelectorAll('input[name="laps"]').forEach(r=>r.addEventListener('change',()=>{ settings.laps=+r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="collect"]').forEach(r=>r.addEventListener('change',()=>{ settings.collect=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="vote"]').forEach(r=>r.addEventListener('change',()=>{ settings.vote=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="secs"]').forEach(r=>r.addEventListener('change',()=>{ settings.secs=+r.value; store(); }));
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('print-slips').addEventListener('click',printSlips);
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('hand-go').addEventListener('click',handGo);
+$('hide-word').addEventListener('click',showWrite);
+$('swap-word').addEventListener('click',swapWord);
+$('written').addEventListener('click',written);
+$('fake-text').addEventListener('input',()=>{ $('type-done').disabled=!tidy($('fake-text').value); });
+$('fake-text').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && !e.shiftKey && !e.isComposing && e.keyCode!==229){ e.preventDefault(); typed(); }
+});
+$('type-done').addEventListener('click',typed);
+$('check-list').addEventListener('click',e=>{ const b=e.target.closest('.close-btn'); if(b) toggleClose(g.fakes[+b.dataset.i].k,b); });
+$('mix-in').addEventListener('click',mixIn);
+$('order-list').addEventListener('click',e=>{ const b=e.target.closest('.close-btn'); if(b) toggleClose(+b.dataset.k,b); });
+$('order-done').addEventListener('click',startVote);
+$('list-done').addEventListener('click',startVote);
+$('vrows').addEventListener('click',e=>{ const b=e.target.closest('.num-btn'); if(b && !b.disabled) setVote(+b.dataset.k,+b.dataset.i); });
+$('votes-done').addEventListener('click',()=>{ if(g.state==='vote') reveal(); });
+$('picks').addEventListener('click',e=>{ const b=e.target.closest('.pick'); if(b && !b.disabled) pick(+b.dataset.i); });
+$('next-round').addEventListener('click',nextRound);
+$('scores-end').addEventListener('click',()=>{ FF.closeDialog($('scores')); finish(); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

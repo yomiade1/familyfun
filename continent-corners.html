@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Continent Corners</title>
+<meta name="description" content="Put up the seven continents around the room. Hear a country, animal, landmark or food, and run to the continent where it belongs. For ages 8 to 12. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   CONTINENT CORNERS
+   The seven continents in the colours many classrooms use for
+   them, on a simple world map that lights up the answer.
+   ============================================================ */
+:root{--sea:#d6e6f1;--land:#c4bfb6;--land-edge:#8e887e;--pin-bg:#ffffff;--pin-ink:#17161a}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--sea:#14222d;--land:#3a3a41;--land-edge:#55555e;--pin-bg:#f2f1ee;--pin-ink:#17161a} }
+:root[data-theme="dark"]{--sea:#14222d;--land:#3a3a41;--land-edge:#55555e;--pin-bg:#f2f1ee;--pin-ink:#17161a}
+
+.crest .k-sea{fill:var(--sea);stroke:var(--line-strong);stroke-width:4}
+.crest .k-land{stroke:#3b3a36;stroke-width:2;stroke-linejoin:round}
+
+/* The map */
+.map{display:block;width:100%;height:auto}
+.map .sea{fill:var(--sea)}
+.map .land{fill:var(--land);stroke:var(--land-edge);stroke-width:.6;stroke-linejoin:round;transition:fill 300ms var(--ease)}
+.map .land.on{stroke:#3b3a36;stroke-width:.9}
+.map .lake{fill:var(--sea);stroke:var(--land-edge);stroke-width:.5}
+.map .pin rect{fill:var(--pin-bg);stroke:#3b3a36;stroke-width:1.2}
+.map .pin text{fill:var(--pin-ink);font-family:var(--ff);font-weight:800;font-size:15px}
+.map .pin.big text{font-size:21px}
+.map-box{border-radius:var(--r3);overflow:hidden;background:var(--sea);border:1px solid var(--line)}
+.map-box.pop .land.on{animation:glow 900ms var(--ease)}
+@keyframes glow{0%{opacity:.2}60%{opacity:1}}
+
+/* The call */
+.call{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);
+  padding:var(--s5) var(--s4);text-align:center;min-height:200px;
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);
+}
+.call-kind{display:inline-flex;align-items:center;gap:var(--s2);font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.call-kind svg{width:22px;height:22px;flex:none;color:var(--navy)}
+.call-name{font-family:var(--serif);font-size:2.125rem;font-weight:700;line-height:1.15;color:var(--navy);text-wrap:balance}
+.call.small{min-height:0;padding:var(--s3) var(--s4);gap:var(--s1)}
+.call.small .call-name{font-size:1.375rem}
+
+/* The answer */
+.answer{display:flex;align-items:center;gap:var(--s3);font-size:1.75rem;font-weight:800;line-height:1.15}
+.swatch{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid #3b3a36;background:var(--c)}
+.fact{display:flow-root;font-size:1rem;color:var(--ink)}
+.say-mini{
+  float:right;width:40px;height:40px;margin:-4px -8px 4px 8px;border-radius:var(--rf);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;background:var(--sunken);border:0;color:var(--ink-2);
+}
+.say-mini svg{width:22px;height:22px}
+@media (hover:hover){ .say-mini:hover{color:var(--ink);background:var(--line)} }
+/* Narrow windows: the key hints would squeeze the words in a row of buttons */
+@media (max-width:480px){ .row .kb{display:none} }
+
+/* Who got there? */
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.racer{
+  position:relative;display:flex;align-items:center;gap:var(--s2);min-height:56px;
+  padding:var(--s2) var(--s3);border-radius:var(--r2);cursor:pointer;text-align:left;
+  background:var(--surface);border:2px solid var(--line);font-size:1.0625rem;font-weight:800;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.racer .dot{width:14px;height:14px;border-radius:var(--rf);background:var(--tc);flex:none}
+.racer .r-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.racer .tick{
+  flex:none;width:28px;height:28px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  border:2px solid var(--line-strong);color:transparent;font-size:1rem;line-height:1;
+}
+.racer[aria-pressed="true"]{background:var(--tc-soft);border-color:var(--tc)}
+.racer[aria-pressed="true"] .tick{background:var(--tc-strong);border-color:var(--tc-strong);color:var(--on-team)}
+.racer .kb{position:absolute;top:3px;right:5px;margin:0;font-size:.6875rem}
+@media (hover:hover){ .racer:hover{border-color:var(--line-strong)} }
+
+/* The countdown */
+.stage .secs{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:5rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;
+}
+.stage .clock{display:none}
+.stage[data-low="true"] .secs{color:var(--hot)}
+.shout{font-size:2.25rem;font-weight:800;text-align:center;line-height:1.1}
+
+/* What to call: four toggles */
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.kind-t{
+  display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:var(--s2) var(--s3);
+  border-radius:var(--r2);cursor:pointer;text-align:left;font-size:.9375rem;font-weight:700;color:var(--ink-2);
+  background:var(--surface);border:1.5px solid var(--line);
+}
+.kind-t svg{width:20px;height:20px;flex:none}
+.kind-t[aria-pressed="true"]{color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.kind-t[aria-pressed="false"] svg{opacity:.5}
+.kind-t .ck{margin-left:auto;width:20px;height:20px;border-radius:6px;border:2px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:transparent}
+.kind-t[aria-pressed="true"] .ck{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+/* Signs to copy onto paper */
+.signs{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.signs li{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-radius:var(--r2);background:var(--sunken);font-weight:800}
+.safety{border-left:3px solid var(--hot)}
+.final-bars{margin-top:var(--s1)}
+.final-bars .b-name{display:flex;align-items:center;gap:6px}
+.final-bars .b-name .swatch{width:14px;height:14px;border-radius:4px;border-width:1px}
+
+/* Printed signs: one continent to a page */
+.cc-sign{display:flex;flex-direction:column;align-items:center;height:246mm;text-align:center}
+.cc-band{width:100%;height:14mm;border:1pt solid #222;border-radius:4mm}
+.cc-name{font-size:58pt;font-weight:800;line-height:1.05;margin-top:8mm;color:#111}
+.cc-sub{font-size:30pt;font-weight:800;color:#333}
+.cc-shape{flex:1;width:100%;min-height:0;margin:8mm 0}
+.cc-shape svg{width:100%;height:100%}
+
+@media (max-width:380px){
+  .call-name{font-size:1.875rem}
+  .answer{font-size:1.5rem}
+  .racer{min-height:52px;font-size:1rem}
+}
+@media (min-width:700px) and (min-height:600px){
+  .call{padding:var(--s6);gap:var(--s3);min-height:260px}
+  .call-kind{font-size:clamp(.9375rem,1vmin + 6px,1.25rem)}
+  .call-kind svg{width:clamp(24px,3vmin,36px);height:clamp(24px,3vmin,36px)}
+  .call-name{font-size:clamp(2.5rem,7vmin,4.5rem)}
+  .call.small .call-name{font-size:clamp(1.5rem,3.2vmin,2.25rem)}
+  .answer{font-size:clamp(2rem,4.6vmin,3.25rem)}
+  .swatch{width:clamp(30px,4vmin,44px);height:clamp(30px,4vmin,44px);border-radius:10px}
+  .fact{font-size:clamp(1.0625rem,1.4vmin + 6px,1.375rem)}
+  .say-mini{width:48px;height:48px}
+  .racer{min-height:64px;font-size:clamp(1.0625rem,1.4vmin + 6px,1.375rem)}
+  .map .pin text{font-size:14px}
+  .map .pin.big text{font-size:19px}
+  .shout{font-size:clamp(2.5rem,6vmin,4rem)}
+  .stage .secs{font-size:calc(clamp(220px,min(80vw - 48px,100vh - 540px),480px) * .42)}
+  .step.fill .stage .secs{font-size:calc(var(--ring,300px) * .42)}
+  .kind-t{font-size:1rem}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .stage .secs{font-size:calc(clamp(220px,min(46vw - 40px,100vh - 250px),560px) * .42)}
+  #s-reveal{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
+  #s-room{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
+}
+@media (prefers-reduced-motion: reduce){ .map-box.pop .land.on{animation:none} }
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-8-12.html">&larr; Ages 8 to 12</a>
+
+      <header class="masthead">
+        <!-- The world map in the seven continent colours, drawn at start-up from the map below -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h1>Continent Corners</h1>
+        <p class="lede">Put up the seven continents around the room. Hear a country, an animal, a landmark or a food, and run to where it belongs!</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Geography</li><li>Continents</li><li>World facts</li><li>Quick thinking</li>
+        </ul>
+        <blockquote class="opening">
+          “The earth is the LORD’s, and the fulness thereof; the world, and they that dwell therein.”
+          <cite>Psalm 24:1</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Game in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Calls</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="level" id="l-easy" value="easy"/><label for="l-easy">Easy</label>
+          <input type="radio" name="level" id="l-mixed" value="mixed"/><label for="l-mixed">Mixed</label>
+          <input type="radio" name="level" id="l-hard" value="hard"/><label for="l-hard">Harder</label>
+        </div>
+        <p class="hint" id="level-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>What to call out</legend>
+        <div class="kinds" id="kinds" role="group" aria-label="What to call out"></div>
+        <p class="hint" id="kinds-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Calls in a game</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="length" id="n10" value="10"/><label for="n10">10</label>
+          <input type="radio" name="length" id="n15" value="15"/><label for="n15">15</label>
+          <input type="radio" name="length" id="n20" value="20"/><label for="n20">20</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Countdown</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="secs" id="t0" value="0"/><label for="t0">None</label>
+          <input type="radio" name="secs" id="t5" value="5"/><label for="t5">5 seconds</label>
+          <input type="radio" name="secs" id="t10" value="10"/><label for="t10">10 seconds</label>
+        </div>
+        <p class="hint">How long everyone has to get to a corner before “Freeze!”</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Scoring</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="scoring" id="s-fun" value="fun"/><label for="s-fun">Just for fun</label>
+          <input type="radio" name="scoring" id="s-score" value="score"/><label for="s-score">Keep score</label>
+        </div>
+        <div id="players-field" style="margin-top:var(--s3)">
+          <div class="nlist two" id="plist"></div>
+          <button class="btn btn-quiet add" type="button" id="add-player">+ Add a player or team</button>
+          <p class="hint">Everyone who gets to the right continent wins a point.</p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-tiptoe">
+          <span class="sw-text">
+            <span class="sw-t">Tiptoe mode</span>
+            <span class="sw-d">Everyone tiptoes instead of running. Quieter, and safer for little ones and small rooms.</span>
+          </span>
+          <input type="checkbox" id="sw-tiptoe" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read the calls aloud</span>
+            <span class="sw-d">The caller can play along too, and younger players hear every call.</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A tick for the countdown and a buzzer for “Freeze!”</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>Seven sheets of paper and a marker, or print the signs</li>
+          <li>Tape, to stick the signs up around the room</li>
+          <li>Space to move, with the floor cleared</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start calling</button>
+      <div class="menu-links">
+        <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+        <button class="btn btn-quiet" type="button" id="print-signs">Print the signs</button>
+        <button class="btn btn-quiet" type="button" id="own-signs">Make your own signs</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Continent Corners</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- Set up the room -->
+    <section class="step" id="s-room" aria-labelledby="room-title" hidden>
+      <div class="hero map-box" id="room-map"></div>
+      <div class="side">
+        <p class="kicker">Before you start</p>
+        <h2 id="room-title">Put up the seven signs</h2>
+        <p class="lead">One sign in each corner or spot around the room. Lay them out like the map, so it’s easier to remember.</p>
+        <div class="tip safety">
+          <span class="label">Safe running</span>
+          Clear the floor of toys and anything to trip on. Little ones walk or hold a big one’s hand, and everyone stops on “Freeze!”
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="room-print" aria-keyshortcuts="P"><span class="bl">Print the signs</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+          <button class="btn btn-secondary" type="button" id="room-own" aria-keyshortcuts="M"><span class="bl">Make your own</span><kbd class="kb" aria-hidden="true">M</kbd></button>
+        </div>
+        <button class="btn btn-primary big" type="button" id="ready-btn"><span class="bl">We’re ready!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- The call -->
+    <section class="step" id="s-call" aria-labelledby="call-name" hidden>
+      <div class="call hero" id="call-card">
+        <p class="call-kind" id="call-kind"></p>
+        <p class="call-name" id="call-name"></p>
+      </div>
+      <div class="side">
+        <p class="kicker" id="call-num"></p>
+        <h2 id="call-ask"></h2>
+        <button class="btn btn-primary big" type="button" id="go-btn"><span class="bl">Ready, set, go!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary say-btn" type="button" id="say-call" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="swap" aria-keyshortcuts="S"><span class="bl">A different one</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Run! -->
+    <section class="step fill" id="s-run" aria-labelledby="run-title" hidden>
+      <div class="call small top" id="run-card">
+        <p class="call-name" id="run-name"></p>
+      </div>
+      <div class="stage hero" id="run-stage">
+        <div class="timer" id="timer" data-low="false"></div>
+        <span class="secs" id="secs" aria-hidden="true"></span>
+      </div>
+      <div class="side">
+        <p class="shout" id="run-title">Run!</p>
+        <p class="lead center" id="run-lead"></p>
+        <button class="btn btn-primary big" type="button" id="reveal-btn"><span class="bl">Show the answer</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- The answer -->
+    <section class="step" id="s-reveal" aria-labelledby="reveal-name" hidden>
+      <div class="hero map-box" id="reveal-map"></div>
+      <div class="side">
+        <p class="kicker" id="reveal-num"></p>
+        <h2 id="reveal-name"></h2>
+        <p class="answer" id="answer"><span class="swatch" aria-hidden="true"></span><span id="answer-name"></span></p>
+        <div class="tip fact"><button class="say-mini" type="button" id="say-fact" aria-label="Read the fact aloud" aria-keyshortcuts="R"></button><p id="fact"></p></div>
+        <div id="who-wrap">
+          <p class="label" id="who-label">Who got there?</p>
+          <div class="who" id="who"></div>
+        </div>
+        <button class="btn btn-primary big" type="button" id="next-btn"><span class="bl">Next call</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SIGNS TO MAKE ================= -->
+<div class="scrim" id="signs" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="signs-title" aria-describedby="signs-sub">
+    <h2 id="signs-title">Make your own signs</h2>
+    <p class="sub" id="signs-sub">No printer? Write each name big on its own sheet of paper, colour it in, and tape it up.</p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div class="map-box" id="signs-map"></div>
+      <ul class="signs" id="signs-list"></ul>
+      <ul class="tips">
+        <li>Put them roughly where they sit on the map: the Americas on one side, Asia and Australia on the other, Europe and Africa in the middle.</li>
+        <li>Antarctica can go on the floor at the “bottom” of the room.</li>
+      </ul>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Done</button>
+      <button class="btn btn-secondary" type="button" id="signs-print">Print them instead</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Scores</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a score.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <div class="bars final-bars" id="final-bars"></div>
+      <p class="verse">“The earth is the LORD’s, and the fulness thereof; the world, and they that dwell therein.” <cite>Psalm 24:1</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Put up the seven continent signs in different spots around the room (print them, or write them on paper).</li>
+          <li>One person is the caller and holds the phone or tablet. Everyone else stands in the middle.</li>
+          <li>The caller reads out the call: a country, an animal, a landmark or a food. It’s read aloud too.</li>
+          <li>Press <b>Go</b> and everyone runs to the continent where it belongs before the countdown ends. Then <b>Freeze!</b></li>
+          <li>Show the answer: the continent lights up on the map, with a fun fact to read out.</li>
+          <li>Keeping score? Tap everyone who got there for a point.</li>
+        </ol>
+        <h3 class="label">Good to know</h3>
+        <ul class="tips">
+          <li>The islands of the Caribbean and the countries of Central America count as part of North America.</li>
+          <li>We call the seventh continent <b>Australia (Oceania)</b>: Australia, New Zealand and the Pacific islands.</li>
+          <li>Every call belongs to exactly one continent. Animals are called where they live in the wild.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Safe running</h3>
+        <ul class="tips">
+          <li>Clear the floor first: toys, bags, cords and rugs that slip.</li>
+          <li>Keep signs away from stairs, doors and anything breakable.</li>
+          <li>In a small room, or with little ones, turn on <b>Tiptoe mode</b>. Everyone stops on “Freeze!”</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Little ones hold an older brother’s or sister’s hand and run together.</li>
+          <li>Teens can play <b>Harder</b> calls: capital cities, rivers and less-known animals.</li>
+          <li>Let a younger player be the caller: the calls are read aloud for them.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button. <b>R</b> reads it again, <b>S</b> picks a different call.</li>
+          <li>On the answer, <b>1</b> to <b>6</b> tick a player.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Each call belongs to exactly one continent. Left out on
+   purpose: anything that spans two (Russia, Turkey, Egypt,
+   polar bears, moose, beavers), or that's disputed.
+   ============================================================ */
+const CONTINENTS={
+  na:{name:'North America',      hex:'#f28c28'},
+  sa:{name:'South America',      hex:'#e56aa5'},
+  eu:{name:'Europe',             hex:'#d9483b'},
+  as:{name:'Asia',               hex:'#f2c12e'},
+  af:{name:'Africa',             hex:'#3fa34d'},
+  oc:{name:'Australia (Oceania)',hex:'#9c6b3c', short:'Australia', sub:'Oceania'},
+  an:{name:'Antarctica',         hex:'#ffffff'}
+};
+const ORDER=['na','sa','eu','af','as','oc','an'];
+const ICONS={
+  place:   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 4h12l-3 4 3 4H5" fill="currentColor"/></svg>',
+  animal:  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><ellipse cx="12" cy="16.5" rx="5" ry="4"/><circle cx="5.5" cy="10.5" r="2.2"/><circle cx="9.5" cy="6.5" r="2.2"/><circle cx="14.5" cy="6.5" r="2.2"/><circle cx="18.5" cy="10.5" r="2.2"/></svg>',
+  landmark:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2 20 7H4Z"/><rect x="5" y="9" width="2.5" height="9"/><rect x="10.75" y="9" width="2.5" height="9"/><rect x="16.5" y="9" width="2.5" height="9"/><rect x="3" y="19" width="18" height="3" rx="1"/></svg>',
+  food:    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 2v8M4.5 2v5a2.5 2.5 0 0 0 5 0V2M7 10v12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M17 2c-2.5 2-3 5-3 8h3v12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const KINDS={
+  place:   {label:'Countries and cities',one:'Country',ask:'Where is it?'},
+  animal:  {label:'Animals',one:'Animal',ask:'Where does it live?'},
+  landmark:{label:'Landmarks',one:'Landmark',ask:'Where is it?'},
+  food:    {label:'Foods',one:'Food',ask:'Where does it come from?'}
+};
+/* [id, kind, continent, level (1 easy, 2 harder), name, fun fact, tag] */
+const CALLS=[
+  ['canada','place','na',1,'Canada','Canada is the second-biggest country in the world, and has more lakes than any other country.'],
+  ['mexico','place','na',1,'Mexico','Mexico City was built on an island in a lake, and the city is slowly sinking.'],
+  ['usa','place','na',1,'The United States','The United States has 50 states. The biggest, Alaska, shares a long border with Canada.'],
+  ['jamaica','place','na',1,'Jamaica','Jamaica is an island in the Caribbean Sea. The Caribbean islands count as part of North America.'],
+  ['ottawa','place','na',2,'Ottawa','Ottawa is Canada’s capital. In a cold winter, its Rideau Canal turns into a skating path almost 8 km long.','Capital city'],
+  ['costarica','place','na',2,'Costa Rica','Costa Rica is in Central America, which counts as part of North America. It has had no army since 1948.'],
+  ['brazil','place','sa',1,'Brazil','Brazil is the biggest country in South America, and most people there speak Portuguese.'],
+  ['argentina','place','sa',1,'Argentina','Argentina has the highest mountain outside Asia: Aconcagua, almost 7,000 metres high.'],
+  ['peru','place','sa',1,'Peru','Farmers in Peru grow more than 3,000 kinds of potatoes!'],
+  ['chile','place','sa',2,'Chile','Chile is more than 4,000 km long, but on average less than 200 km wide.'],
+  ['quito','place','sa',2,'Quito','Quito is the capital of Ecuador, a country named after the equator, which passes just north of the city.','Capital city'],
+  ['france','place','eu',1,'France','More visitors come to France than to any other country in the world.'],
+  ['italy','place','eu',1,'Italy','Italy is shaped like a boot, kicking a ball: the island of Sicily.'],
+  ['spain','place','eu',1,'Spain','In Spain, many families eat dinner late, at nine or ten o’clock at night.'],
+  ['germany','place','eu',1,'Germany','There are more than 20,000 castles in Germany!'],
+  ['uk','place','eu',1,'The United Kingdom','The United Kingdom is made of four countries: England, Scotland, Wales and Northern Ireland.'],
+  ['greece','place','eu',1,'Greece','The very first Olympic Games were held in ancient Greece, about 2,800 years ago.'],
+  ['vatican','place','eu',2,'Vatican City','Vatican City, inside the city of Rome, is the smallest country in the world.'],
+  ['lisbon','place','eu',2,'Lisbon','Lisbon, the capital of Portugal, is famous for its little yellow trams that climb steep hills.','Capital city'],
+  ['kenya','place','af',1,'Kenya','Kenya sits right on the equator, and its runners have won lots of Olympic medals.'],
+  ['nigeria','place','af',1,'Nigeria','Nigeria has more people than any other country in Africa.'],
+  ['morocco','place','af',1,'Morocco','From Morocco’s north coast you can see Spain, just 14 km away across the sea.'],
+  ['southafrica','place','af',1,'South Africa','South Africa has three capital cities: Pretoria, Cape Town and Bloemfontein.'],
+  ['ethiopia','place','af',2,'Ethiopia','Ethiopia has its own calendar, with 13 months in a year.'],
+  ['nairobi','place','af',2,'Nairobi','Nairobi, Kenya’s capital, has a national park with lions and giraffes right at the edge of the city.','Capital city'],
+  ['madagascar','place','af',2,'Madagascar','Madagascar is a huge island off Africa. Most of the animals there live nowhere else on Earth.'],
+  ['china','place','as',1,'China','Paper, silk and kites were all first made in China.'],
+  ['india','place','as',1,'India','India has 22 official languages, and hundreds more are spoken there.'],
+  ['japan','place','as',1,'Japan','Japan is a country of islands, and Mount Fuji is its highest mountain.'],
+  ['philippines','place','as',2,'The Philippines','The Philippines is made of more than 7,000 islands.'],
+  ['hanoi','place','as',2,'Hanoi','Hanoi, the capital of Vietnam, is more than 1,000 years old.','Capital city'],
+  ['australia','place','oc',1,'Australia','Australia is a country and a continent at the same time!'],
+  ['newzealand','place','oc',1,'New Zealand','New Zealand has more sheep than people.'],
+  ['canberra','place','oc',2,'Canberra','Canberra was built to be Australia’s capital, because Sydney and Melbourne both wanted the job.','Capital city'],
+  ['wellington','place','oc',2,'Wellington','Wellington, New Zealand’s capital, is the most southern capital city of any country in the world.','Capital city'],
+  ['png','place','oc',2,'Papua New Guinea','More than 800 languages are spoken in Papua New Guinea, more than in any other country.'],
+
+  ['baldeagle','animal','na',1,'Bald eagle','The bald eagle isn’t really bald: its head is covered in white feathers.'],
+  ['grizzly','animal','na',1,'Grizzly bear','Grizzly bears have a big hump of muscle on their shoulders, which helps them dig.'],
+  ['bluejay','animal','na',1,'Blue jay','Blue jays can copy the cry of a hawk.'],
+  ['pronghorn','animal','na',2,'Pronghorn','The pronghorn is the fastest land animal in North America.'],
+  ['llama','animal','sa',1,'Llama','Llamas come from the Andes mountains, and they hum to talk to each other.'],
+  ['piranha','animal','sa',1,'Piranha','Piranhas live in the rivers of South America, and have very sharp teeth.'],
+  ['condor','animal','sa',2,'Andean condor','The Andean condor’s wings can stretch more than 3 metres from tip to tip.'],
+  ['tortoise','animal','sa',2,'Galápagos tortoise','These giant tortoises live on Ecuador’s Galápagos Islands, and can live for more than 100 years.'],
+  ['riverdolphin','animal','sa',2,'Pink river dolphin','Pink river dolphins swim in the Amazon River, and get pinker as they grow up.'],
+  ['shetland','animal','eu',1,'Shetland pony','Shetland ponies come from the Shetland Islands of Scotland, and are very strong for their size.'],
+  ['ibex','animal','eu',2,'Alpine ibex','Alpine ibex live high in the Alps, and can climb steep dam walls to lick salt off the stone.'],
+  ['lynx','animal','eu',2,'Iberian lynx','The Iberian lynx lives only in Spain and Portugal, and has black tufts on its ears.'],
+  ['giraffe','animal','af',1,'Giraffe','Giraffes are the tallest animals on Earth, and their tongues are about 50 cm long.'],
+  ['zebra','animal','af',1,'Zebra','Every zebra’s stripes are different, like a fingerprint.'],
+  ['hippo','animal','af',1,'Hippopotamus','Hippos can’t really swim: they walk or bounce along the bottom of rivers.'],
+  ['gorilla','animal','af',1,'Gorilla','Gorillas are the biggest apes, and they make a fresh nest to sleep in every night.'],
+  ['lemur','animal','af',2,'Lemur','Wild lemurs live only on Madagascar, an island off the coast of Africa.'],
+  ['okapi','animal','af',2,'Okapi','The okapi has stripes like a zebra, but its closest relative is the giraffe.'],
+  ['panda','animal','as',1,'Giant panda','Giant pandas live in the mountains of China and eat bamboo for up to 14 hours a day.'],
+  ['tiger','animal','as',1,'Tiger','Tigers are the biggest cats in the world, and wild tigers live only in Asia.'],
+  ['orangutan','animal','as',1,'Orangutan','Orangutans live in the rainforests of Borneo and Sumatra, and spend most of their lives up in the trees.'],
+  ['redpanda','animal','as',2,'Red panda','Red pandas live in the forests of the Himalayas, and wrap their bushy tails around themselves like a blanket.'],
+  ['snowleopard','animal','as',2,'Snow leopard','Snow leopards live in the high mountains of Central Asia, and use their long tails like a scarf.'],
+  ['kangaroo','animal','oc',1,'Kangaroo','A newborn kangaroo, called a joey, is about the size of a jelly bean.'],
+  ['koala','animal','oc',1,'Koala','Koalas eat eucalyptus leaves and sleep up to 20 hours a day.'],
+  ['platypus','animal','oc',1,'Platypus','The platypus is a mammal that lays eggs, and it has a bill like a duck’s.'],
+  ['emu','animal','oc',1,'Emu','Emus can’t fly, but they can run about 50 km an hour.'],
+  ['kiwi','animal','oc',1,'Kiwi bird','The kiwi lives only in New Zealand, and has its nostrils at the tip of its long beak.'],
+  ['wombat','animal','oc',2,'Wombat','Wombats make cube-shaped poop!'],
+  ['emperor','animal','an',1,'Emperor penguin','Emperor penguin dads keep their egg warm on their feet for about two months, without eating.'],
+  ['adelie','animal','an',2,'Adélie penguin','Adélie penguins build their nests out of pebbles.'],
+  ['weddell','animal','an',2,'Weddell seal','Weddell seals live farther south than any other mammal, and keep breathing holes open in the ice with their teeth.'],
+
+  ['cntower','landmark','na',1,'The CN Tower','Toronto’s CN Tower is 553 metres tall. Brave visitors can walk around the outside, clipped to a safety rail.'],
+  ['niagara','landmark','na',1,'Niagara Falls','Niagara Falls is on the border between Canada and the United States.'],
+  ['liberty','landmark','na',1,'The Statue of Liberty','The Statue of Liberty in New York was a gift from France.'],
+  ['grandcanyon','landmark','na',1,'The Grand Canyon','The Grand Canyon is more than 1.5 km deep, with the Colorado River winding along the bottom.'],
+  ['rockies','landmark','na',1,'The Rocky Mountains','The Rocky Mountains stretch more than 4,800 km, from northern British Columbia down to New Mexico.'],
+  ['fundy','landmark','na',2,'The Bay of Fundy','The Bay of Fundy, between New Brunswick and Nova Scotia, has the highest tides in the world.'],
+  ['stlawrence','landmark','na',2,'The St. Lawrence River','The St. Lawrence River carries water from the Great Lakes out to the Atlantic Ocean.','River'],
+  ['amazon','landmark','sa',1,'The Amazon River','The Amazon carries more water than any other river in the world.','River'],
+  ['machupicchu','landmark','sa',1,'Machu Picchu','Machu Picchu is a stone city built by the Inca, high in the mountains of Peru.'],
+  ['redeemer','landmark','sa',1,'Christ the Redeemer','This statue of Jesus, 30 metres tall, stands on a mountain above Rio de Janeiro in Brazil.'],
+  ['angelfalls','landmark','sa',2,'Angel Falls','Angel Falls in Venezuela is the tallest waterfall in the world, almost 1 km high.'],
+  ['iguazu','landmark','sa',2,'Iguazu Falls','Iguazu Falls, on the border of Argentina and Brazil, is made of about 275 waterfalls.'],
+  ['eiffel','landmark','eu',1,'The Eiffel Tower','The Eiffel Tower in Paris grows up to 15 cm taller in summer, because metal expands in the heat.'],
+  ['bigben','landmark','eu',1,'Big Ben','Big Ben is the name of the great bell inside the famous clock tower in London.'],
+  ['colosseum','landmark','eu',1,'The Colosseum','The Colosseum in Rome is almost 2,000 years old, and could hold about 50,000 people.'],
+  ['pisa','landmark','eu',1,'The Leaning Tower of Pisa','The Leaning Tower of Pisa in Italy started to lean while it was still being built, more than 800 years ago.'],
+  ['stonehenge','landmark','eu',2,'Stonehenge','Stonehenge in England is a ring of giant stones put up about 4,500 years ago.'],
+  ['danube','landmark','eu',2,'The Danube River','The Danube flows through ten countries, more than any other river in the world.','River'],
+  ['pyramid','landmark','af',1,'The Great Pyramid of Giza','The Great Pyramid is the oldest of the Seven Wonders of the Ancient World, and the only one still standing.'],
+  ['nile','landmark','af',1,'The Nile River','The Nile flows north through Africa into the Mediterranean Sea.','River'],
+  ['sahara','landmark','af',1,'The Sahara Desert','The Sahara is the biggest hot desert in the world.'],
+  ['kilimanjaro','landmark','af',1,'Mount Kilimanjaro','Kilimanjaro in Tanzania is the highest mountain in Africa, with snow and ice on top even though it’s near the equator.','Mountain'],
+  ['victoriafalls','landmark','af',2,'Victoria Falls','Victoria Falls, between Zambia and Zimbabwe, is called “the smoke that thunders”.'],
+  ['tablemountain','landmark','af',2,'Table Mountain','Table Mountain in Cape Town has a flat top, and clouds spill over it like a tablecloth.','Mountain'],
+  ['greatwall','landmark','as',1,'The Great Wall of China','The Great Wall of China is thousands of kilometres long, but you can’t see it from the Moon!'],
+  ['tajmahal','landmark','as',1,'The Taj Mahal','The Taj Mahal in India was built by an emperor in memory of his wife.'],
+  ['everest','landmark','as',1,'Mount Everest','Mount Everest, on the border of Nepal and China, is the highest mountain on Earth.','Mountain'],
+  ['petra','landmark','as',2,'Petra','Petra in Jordan is a city carved into pink sandstone cliffs about 2,000 years ago.'],
+  ['galilee','landmark','as',2,'The Sea of Galilee','By the Sea of Galilee in Israel, Jesus called the fishermen Peter and Andrew to follow him.'],
+  ['jordan','landmark','as',2,'The Jordan River','Jesus was baptized by John in the Jordan River.','River'],
+  ['deadsea','landmark','as',2,'The Dead Sea','The Dead Sea is so salty that people float on top without even trying.'],
+  ['operahouse','landmark','oc',1,'The Sydney Opera House','The roof of the Sydney Opera House is covered with more than a million tiles.'],
+  ['uluru','landmark','oc',1,'Uluru','Uluru is a giant red rock in the middle of Australia, sacred to the Aboriginal people who live there.'],
+  ['reef','landmark','oc',1,'The Great Barrier Reef','The Great Barrier Reef is the biggest coral reef in the world. It can even be seen from space.'],
+  ['milford','landmark','oc',2,'Milford Sound','Milford Sound is a deep fjord in New Zealand, with waterfalls pouring down steep cliffs.'],
+  ['southpole','landmark','an',1,'The South Pole','At the South Pole, the sun stays up for about six months, then stays down for six months.'],
+  ['erebus','landmark','an',2,'Mount Erebus','Mount Erebus is the most southern active volcano on Earth.','Mountain'],
+  ['vinson','landmark','an',2,'Mount Vinson','Mount Vinson is the highest mountain in Antarctica, almost 5 km high.','Mountain'],
+
+  ['maplesyrup','food','na',1,'Maple syrup','It takes about 40 litres of maple sap to make 1 litre of maple syrup.'],
+  ['poutine','food','na',1,'Poutine','Poutine, fries with cheese curds and gravy, was invented in Quebec.'],
+  ['tacos','food','na',1,'Tacos','Tacos come from Mexico, where people have made corn tortillas for thousands of years.'],
+  ['corn','food','na',2,'Corn','Corn was first grown long ago by farmers in Mexico.'],
+  ['buttertarts','food','na',2,'Butter tarts','Butter tarts are a sweet Canadian treat: pastry filled with butter, sugar and syrup.'],
+  ['nanaimo','food','na',2,'Nanaimo bars','Nanaimo bars are a no-bake treat named after the city of Nanaimo, British Columbia.'],
+  ['potatoes','food','sa',1,'Potatoes','Potatoes were first grown by farmers in the Andes mountains of South America.'],
+  ['pineapple','food','sa',2,'Pineapple','Pineapples first grew in South America. Each plant grows just one pineapple at a time.'],
+  ['cashews','food','sa',2,'Cashews','Cashew trees first grew in Brazil. Each cashew nut grows under a fruit called a cashew apple.'],
+  ['quinoa','food','sa',2,'Quinoa','Quinoa has been grown in the Andes mountains for thousands of years.'],
+  ['pizza','food','eu',1,'Pizza','Pizza as we know it was first made in Naples, Italy.'],
+  ['spaghetti','food','eu',1,'Spaghetti','Spaghetti means “little strings” in Italian.'],
+  ['croissants','food','eu',1,'Croissants','Croissants are famous in France, but the idea came from bakers in Austria.'],
+  ['fishchips','food','eu',1,'Fish and chips','Fish and chips has been a favourite meal in England for more than 150 years.'],
+  ['paella','food','eu',2,'Paella','Paella is a rice dish from Valencia in Spain, cooked in a wide, flat pan.'],
+  ['haggis','food','eu',2,'Haggis','Haggis is Scotland’s national dish. Scots eat it on Burns Night in January.'],
+  ['coffee','food','af',1,'Coffee','Coffee plants first grew wild in Ethiopia.'],
+  ['couscous','food','af',2,'Couscous','Couscous is tiny balls of wheat from North Africa, often served with stew.'],
+  ['jollof','food','af',2,'Jollof rice','Jollof rice is a tomato-and-pepper rice dish loved all over West Africa.'],
+  ['watermelon','food','af',2,'Watermelon','Watermelons first grew wild in Africa.'],
+  ['sushi','food','as',1,'Sushi','Sushi comes from Japan, and it’s made with rice flavoured with vinegar.'],
+  ['kimchi','food','as',1,'Kimchi','Kimchi is spicy pickled cabbage from Korea, eaten with almost every meal there.'],
+  ['curry','food','as',1,'Curry','Curry comes from India, where cooks mix lots of spices, like turmeric and cumin.'],
+  ['tea','food','as',1,'Tea','People in China have been drinking tea for thousands of years.'],
+  ['pho','food','as',2,'Pho','Pho is a noodle soup from Vietnam, often eaten for breakfast.'],
+  ['pavlova','food','oc',1,'Pavlova','Pavlova is a meringue dessert named after a ballet dancer. Australia and New Zealand both say they invented it!'],
+  ['lamingtons','food','oc',2,'Lamingtons','Lamingtons are squares of sponge cake dipped in chocolate and rolled in coconut, from Australia.'],
+  ['macadamia','food','oc',2,'Macadamia nuts','Macadamia nut trees first grew in the rainforests of eastern Australia.']
+].map(([id,k,c,l,n,f,t])=>({id,k,c,l,n,f,t}));
+const BY_ID={};
+CALLS.forEach(x=>{ BY_ID[x.id]=x; });
+const LEVELS={
+  easy: {hint:'Well-known countries, animals, landmarks and foods. Great for younger players.',ok:l=>l===1},
+  mixed:{hint:'Easy and harder calls mixed together, for a mix of ages.',ok:()=>true},
+  hard: {hint:'Capital cities, rivers, mountains and less-known animals and foods.',ok:l=>l===2}
+};
+const LENGTHS=[10,15,20], TIMES=[0,5,10], MAX_PLAYERS=6;
+
+/* Simplified world map (Robinson projection), drawn from hand-placed outlines */
+const MAP={viewBox:"0 7 1000 492",
+  sea:"M209 7.9L189.3 15.4L168.6 24.7L149.8 34.6L132.5 45.1L116.3 56L100.7 67.3L86.1 79L72.6 91L60.4 103.1L49.4 115.4L39.2 127.9L30.8 140.4L23.5 153L17.4 165.6L12.6 178.1L8.9 190.7L5.8 203.3L3.4 215.9L1.7 228.4L0.6 241L0 253.6L0.6 266.2L1.7 278.8L3.4 291.3L5.8 303.9L8.9 316.5L12.6 329.1L17.4 341.6L23.5 354.2L30.8 366.8L39.2 379.3L49.4 391.8L60.4 404.1L72.6 416.2L86.1 428.2L100.7 439.9L116.3 451.2L132.5 462.1L149.8 472.6L168.6 482.5L189.3 491.8L209 499.3L791 499.3L810.7 491.8L831.4 482.5L850.2 472.6L867.5 462.1L883.7 451.2L899.3 439.9L913.9 428.2L927.4 416.2L939.6 404.1L950.6 391.8L960.8 379.3L969.2 366.8L976.5 354.2L982.6 341.6L987.4 329.1L991.1 316.5L994.2 303.9L996.6 291.3L998.3 278.8L999.4 266.2L1000 253.6L999.4 241L998.3 228.4L996.6 215.9L994.2 203.3L991.1 190.7L987.4 178.1L982.6 165.6L976.5 153L969.2 140.4L960.8 127.9L950.6 115.4L939.6 103.1L927.4 91L913.9 79L899.3 67.3L883.7 56L867.5 45.1L850.2 34.6L831.4 24.7L810.7 15.4L791 7.9Z",
+  caspian:"M617.8 110.5L622.1 107.7L627.5 105.9L631.1 107.4L631.7 111.4L628.1 113.9L625.6 113.9L629.3 118.2L633.4 121.6L634.7 124.8L637.3 126L635.7 127.9L638.7 131.3L639.7 136.3L635.1 138.2L630.4 136.6L626.8 135.4L626.1 132.9L626.6 128.8L628.6 126.9L626.3 126L623.4 123.2L619.6 118.5L617.3 113.9Z",
+  label:{"na":[254,106],"sa":[335,298],"eu":[551,85],"as":[729,97],"af":[555,235],"oc":[862,332],"an":[547,478]},
+  box:{"na":[116,9,354,222],"sa":[275,215,129,212],"eu":[449,16,190,128],"as":[567,21,317,260],"af":[452,136,190,227],"oc":[802,256,188,144]},
+  polar:"M0 70.8L-28.1 69.5L-40.5 70.1L-56.7 67.6L-71.7 60.2L-84.2 48.6L-90.2 32.8L-100.5 17.7L-103.2 0L-99.3 -17.5L-107.2 -28.7L-115.6 -42.1L-127 -53.9L-134.8 -65.8L-137.7 -79.5L-134.4 -87.3L-129.8 -81.1L-122.1 -70.5L-110.7 -60.1L-94.5 -52.4L-81.3 -45.1L-71.2 -44.5L-56.1 -47.1L-46.3 -55.2L-43.6 -64.7L-40.8 -76.8L-33.9 -93L-23.1 -108.6L0 -118.2L20.8 -118.2L41 -112.8L61.2 -106L82.1 -97.9L106.6 -89.5L118 -68.1L121.2 -44.1L114.8 -35.1L132.9 -23.4L140.4 0L141.8 25L135.3 49.3L122.1 70.5L109.4 91.8L89.9 107.1L64.5 111.7L41.5 113.9L28.7 107.2L19.2 108.7L21.2 99.8L23.3 86.9L22.8 74.6L17.7 71L12.5 70.9Z",
+  land:{
+    na:"M147.8 51.6L160.6 44.3L173.9 40.2L192.1 36.4L202.1 38.7L217.3 40.8L228.4 41.6L245.1 39.2L250.8 41.3L263.5 42.7L275.4 45.1L287.9 44.8L299.5 45.6L310.2 42.4L317.3 43.7L323.4 46.4L327.1 49.9L314.9 55.4L306.1 57.4L293.5 64.5L288.5 70.2L289.2 76.1L297.1 78.1L303.2 81.4L305.9 88.3L310.5 92.5L316 83.4L322.6 79.6L327.2 73.2L327.8 65.9L332.1 60.5L341.5 61.1L346.2 64.5L345.1 68.8L355 66.7L357.3 66.5L359.3 74.6L360.3 80.5L365.6 84.9L367.2 90.4L363.8 92.8L355.6 96.4L344.7 96.4L338.9 99.1L331.7 102.5L337.3 100.4L344 100.7L341 103.7L340.6 108.6L342.9 109.3L351.8 108.6L348.2 112L340.1 114.2L334.9 116.7L334.6 114.2L339.1 111.1L333.3 112L328.8 114.5L323.9 116.7L321.9 119.8L322.6 122.3L318.4 123.5L311.2 126L310.1 129.4L305.7 131.6L303.2 135.7L302.1 142.3L298 145.1L291.8 148.9L285.4 153.6L283.4 158.3L284.2 164L284.8 169.6L282.8 174.4L280.6 174.4L279.8 170.3L278.3 165.6L278.7 161.8L276 159.3L271 158L265.7 158L261.5 158.6L261.6 162.1L258.1 162.1L254.4 160.5L249.1 160.5L244.4 163.7L239.1 166.8L237 172.5L234.4 183.2L236.5 192.3L241.2 196.4L248.4 195.1L252.9 192L254.1 187.6L260.6 186L263.8 186.6L261.1 192.3L259.3 195.7L257.6 202.7L263.8 203.6L269.1 205.5L270.9 206.7L269.5 214.3L268.8 219L272.4 224L278.7 224.4L285.8 226.2L284.2 231L283 227.5L280 225.6L278.2 230.3L273.6 227.8L270.2 227.8L265.7 223.4L262.9 220.3L259.1 213L254 211.5L247.8 209.6L245.5 207.7L240.6 202.7L234.9 204.5L226.1 200.8L220.8 197.3L212.5 190.1L213.6 185.7L211.2 180.6L206.1 173.1L202.3 165.9L199.4 158.6L195.6 154.2L197.8 162.7L200 171.8L202 180.6L196.9 175.6L193.4 167.1L191.3 159.9L190.5 151.4L188.6 147.3L183.7 144.8L183.1 138.5L183.2 134.8L182.7 126.6L186.2 119.2L193.8 108.3L196.2 101.9L195.9 99.4L192.6 94.6L198.4 89.5L197.3 83.4L195.6 80.5L197.1 74.6L194.8 72.3L191.6 70.8L189.3 67.9L181.7 67.3L177.5 65L168.1 67.6L160.8 69.6L152.7 73.7L143 76.4L135.6 79L124.2 81.9L115.9 83.7L138.3 71.4L147.9 70.8L135.6 71.4L136.9 65.9L137.7 63.6L146.2 58.8L155.4 57.1L156 54.9L147.8 54.3ZM347.4 30.8L359 35.9L364.7 42.4L371.3 49.1L361.8 57.4L352.8 60.2L346.2 56.6L335.3 55.2L346.4 49.1L343.7 43.7L335.9 40.2L326.6 37.2L336.8 32.1ZM272.8 32.6L286.5 32.3L295 37.2L296.2 41L283.5 42.9L268.3 44L264.1 41L266.4 36.4ZM265.9 28.8L278.3 29.5L278.8 31.6L266.7 36.1L257.5 36.4L257.8 33.3ZM286.3 23.5L304.8 24.7L316.7 27L302.9 27.7L289.1 28.3L282.9 25.8ZM321.1 28.3L340.2 28L349.6 28L349.5 24.2L337.4 23.5L322.7 25.1ZM335.1 24L353.2 24.2L367.3 18.9L396.4 11.6L376.9 9.6L348.4 12.6L335.5 15.8L334.6 21.2ZM354.8 104.3L362.9 104.3L369.5 107.1L371.2 104.3L369.8 101.6L365.8 98.2L367.6 92.2L362.6 97L357.7 101.3ZM269.2 184.7L273.4 181.6L280.3 181L286.8 182.8L290.5 186L294.1 187.6L297.6 190.1L294 191L287.9 191.3L288.5 188.8L283.7 185.7L278.5 184.1L273 184.4ZM296.5 195.7L301.3 191L308.9 191.7L313 195.1L308.5 196.4L304.2 198.3L298.9 196.7ZM285.8 195.7L289.4 195.4L291.4 197L288.4 197.6ZM316.2 195.4L320.6 195.7L319.9 197L316.1 197ZM370.9 18.9L387.4 14.1L408.4 11.3L434.8 8.9L459.1 9.2L469.7 12.6L466.5 22.3L460.5 28.3L456.4 33.8L452.4 38.4L441 44.3L429.3 49.4L415.6 53.2L404.4 66.7L399.7 65.6L394 63.1L391.3 56L388.9 49.1L395 42.4L392.9 38.4L393.7 33.3L392.4 25.8L384.9 23.5L377.2 21.9Z",
+    sa:"M285.8 226.2L289.8 223.7L291.4 220.6L295.1 218.4L299.9 216.5L302.3 214.6L303.2 217.4L306.2 217.1L310.7 220.6L317.6 220.3L323.2 220L327.9 220.3L328.9 221.8L331.2 226.6L333.9 226.9L337.9 231.6L341.4 234.7L350.3 235.4L355.7 238.5L357.1 240.4L361.2 247.9L361.1 252.7L365.3 256.7L372.3 256.7L376.5 260.8L384.8 262.7L393.2 265.2L402.4 270.9L403.6 277.2L402.4 283.5L397.3 288.2L393.9 294.5L392.8 302.3L392.7 309.3L390.1 317.4L388.6 322.8L382.8 325.9L378.8 326.9L374.4 329.1L369.3 335.4L369.9 343.2L366.9 349.5L363.6 353.9L360.5 359.6L356.2 363.3L352 363.3L346.8 362.4L350.3 367.7L351.3 373.7L340.5 375.9L341 381.2L334.5 382.4L337.7 387.1L336.9 394.9L333.6 399.5L339.1 403.5L335.7 410.5L336 416.8L339.2 420.7L345.5 424.7L341.8 426.7L334.7 423.8L326.2 417.7L318 410.2L315.3 400.1L314.2 390.2L312.9 384L309.6 373.1L310.1 365.2L311.1 357.4L309.3 347.9L310.2 338.5L309.2 327.8L307.7 311.8L302.6 307.1L293.3 301.4L289.8 296.1L287 291.3L281.3 279.7L274.8 271.2L277.2 264.3L275.4 260.5L276.4 256.4L277.8 250.8L280.9 248.9L285.2 241.3L285.2 234.1L284.2 231Z",
+    eu:"M632.5 42.9L631.8 49.1L629.2 58.8L631.5 67.3L635.6 76.1L638.1 83.4L638.9 91L630.8 91.6L625.6 94L625.2 100L627.5 105.9L622.1 107.7L617.8 110.5L617.3 113.9L619.6 118.5L623.4 123.2L617.7 121.6L612.2 119.5L605.6 117.6L600.4 116.7L594.9 113.9L593.2 112.9L590.7 111.4L588.3 112L587.1 112.3L584.9 114.2L583.3 113.6L580.7 111.1L583.1 108.9L578.4 107.4L575.7 107.7L573.8 111.7L571.5 114.8L570.4 119.8L571 122.9L573.7 124.1L570.1 125.1L568.2 126.6L566.9 126L563.7 125.1L560.4 125.7L558.4 126L558 129.4L559.3 132.6L562 134.1L560.2 137.3L558.6 139.2L556.4 137.9L554.6 134.8L556 133.2L554.1 131.6L551.6 129.1L549.4 125.4L549.4 122.3L546.7 120.1L541.4 117L537.4 113.6L534.8 111.4L533.7 110.8L530.5 111.1L531 114.8L534.1 117L536.6 120.7L541.1 122.3L543.8 124.8L547.3 127.6L543.9 126.6L542.6 128.8L544 131.3L541.6 134.4L540.2 133.2L540.5 129.1L538.4 127.2L536.4 125.4L531.5 122.9L528 120.4L525.9 117L522 114.2L518.8 116.1L515.6 118.2L511.3 117L508 117.9L508.1 121.6L505.6 123.5L502.3 124.8L499.2 129.7L500.5 131.6L497.9 135.4L494.5 138.2L488.6 138.2L485.4 140.4L483.6 138.8L480.8 136.6L476.9 137.3L477.3 132.6L475.8 131.9L475.6 129.4L477.6 124.1L476.6 118.5L478.9 117.3L484.9 116.7L490.5 117.3L495.5 117.3L496.5 113.9L497 108.6L494.6 105.6L489 103.4L488.8 101.3L492.7 100.7L496.1 101L495.4 97.9L497.1 99.1L500.5 98.5L503.9 96.4L506 93.7L508.6 92.8L510.7 90.1L511.3 88L516 86.8L519.9 86.2L520.3 83.4L519.9 80.8L518.5 77.3L524 74L523.6 77.6L525 78.1L523.7 81.9L526.8 83.4L528 84.3L531.4 83.4L533.5 85.2L538.4 83.1L543.3 83.7L546.3 83.1L548.6 79.9L547.9 76.4L549.9 74.3L553.6 76.1L554.7 76.1L555 72.3L552.4 70.2L555 68.8L562.4 68.8L566.6 67.6L562.9 65.9L555.4 66.7L549.9 67.3L547 64.2L546.3 58.8L551.8 53.5L553.3 51.8L546.5 51.3L545.6 54.6L543.4 56.6L537.9 60.5L538 64.5L541.5 67.3L540.6 69.1L537.6 73.7L537.8 78.1L533.3 79L529.8 80.8L528.9 77.8L526.7 74L525.1 70.2L523.4 68.2L521.3 70.2L518.1 72.9L512.6 70.8L511 66.2L510.9 61.7L515.1 59.4L521.3 56L526.1 50.5L528.7 46.4L533.5 43.7L538 40.2L546.4 37.7L550.6 36.9L555.2 37.2L561.6 38.9L566.3 41.3L572.6 42.1L584.1 46.2L579.1 49.7L574.2 54.6L579 56.3L585.8 54.3L590.6 49.9L589.7 43.7L594 45.4L602.1 45.1L608.3 42.9L611.9 44.3L618.2 42.7L622.3 40.8ZM486.3 97L490.4 95.8L497.1 94.9L503.3 93.4L504 88.9L500.7 86.8L500 86.2L499.1 83.4L496.5 81.1L495.4 79.3L493.1 79L495.9 74.3L491.2 74L493.3 71.4L488.8 71.4L487.5 74.6L485.8 77L487.3 80.8L488.9 82.2L492.1 82.2L492.8 84.9L492.9 87.1L489.2 87.4L490.5 89.2L489.6 90.4L487.4 91.6L492.4 92.8L490 93.4ZM485.8 90.4L485.4 86.8L487 83.4L485.7 81.1L482.6 81.1L480.3 82.2L476.7 84.3L477.5 86.8L475.8 90.4L477.1 92.2L481 91.6ZM448.6 51.8L454.3 49.4L462.5 49.9L468.9 49.1L471.6 52.6L468.1 55.2L461.4 57.7L455.1 56.6L451.6 56.3L453.4 54.3L449.3 53.5ZM532 134.1L540.2 133.2L539.2 138.2L532.6 135.4ZM520.9 124.8L524.9 124.8L524.7 130.4L521.6 131L521.5 127.9ZM521.7 118.9L523.7 118.5L524.1 121.6L523.4 123.5L521.8 122ZM561.5 142.6L568.8 142.6L568.6 143.5L562.8 143.5ZM519.4 18.2L527.7 15.6L538.1 15.8L547.4 17.7L537.8 21.4L530.1 23.3L524.1 20Z",
+    as:"M593.2 112.9L596.3 114.8L599.6 116.7L603.2 118.5L605.5 121L605.6 122.9L601.8 124.8L596.8 125.1L592.3 123.8L588.6 121.6L584.3 121.6L581.2 122.9L578.9 124.4L574 124.1L571.5 126.6L567.5 127.6L567.3 129.7L569.1 132.6L568.5 134.1L570.8 136.3L573.3 138.2L576.8 139.8L579.5 137.9L584.9 140.1L589.6 137.9L594.1 138.5L593.5 142L594 145.4L592.6 149.5L592.4 150.5L591 155.2L585.7 155.3L585.9 157.4L586.8 159.4L588.8 162.7L590.4 165.6L591.9 166.3L592.4 164L593.2 160.8L595.4 165.6L598.3 171.2L602 177.2L606.4 186L610.6 192.3L616.3 201.4L617.6 205.5L619.4 213.7L624 213.3L632.2 209.9L640.2 205.8L643.4 203.9L648.3 200.1L652 197.6L655.3 195.4L657.9 193.5L660.3 189.1L662.4 183.2L658.8 179.4L656.5 178.4L652.5 175.3L651.6 170.6L650.1 173.4L649.3 174L646.2 177.5L642.4 177.5L639.6 177.2L639.1 172.2L638.2 171.5L637.4 175.6L635.5 173.1L634.9 170.6L630 164.9L628.2 161.1L629.3 159.3L632 159.3L634.4 161.5L635.9 162.7L638.1 165.9L644.2 169.3L651 168.1L654.5 172.5L660.6 173.7L666.4 174.4L672.8 174L679.8 173.7L681.2 175.6L682.8 178.4L686.7 181.3L690.6 182.2L687.4 183.2L690.6 187.6L693.5 188.5L697.6 186.6L697.3 183.8L698.4 189.1L698.9 193.9L701 200.5L702.8 204.9L706.2 213L709.3 218.4L711 223.7L714.6 228.1L716.4 225.6L719.1 224.4L720.9 221.2L720.4 215.9L721.3 212.4L720.2 205.8L723.1 202L725.6 200.5L728.1 197.9L732.2 192.9L736.4 189.8L737 186L739.9 185.7L742 185L745.9 184.1L749.3 183.2L751.5 188.5L755.5 193.9L758.4 199.5L758.9 203.3L761.7 203.9L763.8 200.8L767.8 201.7L770.4 209.9L772.2 217.4L771.9 224L772.1 228.1L776 232.5L778.2 236.6L781.2 244.5L787.4 249.5L789.6 249.2L786.9 241.7L786.8 238.2L783.3 234.1L780.4 231.9L777.7 229.1L776.6 224.7L774.1 220.6L775.4 214L777.1 211.1L778.2 213.7L782.2 215.2L784.5 219L786.3 220.6L788.8 220.9L790 226.6L794.3 223.4L795.2 220.9L798 219L801.4 217.1L800.7 210.2L799 205.2L797 203L793.3 200.1L789.1 193.9L790.7 188.5L793.8 186L798.7 186L800.5 189.8L800.8 186.9L804 185L808.4 183.8L810.2 183.5L816.2 180.3L819.5 176.6L822.5 172.2L823.7 165.9L825.2 159.6L823.9 156.1L819.4 151.7L813.5 145.1L813.5 140.1L817.6 136L812.4 134.8L808.5 136.6L802.7 131L806.3 128.2L808.7 125.4L812 126.3L812 131L816.5 128.5L818.6 128.2L821.4 129.7L822.3 133.8L824.7 135.1L827.8 135.7L829.8 140.4L831.6 145.1L834.4 144.8L837.7 143.2L837.3 140.4L835.1 135.7L830.8 132.3L827 128.5L830.6 125.4L829 122.3L830.4 120.7L831.9 118.2L835.7 119.2L839.2 115.7L841.3 110.2L841.8 101.6L837.4 95.5L835.2 90.4L832.6 86.8L826.3 84.3L820.7 84.9L817.5 80.2L817.4 73.2L819.4 69.1L829.3 69.4L835.7 68.5L844.6 69.6L842 62.8L848.8 61.9L853.6 60.5L854.2 65.6L857.7 73.5L861.2 80.5L874.6 93.7L874 88.3L873.5 84.3L872.8 79.3L870 74.3L865.6 71.7L865.3 67.6L867.9 66.2L878.2 67.3L878.1 62.2L883.8 60L882.7 57.1L879.9 53.2L873.7 49.1L863.8 42.7L852.1 40.2L839.3 39.7L833.3 41L822.8 40.8L807.5 37.2L793.7 35.9L783 33.8L770.6 33.3L764 35.6L756.2 37.2L746.1 32.3L736.3 30.5L728.5 32.1L717.2 30.5L709.6 25.1L690.9 21.4L686.4 20.7L683 23.7L676.8 24.7L667 25.8L664.9 29.5L664.1 30.8L654.5 30.8L656.4 34.4L651 33.6L644.4 32.6L643.9 35.9L638.6 32.6L633.6 32.3L634 35.6L632.7 38.7L632.5 42.9L631.8 49.1L629.2 58.8L631.5 67.3L635.6 76.1L638.1 83.4L638.9 91L630.8 91.6L625.6 94L625.2 100L627.5 105.9L622.1 107.7L617.8 110.5L617.3 113.9L619.6 118.5L623.4 123.2L617.7 121.6L612.2 119.5L605.6 117.6L600.4 116.7L594.9 113.9ZM841.8 148.9L845.6 155.2L848.5 154.5L847.9 149.2L850.5 148.9L855.6 147.9L859.2 145.7L864 144.8L867 143.2L865.8 137.6L865.1 133.2L864.4 129.4L859.2 123.5L857 125.7L858.3 128.2L859.8 133.5L855.5 135.7L855.1 137.9L853.6 141.7L847.5 142L843.8 145.4ZM855.4 123.2L857.9 122.3L862.6 121.6L865.7 117.6L862.5 115.4L852.1 110.8L854.7 115.7L852.9 117.6ZM851.3 109.3L853.6 107.4L846.8 99.1L850.6 100L840 91.6L836.3 86.8L832.6 84L833.7 86.5L839.3 94L846.8 103.1L849.7 107.4ZM825.8 181.3L828.1 184.4L829.5 175.3L828.1 174L825.6 178.4ZM796.7 193.2L800.1 190.4L803 192L801.4 195.7L798.1 195.7ZM721.4 231.9L723.4 235L726.8 230.3L723.8 224.7L721 222.8L720.9 228.4ZM828.2 195.4L834.5 195.7L835 203.3L834.4 208.6L841.7 212.7L840.6 214.3L832.1 210.2L829.2 203.3ZM838 231.6L842 229.4L847.1 223.1L850.7 230.6L848 236L844.2 233.5ZM838.1 216.5L843.3 214.3L846.8 218.4L844.2 222.2L840.2 223.7L837.1 220.3ZM802.7 248.9L805.9 262.7L813.6 263.7L818 266.2L823.3 263.7L822.1 256.7L827.4 250.5L829.9 239.4L830.6 236.9L825 231.9L820 236.9L816 239.4L808.7 246.1L804.3 247.6ZM764.3 236L770.4 237.2L778.4 246.4L788 256.7L794.2 263.3L793.6 271.8L789.7 272.2L783.9 266.2L778.6 256.1L774 248.3L766.4 241ZM791.5 275L794.1 272.5L800.7 273.7L806.1 275.3L812 275.3L817.3 278.1L816.6 280.6L807.3 279.4L800.7 278.1L795 276.9ZM830.2 264.6L831.7 270.9L833.9 270.6L835.9 261.5L840.7 268.1L842.1 265.5L837.1 258.9L833.9 252.3L846.8 248.6L846 250.8L835.8 251.7L833.3 254.2Z",
+    af:"M451.9 207.4L454.7 203.3L456.2 196.7L453.4 188.2L456.6 179.1L460.9 171.5L465.4 165.9L469.2 164.9L473.8 161.1L474.4 158L474 154.5L480 147.9L482.1 146.7L483.8 142L484.9 141L486.2 140.7L492.4 142.6L498.4 141.3L507.8 137.9L513 138.2L520.3 137.6L525.7 136.3L528.5 137.3L528.3 144.5L526.6 147L528.7 147.3L534.8 150.1L539.9 151.7L544.1 155.5L549.5 158L553.2 152.7L557 150.1L563.5 152.7L566.8 154.2L572.2 154.9L579.4 155.5L582.2 154.2L584.3 154.5L585.7 155.3L585.9 157.4L586.8 159.4L587.4 162.4L590.8 168.1L591.2 169.6L594.3 174.7L596.1 178.4L600.3 184.4L601.6 192L605.4 197L608.5 204.5L613.4 208.3L617.7 212.7L619 217.1L624.4 220.9L635.8 218.1L641.6 216.5L642.1 220.9L640.6 225.3L638 231.6L633.2 239.4L625.8 247.3L618 254.9L613.5 260.8L610.2 266.2L608.9 275L609.9 279.7L611.6 286.6L611.7 299.2L610.4 304.2L601 309.9L595 315.9L596.2 323.4L596.1 328.8L587.9 335.4L587.8 343.2L585.9 344.2L582.7 347.6L578.2 353L573.6 357.4L567.3 360.5L560.4 360.8L552.4 363L548.3 361.5L548.4 360.2L547.3 356.1L544.2 343.5L540.9 337.2L539.3 325.6L536.5 319L532.3 308L533.3 301.4L536.9 293.2L536.5 281.3L534.1 272.8L532.7 268.7L526.7 260.5L524.4 255.8L526.1 252.3L526.9 241L523 238.2L516.6 240.1L509.4 233.5L499.4 236L494.2 238.8L488.9 236.9L478.6 239.8L470.1 233.8L463.5 226.9L462.1 223.7L457.2 217.4L453.9 214.3ZM636 291.3L638.5 302.3L636.5 307.1L630.3 324.4L627.3 331.9L622 334.1L618.2 327.5L617.7 322.2L621.2 315.9L620.6 308L627.2 303L632.2 296.4Z",
+    oc:"M810.4 322.8L818.3 318.4L830.7 314.6L834.5 309.9L840.9 304.9L846.2 298.6L852.6 300.5L856.4 300.5L859.7 292.3L866 289.8L874.9 292L877.6 292.3L873.6 299.5L872.6 300.8L881.6 308.3L890.5 292.9L893.7 287.2L895.2 298.3L899.9 300.5L899.8 313.3L905.8 319.6L909.4 324.7L913.1 335L911.2 343.5L903.3 355.2L897.5 360.2L890.8 367.7L888.1 371.5L876.1 376.5L874.5 372.8L863.2 373.1L861.6 371.2L861.7 365.5L862.7 361.1L859.9 364L855.2 363.3L854.3 356.7L848 352.7L833.2 355.2L826 360.2L815.2 360.2L808.6 364L801.9 361.5L806.8 353L806.8 346.4L805.6 335.7L807.6 330.6ZM868.8 381.5L877.8 382.1L875 386.2L869.3 390.2L866.3 390.5L867.2 386.2ZM953.2 361.8L956.1 364.6L955.7 371.2L961.8 372.1L957.3 376.5L953.7 378.1L944.8 384.3L943.8 383.4L946.6 376.8L951.1 373.1ZM940.6 380.9L942 384.6L936.3 388.7L932.9 391.1L927.9 393L922.3 397.6L916.2 400.1L911.9 397.9L914.7 395.5L921.9 391.8L930.5 387.7L936.9 383.7ZM863.8 258L872.1 256.1L876 264.3L882.6 258.3L891.4 261.8L901 265.5L904.9 270.9L909.2 272.5L909.8 278.8L915.9 286.6L907.6 284.7L904.2 279.1L896.5 281.9L890.1 282.2L885.4 279.1L882.3 279.4L881.6 270L872.4 265.9L867.9 266.5L866.4 261.8ZM985.7 308.3L989.5 307.7L988.1 310.8L985.5 310.5ZM928.7 270.6L932.3 274.4L930.8 275.3L928.9 272.5ZM941.8 279.7L945.4 282.5L944.1 284.4L941.2 282.5ZM947.7 317.4L952.6 322.8L953.7 323.7L948 319.6Z",
+    an:"M180 487.6L215.9 486L226 483.7L239.4 480.9L254.9 478.7L272 477.2L291.5 477.7L308 475.1L326.7 474.6L346.8 475.6L353.1 471.3L359.5 466.2L361.7 459.4L364.9 454L371.4 449.8L377.6 449.2L377 452.6L375.4 458.1L375.8 464.8L381.3 472.6L385.2 478.9L393.2 482.5L410.5 486.7L428.7 487.2L438.4 484.9L448 481.4L461.8 476.4L476.5 471.3L500 468.3L520 467.5L539.9 467.5L560.2 466.4L581 464L603.5 458.9L623.5 460.2L642.1 463.5L645.7 467.5L664.3 460.8L686.6 458.3L708.7 456.7L729.6 456.7L749.1 458.1L770.8 457.3L790 458.6L804.6 463.5L820.1 467L823.1 471.3L832.5 471.6L822.6 475.1L808.6 480.2L795.4 484.9L797 486.7L803.2 487.2L820 487.6L782.1 502.3L217.9 502.3Z"}};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='continentCorners';
+const settings={level:'easy',kinds:['place','animal','landmark','food'],length:15,secs:10,scoring:'fun',names:[],players:2,
+  tiptoe:false,speak:true,sound:true,seen:[]};
+let saved=null;
+const g={live:false,state:'',calls:[],pos:0,secs:10,scoring:'fun',players:[],tiptoe:false,level:'easy',kinds:[],ticked:[],done:false};
+
+function validGame(d){
+  return !!d && Array.isArray(d.calls) && d.calls.length>=1 && d.calls.length<=20 && d.calls.every(id=>!!BY_ID[id]) &&
+    new Set(d.calls).size===d.calls.length &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<d.calls.length && TIMES.includes(d.secs) &&
+    (d.scoring==='fun' || d.scoring==='score') && !!LEVELS[d.level] &&
+    Array.isArray(d.kinds) && d.kinds.length>=1 && d.kinds.every(k=>!!KINDS[k]) &&
+    Array.isArray(d.players) && d.players.length<=MAX_PLAYERS && (d.scoring==='fun' || d.players.length>=1) &&
+    d.players.every(p=>p && typeof p.name==='string' && p.name.length<=16 && Number.isInteger(p.score) && p.score>=0);
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.level=FF.oneOf(settings.level,Object.keys(LEVELS),'easy');
+  settings.kinds=(Array.isArray(settings.kinds) ? settings.kinds : []).filter((k,i,a)=>!!KINDS[k] && a.indexOf(k)===i);
+  if(!settings.kinds.length) settings.kinds=Object.keys(KINDS);
+  settings.length=FF.oneOf(+settings.length,LENGTHS,15);
+  settings.secs=FF.oneOf(+settings.secs,TIMES,10);
+  settings.scoring=FF.oneOf(settings.scoring,['fun','score'],'fun');
+  settings.names=FF.names(settings.names,MAX_PLAYERS,14);
+  settings.players=FF.int(settings.players,1,MAX_PLAYERS,2);
+  settings.tiptoe=settings.tiptoe===true;
+  settings.speak=settings.speak!==false;
+  settings.sound=settings.sound!==false;
+  settings.seen=(Array.isArray(settings.seen) ? settings.seen : []).filter(id=>!!BY_ID[id]);
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={calls:g.calls.slice(),pos:g.pos,secs:g.secs,scoring:g.scoring,level:g.level,kinds:g.kinds.slice(),
+    players:g.players.map(p=>({name:p.name,score:p.score}))};
+  store();
+}
+
+/* ============================================================
+   THE MAP
+   ============================================================ */
+FF.speechFixes.push([/Australia \(Oceania\)/g,'Australia, Oceania']);
+function mapSVG(opts){
+  const o=opts||{};
+  const pin=c=>{
+    const [x,y]=MAP.label[c], name=CONTINENTS[c].name, big=o.on===c;
+    const w=Math.round(name.length*(big ? 11.4 : 8.4)+18), h=big ? 32 : 24;
+    return `<g class="pin${big?' big':''}"><rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${h/2}"/>`+
+      `<text x="${x}" y="${y+(big?7:5)}" text-anchor="middle">${FF.esc(name)}</text></g>`;
+  };
+  const fill=c=>o.all || o.on===c ? ` style="fill:${CONTINENTS[c].hex}"` : '';
+  const pins=o.all ? ORDER.map(pin).join('') : o.on ? pin(o.on) : '';
+  return `<svg class="map" viewBox="${MAP.viewBox}" role="img" aria-label="${FF.esc(o.label||'A map of the world')}" focusable="false">`+
+    `<path class="sea" d="${MAP.sea}"/>`+
+    ORDER.map(c=>`<path class="land${o.on===c||o.all?' on':''}" d="${MAP.land[c]}"${fill(c)}/>`).join('')+
+    `<path class="lake" d="${MAP.caspian}"/>${pins}</svg>`;
+}
+function crestSVG(){
+  return '<g transform="translate(4 10.8) scale(.16)">'+`<path class="k-sea" d="${MAP.sea}"/>`+
+    ORDER.map(c=>`<path class="k-land" fill="${CONTINENTS[c].hex}" d="${MAP.land[c]}"/>`).join('')+
+    `<path class="k-sea" d="${MAP.caspian}" style="stroke-width:2"/></g>`;
+}
+function silhouette(c){
+  if(c==='an') return `<svg viewBox="-150 -128 300 254" aria-hidden="true"><path d="${MAP.polar}" fill="#e8eef3" stroke="#222" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  const [x,y,w,h]=MAP.box[c], pad=Math.max(w,h)*.04;
+  return `<svg viewBox="${x-pad} ${y-pad} ${w+pad*2} ${h+pad*2}" aria-hidden="true"><path d="${MAP.land[c]}" fill="${CONTINENTS[c].hex}" stroke="#222" stroke-width="${Math.max(w,h)/220}" stroke-linejoin="round"/></svg>`;
+}
+
+/* ---------- signs ---------- */
+function printSigns(){
+  const pages=ORDER.map(c=>{
+    const k=CONTINENTS[c], band=c==='an' ? '#e8eef3' : k.hex;
+    return `<div class="p-page cc-sign"><div class="cc-band" style="background:${band}"></div>`+
+      `<div class="cc-name">${FF.esc(k.short||k.name)}</div>`+(k.sub ? `<div class="cc-sub">(${FF.esc(k.sub)})</div>` : '')+
+      `<div class="cc-shape">${silhouette(c)}</div><div class="cc-band" style="background:${band}"></div>`+
+      '<p class="p-foot">Continent Corners · Family Fun</p></div>';
+  });
+  FF.print(pages.join(''));
+}
+function openSigns(){
+  $('signs-map').innerHTML=mapSVG({all:true,label:'A map of the world with the seven continents labelled'});
+  $('signs-list').innerHTML=ORDER.map(c=>`<li><span class="swatch" style="--c:${CONTINENTS[c].hex}" aria-hidden="true"></span>${FF.esc(CONTINENTS[c].name)}</li>`).join('');
+  FF.openDialog($('signs'),$('signs').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   CALLS
+   ============================================================ */
+function poolFor(level,kinds){ return CALLS.filter(x=>LEVELS[level].ok(x.l) && kinds.includes(x.k)).map(x=>x.id); }
+function dealCalls(n){
+  const pool=poolFor(settings.level,settings.kinds);
+  const r=FF.deal(pool,settings.seen);
+  const calls=r.order.slice(0,Math.min(n,pool.length));
+  settings.seen=r.seen.concat(calls.filter(id=>!r.seen.includes(id)));
+  return calls;
+}
+const callNow=()=>BY_ID[g.calls[g.pos]];
+const kindWord=x=>x.t||KINDS[x.k].one;
+function spokenCall(x){ return `${x.n}! ${KINDS[x.k].ask}`; }
+
+/* ============================================================
+   SCREENS
+   room → call → (run) → reveal → call …
+   ============================================================ */
+const timer=FF.timer($('timer'),{ticks:5,low:3,announce:false,onEnd:freeze,onSecond:s=>{ $('secs').textContent=s; $('run-stage').dataset.low=String(s<=3); }});
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('open-scores').disabled = !['call','reveal'].includes(name);
+  paintBoard();
+}
+function paintBoard(){
+  $('board').hidden = g.scoring!=='score';
+  if(g.scoring==='score') FF.chips($('board'),g.players,-1);
+}
+FF.mainButton=()=>{
+  const id={room:'ready-btn',call:'go-btn',run:'reveal-btn',reveal:'next-btn'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+const say=t=>{ if(settings.speak) FF.say(t,{rate:.92}); };
+const moving=()=>g.tiptoe ? 'Tiptoe' : 'Run';
+
+function showRoom(){
+  $('room-map').innerHTML=mapSVG({all:true,label:'A map of the world with the seven continents labelled'});
+  setState('room',$('ready-btn'));
+  say('Put up the seven continent signs around the room. Clear the floor, and stop when you hear Freeze!');
+}
+function showCall(){
+  timer.stop(); FF.stopSpeech();
+  const x=callNow();
+  $('call-kind').innerHTML=`${ICONS[x.k]}<span>${FF.esc(kindWord(x))}</span>`;
+  $('call-name').textContent=x.n;
+  $('call-num').textContent=`Call ${g.pos+1} of ${g.calls.length}`;
+  $('call-ask').textContent=`${KINDS[x.k].ask} ${moving()} to the right continent!`;
+  FF.setLabel($('go-btn'), g.secs ? `Ready, set, go!` : 'Show the answer');
+  $('swap').disabled = poolFor(g.level,g.kinds).every(id=>g.calls.includes(id));
+  setState('call',$('go-btn'));
+  say(spokenCall(x));
+  FF.announce(`Call ${g.pos+1}. ${kindWord(x)}: ${x.n}. ${KINDS[x.k].ask}`);
+}
+function swapCall(){
+  if(g.state!=='call') return;
+  const pool=poolFor(g.level,g.kinds).filter(id=>!g.calls.includes(id));
+  if(!pool.length) return;
+  const fresh=pool.filter(id=>!settings.seen.includes(id));
+  const id=FF.pick(fresh.length ? fresh : pool);
+  g.calls[g.pos]=id;
+  if(!settings.seen.includes(id)) settings.seen.push(id);
+  saveGame();
+  showCall();
+}
+function go(){
+  if(g.state!=='call') return;
+  if(!g.secs){ reveal(); return; }
+  FF.stopSpeech();
+  const x=callNow();
+  $('run-name').textContent=x.n;
+  $('run-title').textContent=`${moving()}!`;
+  $('run-lead').textContent=`Get to the right continent before the countdown ends.`;
+  $('secs').textContent=g.secs;
+  $('run-stage').dataset.low='false';
+  FF.setLabel($('reveal-btn'),'Show the answer');
+  setState('run',$('reveal-btn'));
+  timer.start(g.secs);
+  FF.sfx('go');
+  say(`${moving()}!`);
+  FF.announce(`${moving()}! ${g.secs} seconds.`);
+}
+function freeze(){
+  if(g.state!=='run') return;
+  $('secs').textContent='0';
+  $('run-title').textContent='Freeze!';
+  $('run-lead').textContent='Everyone stay where you are. Who’s in the right place?';
+  FF.sfx('buzz'); FF.vibrate([200]);
+  say('Freeze!');
+  FF.announce('Freeze!');
+}
+function reveal(){
+  if(g.state!=='call' && g.state!=='run') return;
+  timer.stop(); FF.stopSpeech();
+  const x=callNow(), c=CONTINENTS[x.c];
+  const box=$('reveal-map');
+  box.innerHTML=mapSVG({on:x.c,label:`A map of the world with ${c.name} lit up`});
+  box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  $('reveal-num').textContent=`Call ${g.pos+1} of ${g.calls.length} · ${kindWord(x)}`;
+  $('reveal-name').textContent=x.n;
+  $('answer').style.setProperty('--c',c.hex);
+  $('answer-name').textContent=c.name;
+  $('fact').textContent=x.f;
+  $('who-wrap').hidden = g.scoring!=='score';
+  if(g.scoring==='score'){ g.ticked=g.players.map(()=>false); paintWho(); }
+  const last=g.pos+1>=g.calls.length;
+  FF.setLabel($('next-btn'), last ? 'See how we did' : 'Next call');
+  setState('reveal', g.scoring==='score' ? $('who').querySelector('.racer') : $('next-btn'));
+  FF.sfx('yes');
+  say(`${c.name}! ${x.f}`);
+  FF.announce(`${x.n}: ${c.name}. ${x.f}`);
+}
+function paintWho(){
+  const box=$('who');
+  box.style.gridTemplateColumns = g.players.length===1 ? '1fr' : '';
+  box.innerHTML=g.players.map((p,k)=>`<button class="racer" type="button" data-team="${k%6}" data-k="${k}" aria-pressed="${g.ticked[k]}">`+
+    `<span class="dot" aria-hidden="true"></span><span class="r-name">${FF.esc(p.name)}</span><span class="tick" aria-hidden="true">✓</span>`+
+    (g.players.length>1 ? `<kbd class="kb" aria-hidden="true">${k+1}</kbd>` : '')+'</button>').join('');
+  $('who-label').textContent = g.players.length>1 ? 'Who got there? Tap everyone in the right place.' : `Did ${g.players[0].name} get there?`;
+}
+function tick(k){
+  if(g.state!=='reveal' || g.scoring!=='score' || k>=g.players.length) return;
+  g.ticked[k]=!g.ticked[k];
+  $('who').children[k].setAttribute('aria-pressed',String(g.ticked[k]));
+  if(g.ticked[k]) FF.sfx('tap');
+}
+function next(){
+  if(g.state!=='reveal') return;
+  FF.stopSpeech();
+  if(g.scoring==='score') g.ticked.forEach((t,k)=>{ if(t) g.players[k].score++; });
+  g.pos++;
+  if(g.pos>=g.calls.length){ finish(); return; }
+  saveGame();
+  showCall();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const players = settings.scoring==='score' ? FF.teamsFrom(settings.names,settings.players,k=>`Player ${k+1}`) : [];
+  Object.assign(g,{calls:dealCalls(settings.length),pos:0,secs:settings.secs,scoring:settings.scoring,players,
+    level:settings.level,kinds:settings.kinds.slice(),done:false});
+  store();
+  begin(true);
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{calls:saved.calls.slice(),pos:saved.pos,secs:saved.secs,scoring:saved.scoring,level:saved.level,kinds:saved.kinds.slice(),
+    players:saved.players.map(p=>({name:p.name,score:p.score})),done:false});
+  begin(false);
+}
+function begin(fresh){
+  g.live=true; g.tiptoe=settings.tiptoe;
+  FF.closeAll();
+  FF.view('game');
+  $('open-scores').hidden = g.scoring!=='score';
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(fresh) showRoom(); else showCall();
+}
+function leaveGame(){
+  timer.stop(); FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  timer.stop(); FF.stopSpeech();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const asked=g.calls.slice(0,g.pos).map(id=>BY_ID[id]);
+  const where=ORDER.map(c=>({c,n:asked.filter(x=>x.c===c).length})).filter(r=>r.n>0);
+  const list=$('frows'), bars=$('final-bars');
+  list.innerHTML=''; bars.innerHTML='';
+  if(g.scoring==='score'){
+    const res=FF.finalRows(list,g.players);
+    $('final-title').textContent=FF.winTitle(g.players,res);
+    FF.celebrate(FF.teamVars(res.allTied ? g.players.map((p,k)=>k) : res.winners));
+  }else{
+    $('final-title').textContent='Well done, explorers!';
+    const max=Math.max(...where.map(r=>r.n));
+    where.forEach(r=>{
+      const row=document.createElement('div');
+      row.className='bar';
+      row.style.setProperty('--bar-name','11em');
+      row.innerHTML=`<span class="b-name"><span class="swatch" style="--c:${CONTINENTS[r.c].hex}" aria-hidden="true"></span><span></span></span>`+
+        `<span class="b-track"><span class="b-fill" style="background:${CONTINENTS[r.c].hex};box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)"></span></span><span class="b-val">${r.n}</span>`;
+      row.querySelector('.b-name span:last-child').textContent=CONTINENTS[r.c].name;
+      bars.appendChild(row);
+      requestAnimationFrame(()=>{ row.querySelector('.b-fill').style.width=(r.n/max*100)+'%'; });
+    });
+    FF.celebrate(['--t1','--t2','--t3']);
+  }
+  bars.hidden = g.scoring==='score';
+  $('final-sub').textContent = where.length
+    ? `${FF.plural(g.pos,'call','calls')}, all around ${FF.plural(where.length,'continent','continents')}.`
+    : 'Come back soon for more calls!';
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${$('final-sub').textContent}`);
+  FF.sfx('end');
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || g.scoring!=='score' || $('open-scores').disabled) return;
+  FF.scoreRows($('srows'),g.players,()=>{ saveGame(); paintBoard(); });
+  $('scores-sub').textContent=`Call ${g.pos+1} of ${g.calls.length}`;
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    room:  {enter:'ready-btn', p:'room-print', m:'room-own'},
+    call:  {enter:'go-btn', r:'say-call', s:'swap'},
+    run:   {enter:'reveal-btn'},
+    reveal:{enter:'next-btn', r:'say-fact'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state==='reveal' && g.scoring==='score' && /^[1-6]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat) tick(+k-1);
+      return true;
+    }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('plist'), add:$('add-player'), names:()=>settings.names, max:MAX_PLAYERS, min:1, maxLen:14, teams:true,
+  count:()=>settings.players, setCount:n=>{ settings.players=n; },
+  placeholder:k=>`Player ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintKinds(){
+  $('kinds').innerHTML=Object.keys(KINDS).map(k=>`<button class="kind-t" type="button" data-k="${k}" aria-pressed="${settings.kinds.includes(k)}">`+
+    `${ICONS[k]}<span>${KINDS[k].label}</span><span class="ck" aria-hidden="true">✓</span></button>`).join('');
+}
+function paintHints(){
+  $('level-hint').textContent=LEVELS[settings.level].hint;
+  const n=poolFor(settings.level,settings.kinds).length;
+  $('kinds-hint').textContent = n<settings.length
+    ? `Only ${n} calls match, so a game will be ${n} calls long.`
+    : `${n} calls to choose from.`;
+  $('players-field').hidden = settings.scoring!=='score';
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const score = saved.scoring==='score' ? saved.players.map(p=>`${p.name} ${p.score}`).join(' · ')+' · ' : '';
+  $('resume-score').textContent=`${score}Call ${saved.pos+1} of ${saved.calls.length}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="level"][value="${settings.level}"]`).checked=true;
+  document.querySelector(`input[name="length"][value="${settings.length}"]`).checked=true;
+  document.querySelector(`input[name="secs"][value="${settings.secs}"]`).checked=true;
+  document.querySelector(`input[name="scoring"][value="${settings.scoring}"]`).checked=true;
+  $('sw-tiptoe').checked=settings.tiptoe;
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-sound').checked=settings.sound;
+  paintKinds(); names.paint(); paintHints(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+document.querySelectorAll('input[name="level"]').forEach(r=>r.addEventListener('change',()=>{ settings.level=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="length"]').forEach(r=>r.addEventListener('change',()=>{ settings.length=+r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="secs"]').forEach(r=>r.addEventListener('change',()=>{ settings.secs=+r.value; store(); }));
+document.querySelectorAll('input[name="scoring"]').forEach(r=>r.addEventListener('change',()=>{ settings.scoring=r.value; paintHints(); store(); }));
+$('kinds').addEventListener('click',e=>{
+  const b=e.target.closest('.kind-t');
+  if(!b) return;
+  const k=b.dataset.k, on=settings.kinds.includes(k);
+  if(on && settings.kinds.length===1){ FF.announce('Keep at least one kind of call.'); return; }
+  settings.kinds = on ? settings.kinds.filter(x=>x!==k) : Object.keys(KINDS).filter(x=>x===k || settings.kinds.includes(x));
+  b.setAttribute('aria-pressed',String(!on));
+  paintHints(); store();
+});
+$('sw-tiptoe').addEventListener('change',e=>{ settings.tiptoe=e.target.checked; store(); });
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('Kangaroo! Where does it live?',{rate:.92}); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('print-signs').addEventListener('click',printSigns);
+$('own-signs').addEventListener('click',openSigns);
+$('signs-print').addEventListener('click',()=>{ FF.closeDialog($('signs')); printSigns(); });
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('room-print').addEventListener('click',e=>{ printSigns(); FF.backToMain(e); });
+$('room-own').addEventListener('click',openSigns);
+$('ready-btn').addEventListener('click',()=>{ if(g.state==='room'){ FF.sfx('go'); showCall(); } });
+$('go-btn').addEventListener('click',go);
+$('say-call').addEventListener('click',e=>{ FF.say(spokenCall(callNow()),{rate:.92}); FF.backToMain(e); });
+$('swap').addEventListener('click',swapCall);
+$('reveal-btn').addEventListener('click',reveal);
+$('who').addEventListener('click',e=>{ const b=e.target.closest('.racer'); if(b) tick(+b.dataset.k); });
+$('say-fact').addEventListener('click',e=>{ const x=callNow(); FF.say(`${CONTINENTS[x.c].name}! ${x.f}`,{rate:.92}); FF.backToMain(e); });
+$('next-btn').addEventListener('click',next);
+$('scores-end').addEventListener('click',()=>{
+  FF.closeDialog($('scores'));
+  if(g.state==='reveal'){ g.ticked.forEach((t,k)=>{ if(t) g.players[k].score++; }); g.pos++; }
+  finish();
+});
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('crest').innerHTML=crestSVG();
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+$('say-fact').innerHTML=FF.ICON_SPEAK;
+if(!FF.canSpeak){ $('say-call').hidden=true; $('say-fact').hidden=true; }
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Count-and-Toss</title>
+<meta name="description" content="Toss rolled-up socks into numbered bowls, or feed the hungry lions, and add up your score with dots and number sentences. For ages 3 to 7. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   COUNT-AND-TOSS
+   A big button for every bowl (or hungry lion), the socks so
+   far, and the sum as dots in ten-frames and as a sentence.
+   ============================================================ */
+.crest .k-arc{fill:none;stroke:var(--ink-3);stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round}
+
+/* Bowls to tap */
+.bowls{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:var(--s2)}
+.bowl{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:96px;padding:var(--s2) var(--s1);border-radius:var(--r2);cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);color:var(--ink);
+  transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.bowl:active:not(:disabled){transform:scale(.96)}
+.bowl:disabled{opacity:.5;cursor:not-allowed}
+.bowl svg{display:block;width:min(56px,15vw);height:min(56px,15vw)}
+.bowl .b-n{font-size:1.75rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.bowl .b-w{font-size:.9375rem;font-weight:800;color:var(--ink-2)}
+.bowl.miss{background:var(--sunken);border-style:dashed}
+.bowl .kb{position:absolute;top:4px;right:6px;margin:0;font-size:.6875rem}
+.bowl.hit{border-color:var(--good);background:var(--good-soft)}
+@media (hover:hover){ .bowl:hover:not(:disabled){border-color:var(--line-strong)} }
+
+/* The socks this turn */
+.socks{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2)}
+.sock{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;height:52px;padding:0 var(--s1);
+  border-radius:var(--r2);border:2px dashed var(--line-strong);color:var(--ink-3);font-weight:800;font-size:1.25rem;line-height:1;
+}
+.sock svg{width:26px;height:26px}
+.sock[data-state="now"]{border-style:solid;border-color:var(--tc);background:var(--tc-soft);color:var(--tc-strong)}
+.sock[data-state="done"]{border-style:solid;border-color:var(--line-strong);background:var(--surface);color:var(--ink)}
+.sock .s-k{font-size:.6875rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+
+/* The sum so far */
+.sum{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--surface);border:1px solid var(--line)}
+.sentence{font-size:2rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;text-align:center;text-wrap:balance}
+.sentence .t{color:var(--good)}
+.sentence .q{color:var(--ink-3)}
+.sentence span[data-k]{color:var(--c)}
+.need{font-size:1rem;font-weight:800;color:var(--ink-2);text-align:center}
+.need[data-tone="good"]{color:var(--good)}
+.need[data-tone="over"]{color:var(--hot)}
+.tfs{--cell:min(18px,4.6vw);display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2)}
+.tf{display:grid;grid-template-columns:repeat(5,var(--cell));grid-auto-rows:var(--cell);gap:2px;padding:3px;border-radius:6px;background:var(--line-strong)}
+.cell{display:flex;align-items:center;justify-content:center;background:var(--surface);border-radius:3px}
+.dot{width:76%;height:76%;border-radius:50%;background:var(--c)}
+.tf.goal .cell:empty{background:repeating-linear-gradient(45deg,var(--surface) 0 3px,var(--sunken) 3px 6px)}
+
+/* Each sock's colour, for its dots and its number */
+[data-k="0"]{--c:var(--t1)} [data-k="1"]{--c:var(--t2)} [data-k="2"]{--c:var(--t3)}
+[data-k="3"]{--c:var(--t4)} [data-k="4"]{--c:var(--t5)}
+
+/* The end of a turn */
+.total{display:flex;flex-direction:column;align-items:center;gap:var(--s3);text-align:center}
+.total .big{font-size:5rem;font-weight:800;line-height:1;color:var(--tc-strong,var(--ink));font-variant-numeric:tabular-nums}
+.total .pic svg{display:block;width:min(120px,32vw);height:auto}
+.total .star{width:min(110px,30vw);height:auto;fill:var(--gold)}
+
+/* Where to stand */
+.lines{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.lines .l-bowls{display:flex;justify-content:center;gap:var(--s2)}
+.lines .l-bowls svg{width:34px;height:34px}
+.l-row{display:flex;align-items:center;gap:var(--s3);font-size:.875rem;font-weight:700;color:var(--ink-2)}
+.l-row .dash{flex:1;border-top:3px dashed var(--line-strong)}
+.l-row b{color:var(--ink);min-width:6.5em}
+
+/* Make your own labels */
+.ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:var(--s2)}
+.ncard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:var(--s2);background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r2)}
+.ncard .n{font-size:2.25rem;font-weight:800;line-height:1;color:var(--navy)}
+.ncard .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:62px}
+.ncard .dots i{width:10px;height:10px;border-radius:50%;background:var(--navy)}
+.ncard svg{width:44px;height:44px}
+.make-steps{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s1);color:var(--ink-2)}
+.make-steps b{color:var(--ink)}
+
+/* Printed labels */
+.p-lion{width:50mm;height:50mm;display:block}
+.p-num{font-family:var(--ff);font-size:110pt;font-weight:800;line-height:1}
+.p-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2mm;max-width:38mm;margin-top:3mm}
+.p-dots i{width:6mm;height:6mm;border-radius:50%;background:#000}
+
+#final .bars{margin-top:var(--s2)}
+.best{font-size:.9375rem;font-weight:700;color:var(--ink-2);text-align:center}
+
+@media (max-width:380px){
+  .bowl{min-height:84px}
+  .sentence{font-size:1.75rem}
+}
+@media (min-width:700px) and (min-height:600px){
+  .bowls{gap:var(--s3)}
+  .bowl{min-height:clamp(130px,23vmin,260px);border-width:3px}
+  .bowl svg{width:clamp(64px,13vmin,150px);height:clamp(64px,13vmin,150px)}
+  .bowl .b-n{font-size:clamp(2.25rem,6vmin,4.25rem)}
+  .bowl .b-w{font-size:clamp(1.125rem,2.4vmin,1.75rem)}
+  .bowls[data-n="11"] .bowl{min-height:clamp(110px,15.5vmin,190px)}
+  .bowls[data-n="11"] .bowl svg{width:clamp(56px,8.5vmin,110px);height:clamp(56px,8.5vmin,110px)}
+  .bowls[data-n="11"] .bowl .b-n{font-size:clamp(2rem,4.4vmin,3.25rem)}
+  .sock{min-width:clamp(60px,7vmin,80px);height:clamp(60px,7vmin,80px);font-size:clamp(1.5rem,3vmin,2.25rem)}
+  .sock svg{width:clamp(30px,3.6vmin,44px);height:clamp(30px,3.6vmin,44px)}
+  .sock .s-k{font-size:.8125rem}
+  .sentence{font-size:clamp(2.25rem,5.4vmin,3.75rem)}
+  .need{font-size:clamp(1.125rem,2.2vmin,1.5rem)}
+  .tfs{--cell:clamp(20px,3vmin,32px)}
+  .total .big{font-size:clamp(6rem,16vmin,11rem)}
+  .total .pic svg{width:clamp(140px,22vmin,240px)}
+  .total .star{width:clamp(120px,18vmin,200px)}
+  .l-row{font-size:1rem}
+  .ncard .n{font-size:2.75rem}
+  #make .sheet{max-width:640px}
+  .best{font-size:1.0625rem}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .bowls[data-n="11"]{--cols:4}
+}
+@media print{ :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{color-scheme:light} }
+</style>
+</head>
+<body>
+
+<!-- Pictures used more than once: a friendly lion, a bowl and a rolled-up sock -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="lion" viewBox="0 0 100 100">
+    <g fill="#c8702a">
+      <circle cx="50" cy="50" r="40"/>
+      <circle cx="90" cy="50" r="11"/><circle cx="84.6" cy="70" r="11"/><circle cx="70" cy="84.6" r="11"/><circle cx="50" cy="90" r="11"/>
+      <circle cx="30" cy="84.6" r="11"/><circle cx="15.4" cy="70" r="11"/><circle cx="10" cy="50" r="11"/><circle cx="15.4" cy="30" r="11"/>
+      <circle cx="30" cy="15.4" r="11"/><circle cx="50" cy="10" r="11"/><circle cx="70" cy="15.4" r="11"/><circle cx="84.6" cy="30" r="11"/>
+    </g>
+    <circle cx="28" cy="30" r="9" fill="#f3bd55"/><circle cx="72" cy="30" r="9" fill="#f3bd55"/>
+    <circle cx="28" cy="30" r="4.5" fill="#e0913a"/><circle cx="72" cy="30" r="4.5" fill="#e0913a"/>
+    <circle cx="50" cy="53" r="29" fill="#f3bd55"/>
+    <ellipse cx="50" cy="66" rx="15" ry="11" fill="#fde7b8"/>
+    <circle cx="33" cy="60" r="4" fill="#f2998a" opacity=".6"/><circle cx="67" cy="60" r="4" fill="#f2998a" opacity=".6"/>
+    <circle cx="39" cy="46" r="4" fill="#3a2614"/><circle cx="61" cy="46" r="4" fill="#3a2614"/>
+    <circle cx="40.3" cy="44.6" r="1.3" fill="#fff"/><circle cx="62.3" cy="44.6" r="1.3" fill="#fff"/>
+    <path d="M44.5 56.5h11a1.5 1.5 0 0 1 1.1 2.5l-5.5 5.2a1.6 1.6 0 0 1-2.2 0l-5.5-5.2a1.5 1.5 0 0 1 1.1-2.5z" fill="#6b3a1f"/>
+    <path d="M41 67.5q9 12 18 0z" fill="#8a2f22"/>
+    <path d="M45 70.5q5 3.5 10 0" fill="none" stroke="#e46a6a" stroke-width="2.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="bowl" viewBox="0 0 100 100">
+    <path d="M8 44h84c0 26-19 42-42 42S8 70 8 44z" fill="currentColor"/>
+    <ellipse cx="50" cy="44" rx="42" ry="10" fill="currentColor"/>
+    <ellipse cx="50" cy="44" rx="35" ry="6.5" fill="#000" opacity=".28"/>
+    <path d="M22 58q5 13 18 18" stroke="#fff" stroke-width="5" fill="none" opacity=".35" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="sock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="10" fill="#7a8fb0"/>
+    <path d="M4 9.5h16M3.2 14h17.6" stroke="#fff" stroke-width="2.2" opacity=".8"/>
+    <path d="M12 2a10 10 0 0 1 9 6" stroke="#5c6f8e" stroke-width="2" fill="none"/>
+  </symbol>
+</svg>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-3-7.html">&larr; Ages 3 to 7</a>
+
+      <header class="masthead">
+        <!-- A rolled-up sock flies towards a hungry lion; a bowl waits beside it -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <path class="k-arc" d="M30 22Q70 -6 104 26"/>
+          <use href="#sock" x="12" y="14" width="26" height="26"/>
+          <use href="#bowl" x="14" y="44" width="62" height="62" style="color:#3d8fd6"/>
+          <text x="45" y="90" font-size="18" font-weight="800" text-anchor="middle" fill="#fff" font-family="Nunito, system-ui, sans-serif">2</text>
+          <use href="#lion" x="88" y="20" width="76" height="76"/>
+        </svg>
+        <h1>Count-and-Toss</h1>
+        <p class="lede">Toss rolled-up socks into numbered bowls, or feed the hungry lions! Then count the dots and add up your score.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Counting</li><li>Adding</li><li>Number sentences</li><li>Aiming</li>
+        </ul>
+        <blockquote class="opening">
+          “He telleth the number of the stars; he calleth them all by their names.”
+          <cite>Psalm 147:4</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Game in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Players</legend>
+        <div class="nlist two" id="plist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-player">+ Add a player</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Game</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="mode" id="m-add" value="add"/><label for="m-add">Add them up</label>
+          <input type="radio" name="mode" id="m-ten" value="ten"/><label for="m-ten">Target 10</label>
+        </div>
+        <p class="hint" id="mode-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Bowls</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="bowls" id="b5" value="5"/><label for="b5">1 to 5</label>
+          <input type="radio" name="bowls" id="b10" value="10"/><label for="b10">1 to 10</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Socks each turn</legend>
+        <div class="seg" style="--n:4">
+          <input type="radio" name="socks" id="s2" value="2"/><label for="s2">2</label>
+          <input type="radio" name="socks" id="s3" value="3"/><label for="s3">3</label>
+          <input type="radio" name="socks" id="s4" value="4"/><label for="s4">4</label>
+          <input type="radio" name="socks" id="s5" value="5"/><label for="s5">5</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rounds</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="rounds" id="r2" value="2"/><label for="r2">2</label>
+          <input type="radio" name="rounds" id="r3" value="3"/><label for="r3">3</label>
+          <input type="radio" name="rounds" id="r5" value="5"/><label for="r5">5</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Where to stand</legend>
+        <div class="lines" aria-label="Throwing lines by age">
+          <div class="l-bowls" aria-hidden="true" id="lines-bowls"></div>
+          <div class="l-row"><b>Ages 3 to 4</b><span class="dash" aria-hidden="true"></span>1 big step</div>
+          <div class="l-row"><b>Ages 5 to 6</b><span class="dash" aria-hidden="true"></span>2 big steps</div>
+          <div class="l-row"><b>Ages 7 and up</b><span class="dash" aria-hidden="true"></span>3 big steps</div>
+        </div>
+        <p class="hint">Mark each line with tape or a sock. Grown-ups can try from across the room!</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-lions">
+          <span class="sw-text">
+            <span class="sw-t">Feed the lions</span>
+            <span class="sw-d">The bowls are hungry lions’ mouths, and they roar when you score.</span>
+          </span>
+          <input type="checkbox" id="sw-lions" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read the sums aloud</span>
+            <span class="sw-d">Every throw and every sum is said out loud, like “3 plus 4 equals 7”.</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A plop for each sock and a cheer at the end.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li id="need-bowls"></li>
+          <li id="need-socks"></li>
+          <li>Paper and a pen for the bowl labels</li>
+        </ul>
+        <div class="row" style="margin-top:var(--s3)">
+          <button class="btn btn-secondary" type="button" id="print-labels">Print the labels</button>
+          <button class="btn btn-secondary" type="button" id="make-labels">Write your own</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start tossing</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Count-and-Toss</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- A turn: tap where each sock landed -->
+    <section class="step" id="s-turn" aria-labelledby="turn-title" hidden>
+      <div class="top center">
+        <p class="kicker" id="turn-kicker"><span class="dot" aria-hidden="true"></span><span id="turn-who"></span></p>
+        <h2 class="center" id="turn-title"></h2>
+      </div>
+      <div class="hero">
+        <div class="bowls" id="bowls" role="group" aria-label="Where did the sock land?"></div>
+      </div>
+      <div class="side">
+        <div class="socks" id="socks" aria-hidden="true"></div>
+        <div class="sum" id="sum">
+          <p class="sentence" id="sentence" aria-live="polite"></p>
+          <p class="need" id="need" hidden></p>
+          <div id="frames"></div>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="undo" aria-keyshortcuts="U"><span class="bl">Undo</span><kbd class="kb" aria-hidden="true">U</kbd></button>
+          <button class="btn btn-team" type="button" id="add-up"><span class="bl">Add it up!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- The end of a turn -->
+    <section class="step" id="s-total" aria-labelledby="total-title" hidden>
+      <div class="cover hero total" id="total-card">
+        <div class="pic" id="total-pic" aria-hidden="true"></div>
+        <p class="big" id="total-big"></p>
+        <p class="sentence" id="total-sentence"></p>
+        <div id="total-frames"></div>
+      </div>
+      <div class="side">
+        <p class="kicker" id="total-kicker"><span class="dot" aria-hidden="true"></span><span id="total-who"></span></p>
+        <h2 id="total-title"></h2>
+        <p class="lead" id="total-lead"></p>
+        <button class="btn btn-team big" type="button" id="next"><span class="bl">Next</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary say-btn" type="button" id="say-total" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Scores</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a score.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish now</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= WRITE YOUR OWN LABELS ================= -->
+<div class="scrim" id="make" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="make-title" aria-describedby="make-sub">
+    <h2 id="make-title">Write your own labels</h2>
+    <p class="sub" id="make-sub"></p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <ol class="make-steps">
+        <li>Write each number <b>big</b> on its own sheet of paper.</li>
+        <li>Draw that many dots underneath, so little ones can count them.</li>
+        <li id="make-lion">Draw a lion face on each one, if you like. Roar!</li>
+        <li>Put one in front of each bowl, or tape it on. Put the big numbers furthest away.</li>
+      </ol>
+      <div class="ngrid" id="ngrid"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Done</button>
+      <button class="btn btn-secondary" type="button" id="make-print">Print them</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <div class="bars" id="fbars"></div>
+      <p class="best" id="best"></p>
+      <p class="verse">“He telleth the number of the stars; he calleth them all by their names.” <cite>Psalm 147:4</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Set out the bowls in a row, each with its number. Put the big numbers furthest away.</li>
+          <li>Roll pairs of socks into balls. Mark a throwing line for each age.</li>
+          <li>On your turn, toss your socks one at a time. After each one, tap the bowl it landed in, or <b>Missed</b>.</li>
+          <li>Watch the dots fill up and say the sum together: “3 plus 4 makes 7!”</li>
+          <li>Tap <b>Add it up</b> for your score. After the last round, see everyone’s totals.</li>
+        </ol>
+        <h3 class="label">Target 10</h3>
+        <ul class="tips">
+          <li>Try to make <b>exactly 10</b>. Stop whenever you like, or keep throwing.</li>
+          <li>Exactly 10 earns a star. Too many? Count how many more than 10 you got.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Safe tossing</h3>
+        <ul class="tips">
+          <li>Only soft, rolled-up socks: no balls, toys or shoes.</li>
+          <li>Use plastic or paper bowls (or boxes), nothing that can break.</li>
+          <li>Throw underarm, and wait until everyone is behind the line.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Little ones stand closer: one big step for ages 3 and 4, two for 5 and 6, three for 7 and up.</li>
+          <li>Older children can add up in their heads first, then check the dots.</li>
+          <li>Try <b>Target 10</b> for big kids, and bowls 1 to 10 for bigger sums.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>1</b> to <b>9</b> (and <b>0</b> for 10) tap a bowl, <b>M</b> is a miss, and <b>U</b> undoes.</li>
+          <li><b>Enter</b> or <b>Space</b> adds it up, then goes to the next player.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+/* Plain bowls take a rainbow colour each, so little ones can say "the red one" */
+const BOWL_COLOURS=['#e5484d','#f1843a','#e2b021','#4fb35b','#3d8fd6','#8e5bd0','#f07fb2','#1d8584','#8b5a2b','#5e6a78'];
+const MODES={
+  add:'Add up every sock. The biggest total after the last round wins, and everyone counts together.',
+  ten:'Try to make exactly 10 with your socks. You can stop early. Exactly 10 earns a star.'
+};
+const MAX_PLAYERS=6;
+const SOCKS=[2,3,4,5], ROUNDS=[2,3,5];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='countToss';
+const settings={names:[],players:2,mode:'add',bowls:5,socks:3,rounds:3,lions:true,speak:true,sound:true};
+let saved=null;
+const g={live:false,state:'',mode:'add',bowls:5,socks:3,rounds:3,lions:true,players:[],round:0,turn:0,throws:[],phase:'turn',done:false};
+
+function validGame(d){
+  return !!d && !!MODES[d.mode] && [5,10].includes(d.bowls) && SOCKS.includes(d.socks) && ROUNDS.includes(d.rounds) &&
+    Array.isArray(d.players) && d.players.length>=1 && d.players.length<=MAX_PLAYERS &&
+    d.players.every(p=>p && typeof p.name==='string' && Number.isInteger(p.score) && p.score>=0 && Number.isInteger(p.best) && p.best>=0) &&
+    Number.isInteger(d.round) && d.round>=0 && d.round<d.rounds && Number.isInteger(d.turn) && d.turn>=0 && d.turn<d.players.length &&
+    Array.isArray(d.throws) && d.throws.length<=d.socks && d.throws.every(n=>Number.isInteger(n) && n>=0 && n<=d.bowls) &&
+    (d.phase==='turn' || d.phase==='total');
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,MAX_PLAYERS,14);
+  settings.players=FF.int(settings.players,1,MAX_PLAYERS,2);
+  settings.mode=FF.oneOf(settings.mode,Object.keys(MODES),'add');
+  settings.bowls=FF.oneOf(+settings.bowls,[5,10],5);
+  settings.socks=FF.oneOf(+settings.socks,SOCKS,3);
+  settings.rounds=FF.oneOf(+settings.rounds,ROUNDS,3);
+  settings.lions=settings.lions!==false;
+  settings.speak=settings.speak!==false;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={mode:g.mode,bowls:g.bowls,socks:g.socks,rounds:g.rounds,lions:g.lions,
+    players:g.players.map(p=>({name:p.name,score:p.score,best:p.best})),round:g.round,turn:g.turn,throws:g.throws.slice(),phase:g.phase};
+  store();
+}
+
+/* ============================================================
+   PICTURES AND SUMS
+   ============================================================ */
+const lionSVG=cls=>`<svg${cls?` class="${cls}"`:''} viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#lion"/></svg>`;
+const bowlSVG=n=>`<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" style="color:${BOWL_COLOURS[(n-1)%10]}"><use href="#bowl"/></svg>`;
+const sockSVG='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sock"/></svg>';
+const STAR='<svg class="star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+const sumOf=a=>a.reduce((s,n)=>s+n,0);
+/* "3 + 4 = 7", each number in its sock's colour */
+function sentenceHTML(a,done){
+  if(!a.length) return '<span class="q">?</span>';
+  const parts=a.map((n,k)=>`<span data-k="${k}">${n}</span>`).join(' + ');
+  if(a.length===1 && !done) return parts;
+  return `${parts} = <span class="t">${sumOf(a)}</span>`;
+}
+const sentenceText=a=>a.length===1 ? String(a[0]) : `${a.join(' + ')} = ${sumOf(a)}`;
+/* Ten-frames, each sock's dots in its own colour. Target 10 always shows the full frame to fill. */
+function frames(a,goal){
+  const dots=[];
+  a.forEach((n,k)=>{ for(let i=0;i<n;i++) dots.push(k); });
+  const nf=Math.max(1,Math.ceil(dots.length/10));
+  let html='';
+  for(let f=0;f<nf;f++){
+    html+=`<span class="tf${goal && f===0 ? ' goal' : ''}">`+Array.from({length:10},(_,i)=>{
+      const k=dots[f*10+i];
+      return `<span class="cell">${k===undefined ? '' : `<span class="dot" data-k="${k}"></span>`}</span>`;
+    }).join('')+'</span>';
+  }
+  return `<span class="tfs" aria-hidden="true">${html}</span>`;
+}
+
+/* ============================================================
+   A TURN
+   tap where each sock landed → add it up → next player
+   ============================================================ */
+FF.SFX.plop=()=>FF.tone(520,.14,{gain:.05,slide:.55});
+FF.SFX.roar=()=>{ FF.tone(150,.55,{type:'sawtooth',gain:.022,slide:.72}); FF.tone(112,.6,{type:'triangle',gain:.045,at:.04,slide:.8}); };
+FF.SFX.whoosh=()=>FF.tone(320,.22,{type:'triangle',gain:.03,slide:.55});
+const player=()=>g.players[g.turn];
+const left=()=>g.socks-g.throws.length;
+const total=()=>sumOf(g.throws);
+/* A turn is over when the socks run out, or in Target 10 once you reach 10 */
+const turnOver=()=>left()<=0 || (g.mode==='ten' && total()>=10);
+function talk(text){ if(settings.speak) FF.say(text,{rate:.9}); }
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  paintBoard();
+}
+function paintBoard(){ FF.chips($('board'),g.players,g.turn,g.mode==='ten' ? ['star','stars'] : ['point','points']); }
+FF.mainButton=()=>{
+  const b=$(g.state==='total' ? 'next' : 'add-up');
+  return FF.usable(b) ? b : null;
+};
+function buildBowls(){
+  const box=$('bowls'), n=g.bowls;
+  box.dataset.n=n+1;
+  box.style.setProperty('--cols', n===5 ? 3 : 4);
+  box.innerHTML=Array.from({length:n},(_,k)=>{
+    const v=k+1;
+    return `<button class="bowl" type="button" data-n="${v}" aria-label="${g.lions ? 'Lion' : 'Bowl'} ${v}">${g.lions ? lionSVG() : bowlSVG(v)}<span class="b-n">${v}</span><kbd class="kb" aria-hidden="true">${v===10?0:v}</kbd></button>`;
+  }).join('')+`<button class="bowl miss" type="button" data-n="0" aria-label="Missed">${sockSVG}<span class="b-w">Missed</span><kbd class="kb" aria-hidden="true">M</kbd></button>`;
+}
+function showTurn(){
+  FF.stopSpeech();
+  g.phase='turn';
+  const p=player();
+  $('s-turn').dataset.team=g.turn%6;
+  $('turn-kicker').dataset.team=g.turn%6;
+  $('turn-who').textContent = g.players.length>1 ? `${p.name}’s turn · Round ${g.round+1} of ${g.rounds}` : `Round ${g.round+1} of ${g.rounds}`;
+  $('turn-title').textContent = g.mode==='ten' ? 'Make exactly 10!' : g.lions ? 'Feed the lions!' : 'Toss your socks!';
+  paintTurn();
+  setState('turn',$('bowls').querySelector('.bowl'));
+  const intro=(g.players.length>1 ? `${p.name}, it's your turn. ` : '')+
+    (g.mode==='ten' ? `Toss your socks and try to make exactly 10.` : g.lions ? `Toss your socks into the lions' mouths!` : 'Toss your socks into the bowls!');
+  talk(intro);
+  FF.announce(`${$('turn-who').textContent}. ${$('turn-title').textContent}`);
+}
+function paintTurn(){
+  const a=g.throws, over=turnOver();
+  $('socks').innerHTML=Array.from({length:g.socks},(_,k)=>{
+    if(k<a.length) return `<span class="sock" data-state="done" data-k="${k}"><span style="color:var(--c)">${a[k]}</span></span>`;
+    return `<span class="sock" data-state="${k===a.length && !over ? 'now' : 'todo'}">${sockSVG}</span>`;
+  }).join('');
+  $('sentence').innerHTML=sentenceHTML(a,false);
+  $('frames').innerHTML=frames(a,g.mode==='ten');
+  const need=$('need');
+  if(g.mode==='ten'){
+    const t=total();
+    need.hidden=false;
+    need.dataset.tone = t===10 ? 'good' : t>10 ? 'over' : '';
+    need.textContent = !a.length ? 'Fill the ten-frame to make 10!' : t===10 ? 'Exactly 10! Well done!' :
+      t>10 ? `${t} is ${t-10} more than 10.` : `You have ${t}. ${10-t} more makes 10!`;
+  }else need.hidden=true;
+  $('bowls').querySelectorAll('.bowl').forEach(b=>{ b.disabled=over; });
+  $('undo').disabled=!a.length;
+  const add=$('add-up');
+  add.disabled = g.mode==='ten' ? !a.length : !over;
+  FF.setLabel(add, over || g.mode!=='ten' ? 'Add it up!' : `Stop at ${total()}`);
+}
+function landed(n){
+  if(g.state!=='turn' || turnOver() || n<0 || n>g.bowls) return;
+  g.throws.push(n);
+  const a=g.throws, t=total();
+  if(n===0) FF.sfx('whoosh');
+  else FF.sfx(g.lions ? 'roar' : 'plop');
+  saveGame();
+  paintTurn();
+  /* Flash the bowl that was hit */
+  const b=$('bowls').querySelector(`.bowl[data-n="${n}"]`);
+  if(b && n){ b.classList.add('hit'); setTimeout(()=>b.classList.remove('hit'),500); }
+  let line = n===0 ? 'Missed! That one is zero.' : a.length===1 ? `${n}!` : `${n}! ${sentenceText(a)}.`;
+  if(n===0 && a.length>1) line+=` ${sentenceText(a)}.`;
+  if(g.mode==='ten'){
+    if(t===10) line+=' Exactly 10!';
+    else if(t<10 && !turnOver()) line+=` ${10-t} more makes 10.`;
+  }
+  talk(line);
+  FF.announce(line);
+  if(turnOver()) $('add-up').focus({preventScroll:true});
+}
+function undo(){
+  if(g.state!=='turn' || !g.throws.length) return;
+  g.throws.pop();
+  saveGame();
+  paintTurn();
+  FF.announce(g.throws.length ? `Undone. ${sentenceText(g.throws)}.` : 'Undone.');
+}
+function addUp(){
+  if(g.state!=='turn' || (g.mode==='ten' ? !g.throws.length : !turnOver())) return;
+  const p=player(), a=g.throws.slice(), t=sumOf(a);
+  p.best=Math.max(p.best,t);
+  if(g.mode==='ten'){ if(t===10) p.score++; }
+  else p.score+=t;
+  g.phase='total';
+  saveGame();
+  showTotal(true);
+}
+function totalWords(){
+  const p=player(), a=g.throws, t=sumOf(a), many=g.players.length>1;
+  const who=many ? p.name : 'You';
+  if(g.mode==='ten'){
+    if(t===10) return {title:`Exactly 10! ${many ? p.name+' earns' : 'You earn'} a star!`,lead:`${sentenceText(a)}. Well aimed!`};
+    if(t>10) return {title:`${who} made ${t}.`,lead:`${t} is ${t-10} more than 10. So close! Try again next time.`};
+    return {title:`${who} made ${t}.`,lead:`${10-t} more would make 10. Good try!`};
+  }
+  const lead = !t ? 'Every throw is good practice!' : g.lions ? 'Yum! The lions say thank you!' : 'Great counting!';
+  return {title:`${who} scored ${t}!`,lead};
+}
+function showTotal(fresh){
+  FF.stopSpeech();
+  const p=player(), a=g.throws, t=sumOf(a), w=totalWords();
+  $('s-total').dataset.team=g.turn%6;
+  $('total-card').dataset.team=g.turn%6;
+  $('total-kicker').dataset.team=g.turn%6;
+  $('total-who').textContent = g.players.length>1 ? `${p.name} · Round ${g.round+1} of ${g.rounds}` : `Round ${g.round+1} of ${g.rounds}`;
+  $('total-pic').innerHTML = g.mode==='ten' && t===10 ? STAR : g.lions ? lionSVG() : '';
+  $('total-pic').hidden = !$('total-pic').innerHTML;
+  $('total-big').textContent=t;
+  $('total-sentence').innerHTML = a.length>1 ? sentenceHTML(a,true) : '';
+  $('total-sentence').hidden = a.length<2;
+  $('total-frames').innerHTML=frames(a,false);
+  $('total-title').textContent=w.title;
+  $('total-lead').textContent=w.lead;
+  const last=g.round>=g.rounds-1 && g.turn>=g.players.length-1;
+  const nextP=g.players[(g.turn+1)%g.players.length];
+  FF.setLabel($('next'), last ? 'See the scores' : g.players.length>1 ? `Next: ${nextP.name}’s turn` : 'Next round');
+  $('next').dataset.team=(last ? g.turn : (g.turn+1)%g.players.length)%6;
+  $('say-total').hidden=!FF.canSpeak;
+  setState('total',$('next'));
+  const spoken=(a.length>1 ? `${sentenceText(a)}! ` : '')+`${w.title} ${w.lead}`;
+  $('say-total').dataset.text=spoken;
+  if(fresh){
+    if(g.mode==='ten' && t===10){ FF.sfx('bonus'); FF.celebrate([`--t${g.turn%6+1}`,'--t2']); }
+    else if(t>0) FF.sfx('yes');
+  }
+  talk(spoken);
+  FF.announce(`${w.title} ${w.lead}`);
+}
+function next(){
+  if(g.state!=='total') return;
+  g.throws=[];
+  if(g.turn<g.players.length-1) g.turn++;
+  else{
+    if(g.round>=g.rounds-1){ finish(); return; }
+    g.round++; g.turn=0;
+  }
+  g.phase='turn';
+  saveGame();
+  showTurn();
+}
+
+/* ============================================================
+   LABELS: printed, or written by hand
+   ============================================================ */
+const conf=()=>g.live ? g : settings;
+function openMake(){
+  const c=conf(), n=c.bowls;
+  $('make-sub').textContent=`You need ${FF.plural(n,'label','labels')}, 1 to ${n}, and ${FF.plural(n,'bowl','bowls')}.`;
+  $('make-lion').hidden=!c.lions;
+  $('ngrid').innerHTML=Array.from({length:n},(_,k)=>{
+    const v=k+1;
+    return `<div class="ncard">${c.lions ? lionSVG() : ''}<span class="n">${v}</span><span class="dots" aria-hidden="true">${'<i></i>'.repeat(v)}</span></div>`;
+  }).join('');
+  FF.openDialog($('make'),$('make').querySelector('[data-close]'));
+}
+function printLabels(){
+  const c=conf(), per=4, pages=[];
+  const all=Array.from({length:c.bowls},(_,k)=>k+1);
+  for(let i=0;i<all.length;i+=per) pages.push(all.slice(i,i+per));
+  FF.print(pages.map((p,k)=>`<section class="p-page">${FF.printHead(c.lions ? 'Feed the lions' : 'Count-and-Toss bowls',`Bowl labels 1 to ${c.bowls} · Sheet ${k+1} of ${pages.length}`)}`+
+    (k===0 ? '<p class="p-note">Cut along the dashed lines and put one in front of each bowl, or tape it on. Put the big numbers furthest away.</p>' : '')+
+    `<div class="p-grid" style="--cols:2;--card-h:${k===0?110:114}mm">`+
+    p.map(v=>`<div class="p-card">${c.lions ? `<svg class="p-lion" viewBox="0 0 100 100"><use href="#lion"/></svg>` : ''}<span class="p-num"${c.lions?'':' style="font-size:150pt"'}>${v}</span><span class="p-dots">${'<i></i>'.repeat(v)}</span></div>`).join('')+
+    '</div></section>').join(''));
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const c=settings;
+  Object.assign(g,{mode:c.mode,bowls:c.bowls,socks:c.socks,rounds:c.rounds,lions:c.lions,round:0,turn:0,throws:[],phase:'turn',done:false,
+    players:FF.teamsFrom(c.names,c.players,k=>`Player ${k+1}`).map(p=>({name:p.name,score:0,best:0}))});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{mode:saved.mode,bowls:saved.bowls,socks:saved.socks,rounds:saved.rounds,lions:saved.lions!==false,
+    players:saved.players.map(p=>({...p})),round:saved.round,turn:saved.turn,throws:saved.throws.slice(),phase:saved.phase,done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  buildBowls();
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(g.phase==='total') showTotal(false); else showTurn();
+}
+function leaveGame(){
+  FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  FF.stopSpeech();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const ps=g.players, ten=g.mode==='ten', unit=ten ? ['star','stars'] : ['point','points'];
+  const top=Math.max(...ps.map(p=>p.score)), winners=ps.filter(p=>p.score===top), sum=ps.reduce((s,p)=>s+p.score,0);
+  $('final-title').textContent = ps.length>1 ? 'Great throwing, everyone!' : `Great throwing, ${ps[0].name}!`;
+  let sub;
+  if(ps.length===1) sub = ten ? (sum ? `You earned ${FF.plural(sum,'star','stars')}. Every star is exactly 10!` : 'No stars this time. Exactly 10 is tricky! Try again.')
+    : `You scored ${FF.plural(sum,'point','points')} in ${FF.plural(g.rounds,'round','rounds')}.`;
+  else if(!top) sub = ten ? 'Nobody made exactly 10 this time. It’s tricky! Try again.' : 'Every throw is good practice!';
+  else if(winners.length===ps.length) sub=`Everyone got ${FF.plural(top,unit[0],unit[1])}. What a team!`;
+  else sub=`${FF.listNames(winners.map(p=>p.name))} got the most ${unit[1]}.`;
+  if(ps.length>1 && sum) sub+= ten ? ` Altogether, ${FF.plural(sum,'star','stars')} for the family!` : ` Together you scored ${FF.plural(sum,'point','points')}!`;
+  $('final-sub').textContent=sub;
+  /* A bar for each player, in the order they played */
+  const max=Math.max(1,top), box=$('fbars');
+  box.innerHTML='';
+  ps.forEach((p,k)=>{
+    const row=document.createElement('div');
+    row.className='bar'; row.dataset.team=k%6;
+    row.innerHTML='<span class="b-name"></span><span class="b-track"><span class="b-fill"></span></span><span class="b-val"></span>';
+    row.querySelector('.b-name').textContent=p.name;
+    row.querySelector('.b-val').textContent=p.score;
+    row.setAttribute('aria-label',`${p.name}: ${FF.plural(p.score,unit[0],unit[1])}`);
+    box.appendChild(row);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ row.querySelector('.b-fill').style.width=(p.score/max*100)+'%'; }));
+  });
+  $('best').textContent = ten ? '' : 'Best turns: '+ps.map(p=>`${p.name} ${p.best}`).join(' · ');
+  $('best').hidden=ten;
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${sub}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(ps.map((p,k)=>k)));
+  talk(`${$('final-title').textContent} ${sub}`);
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live) return;
+  FF.scoreRows($('srows'),g.players,()=>{ saveGame(); paintBoard(); },g.mode==='ten' ? ['star','stars'] : ['point','points']);
+  $('scores-title').textContent = g.mode==='ten' ? 'Stars' : 'Scores';
+  $('scores-sub').textContent=`Round ${g.round+1} of ${g.rounds}`;
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    turn: {enter:'add-up',u:'undo'},
+    total:{enter:'next',r:'say-total'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state!=='turn') return false;
+    let n=null;
+    if(/^[0-9]$/.test(k)) n = k==='0' ? 10 : +k;
+    else if(k==='m') n=0;
+    if(n===null || n>g.bowls) return false;
+    e.preventDefault();
+    if(!e.repeat) landed(n);
+    return true;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('plist'), add:$('add-player'), names:()=>settings.names, max:MAX_PLAYERS, min:1, maxLen:14, teams:true,
+  count:()=>settings.players, setCount:n=>{ settings.players=n; paintHints(); },
+  placeholder:k=>`Player ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintHints(){
+  $('mode-hint').textContent=MODES[settings.mode];
+  $('need-bowls').textContent=`${settings.bowls} bowls, boxes or buckets that won’t break`;
+  $('need-socks').textContent=`${settings.socks} pairs of socks, rolled into balls`;
+  $('lines-bowls').innerHTML=[1,2,3].map(v=>settings.lions ? lionSVG() : bowlSVG(v)).join('');
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  $('resume-score').textContent=saved.players.map(p=>`${p.name} ${p.score}`).join(' · ')+` · Round ${saved.round+1} of ${saved.rounds}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="mode"][value="${settings.mode}"]`).checked=true;
+  document.querySelector(`input[name="bowls"][value="${settings.bowls}"]`).checked=true;
+  document.querySelector(`input[name="socks"][value="${settings.socks}"]`).checked=true;
+  document.querySelector(`input[name="rounds"][value="${settings.rounds}"]`).checked=true;
+  $('sw-lions').checked=settings.lions;
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintHints(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+function radios(name,fn){
+  document.querySelectorAll(`input[name="${name}"]`).forEach(r=>r.addEventListener('change',()=>{ fn(r.value); paintHints(); store(); }));
+}
+radios('mode',v=>{ settings.mode=v; });
+radios('bowls',v=>{ settings.bowls=+v; });
+radios('socks',v=>{ settings.socks=+v; });
+radios('rounds',v=>{ settings.rounds=+v; });
+$('sw-lions').addEventListener('change',e=>{ settings.lions=e.target.checked; paintHints(); store(); if(settings.lions) FF.sfx('roar'); });
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('3 plus 4 equals 7!',{rate:.9}); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('plop'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('print-labels').addEventListener('click',printLabels);
+$('make-labels').addEventListener('click',openMake);
+$('make-print').addEventListener('click',printLabels);
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('bowls').addEventListener('click',e=>{ const b=e.target.closest('.bowl'); if(b && !b.disabled) landed(+b.dataset.n); });
+$('undo').addEventListener('click',e=>{ undo(); FF.backToMain(e); });
+$('add-up').addEventListener('click',addUp);
+$('next').addEventListener('click',next);
+$('say-total').addEventListener('click',function(e){ FF.say(this.dataset.text,{rate:.9}); FF.backToMain(e); });
+$('scores-end').addEventListener('click',()=>{ FF.closeDialog($('scores')); finish(); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

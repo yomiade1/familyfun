@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Kitchen Science Lab</title>
+<meta name="description" content="Three quick kitchen experiments: a balloon that blows itself up, a tower of liquids and dancing raisins. Predict, observe and explain each one like a real scientist. For ages 8 to 12. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   KITCHEN SCIENCE LAB
+   A line drawing for every step, in the colours of the card;
+   the liquids keep their real colours in both themes.
+   ============================================================ */
+:root{--glass:var(--surface);--glass-o:.75}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--glass:#fff;--glass-o:.1} }
+:root[data-theme="dark"]{--glass:#fff;--glass-o:.1}
+.crest .k-glass,.d-glass{fill:var(--glass);fill-opacity:var(--glass-o)}
+.crest .k-line{fill:none;stroke:var(--navy);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Pictures */
+.pic{display:flex;justify-content:center}
+.pic svg{display:block;width:100%;max-width:360px;height:auto}
+.d-line{fill:none;stroke:var(--navy);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.d-thin{fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.d-arrow{fill:none;stroke:var(--gold);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.d-tray{fill:var(--line-strong)}
+.d-bub{fill:#fff;fill-opacity:.85;stroke:#2d6ca8;stroke-width:1.3}
+.d-text{fill:var(--ink);font-family:var(--ff);font-weight:800;font-size:13px}
+.d-small{font-size:11px;font-weight:700;fill:var(--ink-2)}
+
+/* Which experiment, and how far along */
+.track{width:100%;max-width:440px;list-style:none;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:var(--s2)}
+.track li{
+  min-width:0;display:flex;align-items:center;gap:var(--s2);padding:var(--s1) var(--s3);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  font-size:.8125rem;font-weight:700;color:var(--ink-2);
+}
+.track .t-n{
+  flex:none;width:22px;height:22px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  background:var(--sunken);font-size:.75rem;font-weight:800;color:var(--ink-2);
+}
+.track .t-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track li[data-state="now"]{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);color:var(--ink)}
+.track li[data-state="now"] .t-n{background:var(--navy);color:var(--bg)}
+.track li[data-state="done"] .t-n{background:var(--good);color:var(--on-team)}
+
+.x-title{font-family:var(--serif);font-size:1.625rem;font-weight:700;line-height:1.2;color:var(--navy);text-wrap:balance}
+.q-title{font-family:var(--serif);font-size:1.375rem;font-weight:700;line-height:1.3;color:var(--navy);text-wrap:balance}
+.paper .label{margin-bottom:var(--s1)}
+.need-list{padding-left:1.1em;display:grid;gap:2px var(--s4);font-size:.9375rem;font-weight:600}
+.safety{
+  padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--hot-soft);border:1px solid var(--hot);
+  font-size:.875rem;color:var(--ink);
+}
+.safety .label{display:block;color:var(--hot);margin-bottom:var(--s1)}
+.safety ul{padding-left:1.1em;display:flex;flex-direction:column;gap:2px}
+.tag{
+  display:inline-block;padding:1px 8px;border-radius:var(--rf);background:var(--gold);color:var(--on-team);
+  font-size:.6875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:.15em;
+}
+.do-text{font-size:1.25rem;font-weight:700;line-height:1.4;text-wrap:pretty}
+
+/* Who is writing now */
+.sci-strip{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.sci{
+  display:inline-flex;align-items:center;gap:6px;min-height:40px;max-width:100%;padding:4px 12px 4px 10px;cursor:pointer;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:var(--rf);font-weight:800;font-size:.9375rem;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.sci .dot{width:10px;height:10px;border-radius:var(--rf);background:var(--tc);flex:none}
+.sci .s-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sci .s-ok{color:var(--good);font-weight:800}
+.sci[aria-pressed="true"]{background:var(--tc-soft);border-color:var(--tc)}
+@media (hover:hover){ .sci:hover{border-color:var(--line-strong)} .sci[aria-pressed="true"]:hover{border-color:var(--tc)} }
+
+/* Answers: radio-like for a prediction, tick boxes for what you saw */
+.choices{display:flex;flex-direction:column;gap:var(--s2)}
+.choice{
+  position:relative;display:flex;align-items:center;gap:var(--s3);min-height:50px;width:100%;
+  padding:var(--s2) var(--s3);border-radius:var(--r2);cursor:pointer;text-align:left;
+  background:var(--surface);border:2px solid var(--line);font-size:1rem;font-weight:700;line-height:1.3;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.choice .c-mark{
+  flex:none;width:24px;height:24px;border-radius:var(--rf);border:2px solid var(--line-strong);
+  display:flex;align-items:center;justify-content:center;color:transparent;font-size:.875rem;line-height:1;
+}
+.choices.multi .c-mark{border-radius:6px}
+.choice .c-t{flex:1;min-width:0}
+.choice .kb{margin:0}
+.choice[aria-pressed="true"]{background:var(--tc-soft);border-color:var(--tc)}
+.choice[aria-pressed="true"] .c-mark{background:var(--tc-strong);border-color:var(--tc-strong);color:var(--on-team)}
+@media (hover:hover){ .choice:hover{border-color:var(--line-strong)} .choice[aria-pressed="true"]:hover{border-color:var(--tc)} }
+.field{display:flex;flex-direction:column;gap:var(--s1)}
+.field .label{margin:0}
+.field textarea.input{min-height:76px}
+.measure{display:flex;align-items:center;gap:var(--s3)}
+.measure .input{flex:0 0 7.5em;width:7.5em}
+.measure .hint{margin:0;flex:1}
+
+/* What scientists say */
+.says{display:flex;flex-direction:column;gap:var(--s2);font-size:1.0625rem;line-height:1.5}
+.preds{list-style:none;display:flex;flex-direction:column;gap:var(--s1);font-size:.9375rem}
+.preds li{display:flex;gap:var(--s2);align-items:baseline}
+.preds .dot{width:10px;height:10px;border-radius:var(--rf);background:var(--tc);flex:none;align-self:flex-start;margin-top:.45em}
+.preds b{flex:none}
+.preds .p-t{flex:1;min-width:0;color:var(--ink-2)}
+.preds .p-ok{flex:none;font-weight:800;color:var(--good)}
+.preds .p-hm{flex:none;font-weight:800;color:var(--gold)}
+
+/* The lab report */
+#s-report{max-width:820px;width:100%;margin:0 auto}
+.rep{display:flex;flex-direction:column;gap:var(--s3)}
+.rep-x{padding:var(--s3) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.rep-x h3{font-size:1.0625rem;font-weight:800;margin-bottom:var(--s1)}
+.rep-x dl{display:grid;grid-template-columns:auto 1fr;gap:2px var(--s3);font-size:.9375rem}
+.rep-x dt{font-weight:800;color:var(--ink-2)}
+.rep-x dd{min-width:0}
+.rep-x .none{color:var(--ink-3)}
+.method{list-style:none;counter-reset:m;display:grid;gap:var(--s2)}
+.method li{counter-increment:m;display:flex;gap:var(--s3);align-items:baseline;font-size:.9375rem;color:var(--ink-2)}
+.method li::before{
+  content:counter(m);flex:none;width:26px;height:26px;border-radius:var(--rf);background:var(--navy);color:var(--bg);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.875rem;align-self:flex-start;
+}
+.method b{color:var(--ink)}
+.frows .sum{font-size:.9375rem;font-weight:700;color:var(--ink-2);text-align:right}
+.acts{display:flex;flex-direction:column;gap:var(--s3)}
+.book-btns{display:flex;flex-wrap:wrap;gap:0 var(--s1);margin:var(--s1) 0 0 calc(-1 * var(--s3))}
+
+@media (max-width:380px){
+  .x-title{font-size:1.5rem}
+  .q-title{font-size:1.25rem}
+  .do-text{font-size:1.125rem}
+}
+@media (min-width:500px){ .need-list{grid-template-columns:1fr 1fr} }
+@media (min-width:700px) and (min-height:600px){
+  .track{max-width:800px;gap:var(--s3)}
+  .track li{font-size:clamp(.9375rem,.8vmin + 8px,1.125rem);padding:var(--s2) var(--s4)}
+  .track .t-n{width:28px;height:28px;font-size:.875rem}
+  .x-title{font-size:clamp(1.875rem,4.4vmin,2.75rem)}
+  .q-title{font-size:clamp(1.5rem,3.4vmin,2.25rem)}
+  .need-list{font-size:clamp(1rem,.8vmin + 10px,1.1875rem)}
+  .safety{font-size:clamp(.9375rem,.7vmin + 9px,1.125rem)}
+  .do-text{font-size:clamp(1.375rem,2.8vmin + 4px,2.125rem)}
+  .pic svg{max-width:min(100%,560px)}
+  #s-do .pic svg{max-height:calc(100dvh - 580px);min-height:200px}
+  #s-poe .pic svg{max-height:22vh}
+  #s-says .pic svg{max-height:24vh}
+  #s-need .pic svg{max-height:26vh}
+  .acts{flex-direction:row}
+  .acts .btn-primary{flex:1}
+  .acts .say-btn{flex:none}
+  .sci{min-height:44px;font-size:clamp(1rem,.8vmin + 9px,1.1875rem)}
+  .choice{min-height:56px;font-size:clamp(1.0625rem,.9vmin + 10px,1.3125rem)}
+  .says{font-size:clamp(1.0625rem,1vmin + 9px,1.3125rem)}
+  .preds{font-size:clamp(.9375rem,.7vmin + 9px,1.125rem)}
+  .rep-x h3{font-size:1.25rem}
+  .rep-x dl,.method li{font-size:1.0625rem}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .track{max-width:1240px}
+  .step > .hero.paper{align-self:center}
+  #s-poe .pic svg,#s-says .pic svg{max-height:calc(100dvh - 430px);min-height:150px}
+  #s-do .pic svg{max-height:calc(100dvh - 260px)}
+  #s-need .pic svg{max-height:calc(100dvh - 500px);min-height:120px}
+}
+
+/* Printing: the pictures keep light-mode colours on paper */
+.p-two{display:grid;grid-template-columns:1fr 1fr;gap:6pt 16pt}
+.p-sec{margin-top:9pt;break-inside:avoid;page-break-inside:avoid}
+.p-sec h2{font-size:12.5pt;font-weight:800;margin-bottom:3pt}
+.p-sec h3{font-size:10.5pt;font-weight:800;margin-bottom:2pt}
+.p-sec ul,.p-sec ol{padding-left:14pt;font-size:10pt}
+.p-sec p{font-size:10.5pt}
+.p-opts{list-style:none;padding:0 !important;display:grid;grid-template-columns:1fr 1fr;gap:3pt 12pt;font-size:10.5pt !important}
+.p-steps{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:6pt;margin-top:4pt}
+.p-step{border:.75pt solid #999;border-radius:6pt;padding:5pt 6pt;break-inside:avoid;page-break-inside:avoid;font-size:9pt;line-height:1.3}
+.p-step svg{display:block;width:100%;height:auto;max-height:32mm;margin-bottom:3pt}
+.p-step b{font-weight:800}
+.p-name{display:flex;gap:16pt;font-size:11pt;font-weight:700;margin-bottom:4pt}
+.p-name span{flex:1;border-bottom:.75pt solid #999;padding-left:4pt;font-weight:600}
+.p-dl{display:grid;grid-template-columns:auto 1fr;gap:2pt 10pt;font-size:10pt}
+.p-dl dt{font-weight:800}
+#print-area .d-line,#print-area .d-thin{stroke:#1f3a5f}
+#print-area .d-glass{fill:#fff}
+#print-area .d-text{fill:#17161a}
+#print-area .d-small{fill:#444}
+#print-area .d-tray{fill:#cfcbc4}
+#print-area .d-arrow{stroke:#a8741a}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-8-12.html">&larr; Ages 8 to 12</a>
+
+      <header class="masthead">
+        <!-- The three experiments: a balloon on a bottle, a tower of liquids, raisins in fizzy water -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <path class="k-glass" d="M28 40V46C28 50 20 52 20 58V90Q20 94 24 94H44Q48 94 48 90V58C48 52 40 50 40 46V40Z"/>
+          <path fill="#efe3bf" d="M21.5 74H46.5V90Q46.5 92.5 44 92.5H24Q21.5 92.5 21.5 90Z"/>
+          <path class="k-line" d="M28 40V46C28 50 20 52 20 58V90Q20 94 24 94H44Q48 94 48 90V58C48 52 40 50 40 46V40"/>
+          <path fill="#e5484d" stroke="#b8333a" stroke-width="1.5" d="M30 42 31 33H37L38 42Z"/>
+          <ellipse fill="#e5484d" stroke="#b8333a" stroke-width="1.5" cx="34" cy="19" rx="13" ry="15"/>
+          <path fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5" stroke-linecap="round" d="M27 14q2-5 7-6"/>
+          <rect class="k-glass" x="68" y="22" width="34" height="72" rx="4"/>
+          <path fill="#e2a227" d="M69.5 74H100.5V88Q100.5 92.5 96 92.5H74Q69.5 92.5 69.5 88Z"/>
+          <rect fill="#4a8fd6" x="69.5" y="54" width="31" height="20"/>
+          <rect fill="#f2d45c" x="69.5" y="38" width="31" height="16"/>
+          <path class="k-line" d="M68 22V88Q68 94 74 94H96Q102 94 102 88V22"/>
+          <rect class="k-glass" x="120" y="34" width="34" height="60" rx="4"/>
+          <path fill="#d5ebf7" d="M121.5 42H152.5V88Q152.5 92.5 148 92.5H126Q121.5 92.5 121.5 88Z"/>
+          <ellipse fill="#5a3623" cx="130" cy="86" rx="5.5" ry="4"/>
+          <ellipse fill="#5a3623" cx="144" cy="66" rx="5.5" ry="4" transform="rotate(-20 144 66)"/>
+          <ellipse fill="#5a3623" cx="134" cy="47" rx="5.5" ry="4"/>
+          <g fill="#fff" stroke="#2d6ca8" stroke-width="1"><circle cx="149" cy="63" r="2"/><circle cx="141" cy="61" r="1.8"/><circle cx="146" cy="70" r="1.6"/><circle cx="128" cy="44" r="1.6"/><circle cx="140" cy="45" r="1.8"/><circle cx="127" cy="72" r="1.4"/><circle cx="148" cy="82" r="1.4"/></g>
+          <path class="k-line" d="M120 34V88Q120 94 126 94H148Q154 94 154 88V34"/>
+        </svg>
+        <h1>Kitchen Science Lab</h1>
+        <p class="lede">Three quick experiments with things from the kitchen. Predict what will happen, watch closely, then explain it like a real scientist.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>The scientific method</li><li>Predicting</li><li>Observing</li><li>Explaining</li>
+        </ul>
+        <blockquote class="opening">
+          “The works of the LORD are great, sought out of all them that have pleasure therein.”
+          <cite>Psalm 111:2</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Lab in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Scientists</legend>
+        <div class="nlist two" id="slist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-sci">+ Add a scientist</button>
+        <p class="hint">Each scientist predicts, observes and explains. Write on this screen or on paper sheets.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Experiments</legend>
+        <label class="switch" for="sw-x-balloon">
+          <span class="sw-text">
+            <span class="sw-t">Balloon blow-up</span>
+            <span class="sw-d">Baking soda and vinegar blow up a balloon all by themselves.</span>
+          </span>
+          <input type="checkbox" id="sw-x-balloon" data-x="balloon" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-x-tower">
+          <span class="sw-text">
+            <span class="sw-t">Density tower</span>
+            <span class="sw-d">Honey, water and oil stack up in layers in a glass.</span>
+          </span>
+          <input type="checkbox" id="sw-x-tower" data-x="tower" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-x-raisins">
+          <span class="sw-text">
+            <span class="sw-t">Dancing raisins</span>
+            <span class="sw-d">Raisins bob up and down in a glass of fizzy water.</span>
+          </span>
+          <input type="checkbox" id="sw-x-raisins" data-x="raisins" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <p class="hint" id="x-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A chime when a timer ends and a cheer at the end of the lab.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul id="needs"></ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Open the lab</button>
+      <div class="menu-links">
+        <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+        <button class="btn btn-quiet" type="button" id="print-open" aria-keyshortcuts="P">Print lab sheets<kbd class="kb" aria-hidden="true">P</kbd></button>
+      </div>
+    </div>
+
+    <section class="deck" aria-labelledby="book-title">
+      <div class="deck-head"><h2 class="label" id="book-title">Lab book</h2></div>
+      <p id="book-text"></p>
+      <div class="book-btns">
+        <button class="btn btn-quiet" type="button" id="book-show">Show it</button>
+        <button class="btn btn-quiet" type="button" id="book-print">Print it</button>
+        <button class="btn btn-quiet" type="button" id="book-save">Save to a file</button>
+        <button class="btn btn-quiet" type="button" id="book-open">Open a file</button>
+      </div>
+      <p class="hint" id="book-msg" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Science Lab</h1>
+    <button class="btn btn-quiet" type="button" id="open-safety" aria-keyshortcuts="S">Safety<kbd class="kb" aria-hidden="true">S</kbd></button>
+  </div>
+
+  <ol class="track" id="track" aria-label="Experiments"></ol>
+
+  <div class="panel">
+    <!-- What you need -->
+    <section class="step" id="s-need" aria-labelledby="need-title" hidden>
+      <div class="paper hero">
+        <div class="paper-top"><span id="need-kicker"></span></div>
+        <h2 class="x-title" id="need-title"></h2>
+        <div class="pic" id="need-pic"></div>
+        <div>
+          <span class="label">You’ll need</span>
+          <ul class="need-list" id="need-list"></ul>
+        </div>
+      </div>
+      <div class="side">
+        <div class="safety" id="need-safety"></div>
+        <label class="switch" for="sw-extras" id="extras-row">
+          <span class="sw-text">
+            <span class="sw-t">Add the extras</span>
+            <span class="sw-d">Dish soap and rubbing alcohol make five layers. A grown-up pours the alcohol.</span>
+          </span>
+          <input type="checkbox" id="sw-extras" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <button class="btn btn-primary big" type="button" id="need-go"><span class="bl">We’ve got everything</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Predict, observe and explain: one scientist at a time -->
+    <section class="step" id="s-poe" aria-labelledby="poe-q" hidden>
+      <div class="paper hero" id="poe-card">
+        <div class="paper-top"><span id="poe-kind"></span><span class="num" id="poe-exp"></span></div>
+        <h2 class="q-title" id="poe-q"></h2>
+        <div class="pic" id="poe-pic"></div>
+        <div class="field" id="poe-measure">
+          <label class="label" for="poe-m" id="poe-m-label"></label>
+          <div class="measure">
+            <input class="input num" id="poe-m" type="text" inputmode="decimal" maxlength="12" autocomplete="off" enterkeyhint="done"/>
+            <p class="hint" id="poe-m-hint"></p>
+          </div>
+        </div>
+      </div>
+      <div class="side" id="poe-side">
+        <div class="sci-strip" id="poe-who" role="group" aria-label="Scientists"></div>
+        <div class="choices" id="poe-choices" role="group"></div>
+        <div class="field">
+          <label class="label" for="poe-text" id="poe-text-label"></label>
+          <textarea class="input" id="poe-text" maxlength="400" rows="2"></textarea>
+        </div>
+        <button class="btn btn-primary" type="button" id="poe-next"><span class="bl">Next</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-quiet" type="button" id="poe-skip" style="align-self:center">Skip: we wrote it on paper</button>
+      </div>
+    </section>
+
+    <!-- The steps -->
+    <section class="step" id="s-do" aria-labelledby="do-text" hidden>
+      <div class="paper hero">
+        <div class="paper-top"><span id="do-kicker"></span><span class="num" id="do-exp"></span></div>
+        <div class="pic" id="do-pic"></div>
+      </div>
+      <div class="side">
+        <p class="do-text" id="do-text"></p>
+        <button class="btn btn-secondary" type="button" id="do-timer" aria-keyshortcuts="T"><span class="bl">Start the timer</span><kbd class="kb" aria-hidden="true">T</kbd></button>
+        <button class="btn btn-primary big" type="button" id="do-next"><span class="bl">Next step</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="do-back" aria-keyshortcuts="B"><span class="bl">Back</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+          <button class="btn btn-secondary say-btn" type="button" id="do-say" aria-keyshortcuts="R"><span class="bl">Read aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Waiting and watching -->
+    <section class="step fill" id="s-wait" aria-labelledby="wait-title" hidden>
+      <div class="stage hero">
+        <div class="timer" id="timer" data-low="false"></div>
+      </div>
+      <div class="side">
+        <p class="kicker" id="wait-kicker"></p>
+        <h2 class="center" id="wait-title"></h2>
+        <div class="tip"><span class="label">Watch for</span><span id="wait-watch"></span></div>
+        <button class="btn btn-primary big" type="button" id="wait-done"><span class="bl">Done watching</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary" type="button" id="wait-pause" aria-keyshortcuts="P"><span class="bl">Pause</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+      </div>
+    </section>
+
+    <!-- What scientists say -->
+    <section class="step" id="s-says" aria-labelledby="says-title" hidden>
+      <div class="paper hero">
+        <div class="paper-top"><span>What scientists say</span><span class="num" id="says-exp"></span></div>
+        <div class="pic" id="says-pic"></div>
+        <div id="says-preds-box">
+          <span class="label">Our predictions</span>
+          <ul class="preds" id="says-preds"></ul>
+        </div>
+      </div>
+      <div class="side">
+        <h2 id="says-title"></h2>
+        <div class="says" id="says-text"></div>
+        <div class="tip" id="says-try"><span class="label">Try this next</span><span></span></div>
+        <div class="acts">
+          <button class="btn btn-primary" type="button" id="says-next"><span class="bl">Next experiment</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+          <button class="btn btn-secondary say-btn" type="button" id="says-say" aria-keyshortcuts="R"><span class="bl">Read aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- The lab report -->
+    <section class="step single" id="s-report" aria-labelledby="report-title" hidden>
+      <h2 class="center" id="report-title">Lab report</h2>
+      <p class="lead center" id="report-lead"></p>
+      <div class="sci-strip" id="report-who" role="group" aria-label="Whose report"></div>
+      <div class="rep" id="report-body"></div>
+      <div class="rep-x">
+        <h3>The scientific method</h3>
+        <ol class="method" id="report-method"></ol>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="report-print" aria-keyshortcuts="P"><span class="bl">Print the reports</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        <button class="btn btn-secondary" type="button" id="report-save"><span class="bl">Save to a file</span></button>
+      </div>
+      <button class="btn btn-primary" type="button" id="report-done"><span class="bl">Finish the lab</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SAFETY ================= -->
+<div class="scrim" id="safety" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="safety-title">
+    <h2 id="safety-title">Stay safe</h2>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div class="safety" id="safety-now"></div>
+      <ul class="tips">
+        <li>A grown-up helps with every experiment.</li>
+        <li>Keep your hands away from your eyes. If anything splashes in, rinse with lots of clean water and tell a grown-up.</li>
+        <li>Cover the table, keep a cloth handy and wipe up spills straight away.</li>
+        <li>Never eat or drink an experiment, and wash your hands when you’re done.</li>
+      </ul>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Back to the lab</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PRINT ================= -->
+<div class="scrim" id="printer" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="printer-title">
+    <h2 id="printer-title">Print lab sheets</h2>
+    <p class="sub">For the experiments and scientists chosen on the menu.</p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div>
+        <label class="switch" for="sw-p-cards">
+          <span class="sw-text">
+            <span class="sw-t">Lab cards</span>
+            <span class="sw-d">What you need, safety and every step with its picture. One page for each experiment.</span>
+          </span>
+          <input type="checkbox" id="sw-p-cards" role="switch" checked/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-p-sheets">
+          <span class="sw-text">
+            <span class="sw-t">Predict, observe, explain sheets</span>
+            <span class="sw-d">One for each scientist for each experiment, with their name on it.</span>
+          </span>
+          <input type="checkbox" id="sw-p-sheets" role="switch" checked/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="hint">No printer? Fold a sheet of paper into three and write <b>Predict</b>, <b>Observe</b> and <b>Explain</b> at the top of each part.</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="printer-go">Print</button>
+      <button class="btn btn-secondary" type="button" data-close>Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“The works of the LORD are great, sought out of all them that have pleasure therein.” <cite>Psalm 111:2</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">A new lab</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Gather what you need and a grown-up helper. The screen lists everything for each experiment.</li>
+          <li><b>Predict:</b> before you start, every scientist chooses what they think will happen, or writes their own idea.</li>
+          <li>Follow the steps. Each one has a picture, and a timer tells you how long to watch.</li>
+          <li><b>Observe:</b> tick everything you saw, measure something, and add notes.</li>
+          <li><b>Explain:</b> write or say why you think it happened. Then read what scientists say.</li>
+          <li>At the end, everyone gets a lab report you can print or save.</li>
+        </ol>
+        <h3 class="label">Good scientists</h3>
+        <ul class="tips">
+          <li>A prediction that turns out wrong is still good science. Surprises teach the most!</li>
+          <li>Change just one thing at a time, so you know what made the difference.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Stay safe</h3>
+        <ul class="tips">
+          <li>A grown-up helps every time, and pours the rubbing alcohol if you use it.</li>
+          <li>Keep hands away from your eyes. Rinse with lots of water if anything splashes in.</li>
+          <li>Never eat or drink an experiment. Keep balloons and raisins away from little children: they can choke on them.</li>
+          <li>Wipe up spills and wash your hands when you’re done.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Little ones can say their prediction out loud while a bigger one types or writes it.</li>
+          <li>Older scientists can do the measuring and try a fair test with one change.</li>
+          <li>No printer? Fold paper into three and write Predict, Observe and Explain on the parts.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button. <b>1</b> to <b>5</b> choose an answer.</li>
+          <li>Steps: <b>T</b> timer, <b>B</b> back, <b>R</b> read aloud. <b>P</b> pauses a timer, <b>S</b> shows safety.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   PICTURES
+   A 240 by 180 drawing for every step. Lines and glass follow
+   the theme; the liquids keep their real colours.
+   ============================================================ */
+const C={vinegar:'#efe3bf',honey:'#e2a227',water:'#4a8fd6',oil:'#f2d45c',soap:'#4fb35b',alcohol:'#d9559f',
+  fizz:'#d5ebf7',plain:'#eef5f9',balloon:'#e5484d',bEdge:'#b8333a',soda:'#ffffff',raisin:'#5a3623',rLine:'#3a2115'};
+const pic=(inner,vb)=>`<svg viewBox="${vb||'0 0 240 180'}" aria-hidden="true" focusable="false">${inner}</svg>`;
+const tray=(x,w)=>`<rect class="d-tray" x="${x}" y="163" width="${w}" height="7" rx="3.5"/>`;
+const text=(x,y,t,a,cls)=>`<text class="d-text${cls?' '+cls:''}" x="${x}" y="${y}" text-anchor="${a||'middle'}">${t}</text>`;
+const bub=(x,y,r)=>`<circle class="d-bub" cx="${x}" cy="${y}" r="${r||2.5}"/>`;
+const bubs=list=>list.map(b=>bub(...b)).join('');
+const arrow=(d,head)=>`<path class="d-arrow" d="${d}"/><path class="d-arrow" d="${head}"/>`;
+
+/* A 500 mL bottle, mouth at y 70, base on y 162 */
+function bottle(cx,o){
+  o=o||{};
+  const shape=`M${cx-9} 70V82C${cx-9} 90 ${cx-26} 92 ${cx-26} 104V154Q${cx-26} 162 ${cx-18} 162H${cx+18}Q${cx+26} 162 ${cx+26} 154V104C${cx+26} 92 ${cx+9} 90 ${cx+9} 82V70`;
+  let s=`<path class="d-glass" d="${shape}Z"/>`;
+  if(o.level) s+=`<path fill="${o.colour||C.vinegar}" d="M${cx-24} ${o.level}H${cx+24}V154Q${cx+24} 160 ${cx+17} 160H${cx-17}Q${cx-24} 160 ${cx-24} 154Z"/>`;
+  if(o.foam) s+=`<g fill="#fff" stroke="#cbbf9c" stroke-width="1">${[[-17,0,6],[-7,-3,7],[5,-1,6],[16,-2,7],[-12,-9,5],[2,-10,6],[12,-11,5],[-3,-17,5],[6,-20,4],[0,-26,4]].map(([x,y,r])=>`<circle cx="${cx+x}" cy="${o.level+y}" r="${r}"/>`).join('')}</g>`;
+  if(o.fizz) s+=bubs([[cx-14,148,2.5],[cx+10,140,3],[cx-4,132,2],[cx+16,154,2],[cx-18,136,2]]);
+  if(o.cap) s+=`<rect fill="${o.cap}" x="${cx-11}" y="60" width="22" height="12" rx="2"/>`;
+  return s+`<path class="d-line" d="${shape}"/>`+(o.cap ? '' : `<rect class="d-line" x="${cx-11}" y="66" width="22" height="6" rx="2"/>`);
+}
+/* A balloon whose neck sits at (cx, y); turned by rot degrees around the neck */
+function balloon(cx,y,r,o){
+  o=o||{};
+  const rx=Math.round(r*.86), cy=y-8-r;
+  let s=`<path fill="${C.balloon}" stroke="${C.bEdge}" stroke-width="2" stroke-linejoin="round" d="M${cx-6} ${y+3}L${cx-4} ${y-10}H${cx+4}L${cx+6} ${y+3}Z"/>`+
+    `<ellipse fill="${C.balloon}" stroke="${C.bEdge}" stroke-width="2" cx="${cx}" cy="${cy}" rx="${rx}" ry="${r}"/>`;
+  if(o.powder) s+=`<ellipse fill="${C.soda}" stroke="#c9c2b2" cx="${cx}" cy="${cy-r*.42}" rx="${rx*.55}" ry="${r*.36}"/>`;
+  s+=`<path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" d="M${cx-rx*.55} ${cy-r*.2}Q${cx-rx*.45} ${cy-r*.7} ${cx} ${cy-r*.8}"/>`;
+  return o.rot ? `<g transform="rotate(${o.rot} ${cx} ${y})">${s}</g>` : s;
+}
+function funnel(cx,y){
+  const d=`M${cx-22} ${y}H${cx+22}L${cx+5} ${y+22}V${y+36}H${cx-5}V${y+22}Z`;
+  return `<path class="d-glass" d="${d}"/><path class="d-line" d="${d}"/>`;
+}
+/* A spoon, bowl centred on (x, y) */
+function spoon(x,y,rot,fill){
+  return `<g transform="rotate(${rot||0} ${x} ${y})"><path class="d-line" d="M${x+11} ${y}H${x+50}"/>`+
+    `<ellipse class="d-glass" cx="${x}" cy="${y}" rx="12" ry="7"/>`+(fill ? `<ellipse fill="${fill}" stroke="#c9c2b2" cx="${x}" cy="${y-3}" rx="9" ry="5"/>` : '')+
+    `<ellipse class="d-line" cx="${x}" cy="${y}" rx="12" ry="7"/></g>`;
+}
+/* A measuring jug, spout top right, tipped by rot degrees */
+function jug(x,y,rot,colour){
+  const body=`M${x} ${y}H${x+36}V${y+34}Q${x+36} ${y+40} ${x+30} ${y+40}H${x+6}Q${x} ${y+40} ${x} ${y+34}Z`;
+  return `<g transform="rotate(${rot||0} ${x+18} ${y+20})"><path class="d-glass" d="${body}"/>`+
+    (colour && !rot ? `<path fill="${colour}" d="M${x+2} ${y+14}H${x+34}V${y+34}Q${x+34} ${y+38} ${x+30} ${y+38}H${x+6}Q${x+2} ${y+38} ${x+2} ${y+34}Z"/>` : '')+
+    `<path class="d-line" d="${body}M${x+36} ${y}l6 -4M${x} ${y+8}h-7a6 6 0 0 0 0 20h7"/></g>`;
+}
+const stream=(d,c,w)=>`<path fill="none" stroke="${c}" stroke-width="${w||5}" stroke-linecap="round" d="${d}"/>`;
+/* A straight glass; layers from the bottom up as [colour, height] */
+function glass(cx,top,w,layers,extra){
+  const l=cx-w/2, r=cx+w/2, b=162;
+  const shape=`M${l} ${top}V${b-8}Q${l} ${b} ${l+8} ${b}H${r-8}Q${r} ${b} ${r} ${b-8}V${top}`;
+  let s=`<path class="d-glass" d="${shape}Z"/>`, y=b-1.5;
+  (layers||[]).forEach(([c,h],k)=>{
+    const y2=y-h;
+    s+= k===0 ? `<path fill="${c}" d="M${l+1.5} ${y2}H${r-1.5}V${b-8}Q${r-1.5} ${b-1.5} ${r-8} ${b-1.5}H${l+8}Q${l+1.5} ${b-1.5} ${l+1.5} ${b-8}Z"/>`
+             : `<rect fill="${c}" x="${l+1.5}" y="${y2}" width="${w-3}" height="${h}"/>`;
+    y=y2;
+  });
+  return s+(extra||'')+`<path class="d-line" d="${shape}"/>`;
+}
+function raisin(x,y,rot,k){
+  const t=`translate(${x} ${y}) rotate(${rot||0}) scale(${k||1})`;
+  return `<g transform="${t}"><ellipse fill="${C.raisin}" rx="7.5" ry="5.5"/><path fill="none" stroke="${C.rLine}" stroke-width="1.3" stroke-linecap="round" d="M-4.5 -2q2 2 4 0t4 0M-3 2.2q2-1.5 4 0"/></g>`;
+}
+function dropper(x,y,c){
+  return `<path fill="${c}" d="M${x-9} ${y+12}h18v22q0 5-5 5h-8q-5 0-5-5z"/><path class="d-line" d="M${x-9} ${y+12}h18v22q0 5-5 5h-8q-5 0-5-5zM${x-6} ${y+12}l3-14h6l3 14"/>`;
+}
+const drop=(x,y,c)=>`<path fill="${c}" d="M${x} ${y}q5 7 0 9q-5-2 0-9z"/>`;
+function clock(x,y){
+  return `<circle class="d-glass" cx="${x}" cy="${y}" r="17"/><circle class="d-line" cx="${x}" cy="${y}" r="17"/><path class="d-line" d="M${x} ${y-10}V${y}l7 5"/>`;
+}
+/* Fizzy water with a few bubbles rising */
+const fizzBubs=(cx,top,w)=>bubs([[cx-w*.3,top+30,2],[cx+w*.25,top+50,2.5],[cx-w*.1,top+78,2],[cx+w*.32,top+92,1.8],[cx-w*.34,top+70,2.2],[cx+w*.05,top+20,1.8],[cx+w*.15,top+105,2]]);
+
+/* Tower layers, from the bottom: honey, (soap), water, oil, (alcohol) */
+function towerLayers(upTo,extras){
+  const all = extras ? [['honey',C.honey,24],['soap',C.soap,18],['water',C.water,20],['oil',C.oil,20],['alcohol',C.alcohol,18]]
+                     : [['honey',C.honey,28],['water',C.water,28],['oil',C.oil,26]];
+  const n=all.findIndex(a=>a[0]===upTo);
+  return all.slice(0,n<0 ? all.length : n+1).map(a=>[a[1],a[2]]);
+}
+/* A spoon held upside down inside the glass, so the pour runs gently down its back */
+function backSpoon(x,y){
+  return `<path class="d-glass" d="M${x-15} ${y}Q${x} ${y-14} ${x+15} ${y}Z"/><path class="d-line" d="M${x-15} ${y}Q${x} ${y-14} ${x+15} ${y}M${x+13} ${y-3}L${x+22} ${y-64}"/>`;
+}
+function pourInto(layers,c){
+  const top=160.5-layers.reduce((s,l)=>s+l[1],0), y=top-10;
+  return pic(glass(140,50,72,layers,backSpoon(128,y)+stream(`M128 ${y-8}V${y-4}`,c,5))+
+    jug(24,6,58)+stream(`M70 32Q128 26 128 ${y-8}`,c,5));
+}
+
+const PICS={
+  balloon:{
+    need:()=>pic(tray(6,228)+bottle(36)+balloon(74,150,12,{rot:90})+funnel(128,126)+
+      `<rect fill="#f1843a" x="156" y="106" width="38" height="56" rx="3"/><rect fill="#fff" x="159" y="122" width="32" height="22" rx="2"/>`+
+      `<text x="175" y="137" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="800" font-size="10" fill="#17161a">SODA</text>`+
+      `<path class="d-glass" d="M204 162V96l6-14V70h10v12l6 14v66Z"/><path fill="${C.vinegar}" d="M206 160V112h18v48Z"/><path class="d-line" d="M204 162V96l6-14V70h10v12l6 14v66Z"/>`,'0 56 240 120'),
+    stretch:()=>pic(balloon(76,92,28,{rot:90})+arrow('M60 92H22','M32 82 22 92 32 102')+arrow('M148 92H210','M200 82 210 92 200 102')),
+    pour:()=>pic(tray(80,140)+bottle(150,{level:136})+funnel(150,44)+jug(54,26,55)+stream('M101 50Q124 44 140 60',C.vinegar,6)),
+    fill:()=>pic(balloon(118,70,28,{rot:180,powder:true})+funnel(118,40)+spoon(158,24,24,C.soda)+
+      `<g fill="${C.soda}" stroke="#c9c2b2">${[[146,32],[140,37],[134,42],[143,40]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2"/>`).join('')}</g>`),
+    attach:()=>pic(tray(40,160)+bottle(100,{level:128})+balloon(100,70,22,{rot:152,powder:true})),
+    lift:()=>pic(tray(40,160)+bottle(100,{level:128})+
+      `<g fill="${C.soda}" stroke="#c9c2b2">${[[98,80],[102,90],[99,100],[101,110],[97,120]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4"/>`).join('')}</g>`+
+      balloon(100,70,18,{powder:true})+arrow('M150 92Q156 52 124 32','M136 26 124 32 132 42')),
+    watch:()=>pic(tray(40,160)+bottle(100,{level:124,foam:true,fizz:true})+balloon(100,70,30)+
+      `<path class="d-thin" stroke-dasharray="3 5" d="M136 120q6 6 0 12t0 12M146 116q6 6 0 12t0 12"/>`+text(166,150,'cooler','start','d-small')),
+    says:()=>pic(tray(30,130)+bottle(80,{level:124,fizz:true})+balloon(80,70,30)+arrow('M80 116V76','M72 86 80 76 88 86')+
+      text(130,34,'Carbon','start')+text(130,50,'dioxide gas','start')+`<path class="d-thin" d="M128 44H110"/>`+
+      text(130,134,'Vinegar +','start')+text(130,150,'baking soda','start')+`<path class="d-thin" d="M128 140H106"/>`)
+  },
+  tower:{
+    need:()=>pic(glass(36,40,48)+glass(96,112,38,[[C.honey,30]])+glass(146,112,38,[[C.water,32]])+glass(196,112,38,[[C.oil,30]])+
+      text(96,102,'Honey')+text(146,102,'Water')+text(196,102,'Oil'),'0 30 240 140'),
+    colour:()=>pic(glass(120,86,70,[[C.water,58]])+dropper(120,4,C.water)+drop(120,58,C.water)+drop(120,72,C.water)),
+    honey:()=>pic(glass(140,50,72,[[C.honey,26]])+jug(24,6,60)+stream('M70 32Q140 28 140 134',C.honey,7)),
+    soap:()=>pourInto(towerLayers('honey',true),C.soap),
+    water:x=>pourInto(towerLayers(x ? 'soap' : 'honey',x),C.water),
+    oil:x=>pourInto(towerLayers('water',x),C.oil),
+    alcohol:()=>pourInto(towerLayers('oil',true),C.alcohol),
+    settle:x=>pic(glass(110,30,72,towerLayers('',x))+clock(196,52)),
+    says:x=>{
+      const L=towerLayers('',x), names=x ? ['Honey','Dish soap','Water','Oil','Alcohol'] : ['Honey','Water','Oil'];
+      let y=160.5, s='';
+      L.forEach(([c,h],k)=>{ const mid=y-h/2; s+=`<path class="d-thin" d="M120 ${mid}H134"/>`+text(138,mid+4.5,names[k],'start'); y-=h; });
+      return pic(glass(84,30,70,L)+s+arrow('M22 44V150','M14 140 22 150 30 140')+`<text class="d-text d-small" transform="translate(12 98) rotate(-90)" text-anchor="middle">denser</text>`);
+    }
+  },
+  raisins:{
+    need:()=>pic(glass(36,76,46)+glass(92,76,46)+bottle(152,{level:100,colour:C.fizz,cap:'#2d6ca8'})+
+      `<ellipse class="d-glass" cx="208" cy="156" rx="24" ry="7"/><ellipse class="d-line" cx="208" cy="156" rx="24" ry="7"/>`+
+      raisin(200,148,10)+raisin(214,149,-15)+raisin(207,142,4),'0 50 240 126'),
+    glasses:()=>pic(glass(72,44,66,[[C.fizz,104]],fizzBubs(72,58,66))+glass(168,44,66,[[C.plain,104]])+text(72,34,'Fizzy')+text(168,34,'Plain')),
+    drop:()=>pic(glass(72,44,66,[[C.fizz,104]],fizzBubs(72,58,66)+raisin(66,150,10)+raisin(80,124,-20))+glass(168,44,66,[[C.plain,104]],raisin(164,150,-8)+raisin(176,128,15))+
+      raisin(72,18,0)+raisin(168,18,0)+`<path class="d-thin" d="M72 4v4M64 6l2 4M80 6l-2 4M168 4v4M160 6l2 4M176 6l-2 4"/>`),
+    watch:()=>pic(glass(72,40,70,[[C.fizz,108]],fizzBubs(72,54,70)+raisin(60,150,8)+bub(54,147,2.4)+bub(66,145,2)+
+      raisin(84,106,-15)+bub(78,100,2.6)+bub(90,101,2.4)+bub(84,113,2.2)+bub(92,110,2)+raisin(66,62,6)+bub(60,57,2.5)+bub(72,56,2.2))+
+      arrow('M38 132V74','M31 82 38 74 45 82')+glass(170,40,70,[[C.plain,108]],raisin(160,152,6)+raisin(176,152,-10)+raisin(168,145,20))+
+      text(72,30,'Fizzy')+text(170,30,'Plain')),
+    close:()=>pic(`<circle fill="${C.fizz}" cx="112" cy="84" r="70"/>`+raisin(112,88,-8,4.2)+
+      bubs([[86,56,7],[104,52,6],[128,58,8],[146,72,6],[148,98,7],[132,116,6],[100,118,7],[80,104,6],[74,80,5],[118,48,4]])+
+      `<circle class="d-line" cx="112" cy="84" r="70" stroke-width="5"/><path class="d-line" stroke-width="9" d="M164 134 200 170"/>`),
+    says:()=>pic(glass(84,24,96,[[C.fizz,124]],
+      raisin(84,148,0)+bub(76,143,2.2)+bub(92,142,2.4)+
+      raisin(112,100,-12)+bubs([[104,93,3],[116,92,3],[122,100,2.8],[118,108,2.6],[104,106,2.6],[110,92,2.4]])+
+      raisin(84,46,4)+`<path class="d-thin" d="M76 34l-3-5M84 32v-6M92 34l3-5"/>`+
+      raisin(56,96,10))+
+      arrow('M132 130Q140 96 128 64','M122 74 128 64 136 72')+arrow('M38 66Q30 100 40 132','M32 124 40 132 48 124')+
+      text(150,150,'1 Bubbles','start')+text(150,164,'grow','start')+text(150,96,'2 Up it','start')+text(150,110,'floats','start')+
+      text(150,30,'3 Bubbles','start')+text(150,44,'pop','start'))
+  }
+};
+
+/* ============================================================
+   CONTENT
+   Amounts are Canadian kitchen measures: 1 tablespoon is 15 mL
+   and 1 cup is 250 mL.
+   ============================================================ */
+const EXPS=[
+  {id:'balloon',name:'Balloon blow-up',short:'Balloon',
+    need:['A small empty plastic bottle (about 500 mL)','125 mL (½ cup) white vinegar','2 tablespoons (30 mL) baking soda','A balloon','A funnel, or a cone of paper','A tray or baking sheet for spills'],
+    safety:['A grown-up helps.','Keep vinegar away from your eyes.','Never put a lid on the bottle while it fizzes.','Keep balloons away from little children.'],
+    steps:[
+      {t:'Stretch the balloon a few times, then blow it up once and let it down. This makes it easier to fill.',pic:'stretch'},
+      {t:'Stand the bottle on the tray and pour in the vinegar. A funnel helps. Dry the funnel well afterwards.',pic:'pour'},
+      {t:'Put the dry funnel in the neck of the balloon and spoon in the baking soda. Tap it down into the balloon.',pic:'fill'},
+      {t:'Stretch the neck of the balloon over the top of the bottle. Let the balloon hang down to the side so no baking soda falls in yet.',pic:'attach'},
+      {t:'Lift the balloon up straight so the baking soda falls into the vinegar. Hold the neck on tight!',pic:'lift'},
+      {t:'Watch for 1 minute. Listen, and feel the bottom of the bottle too.',pic:'watch',timer:60,watch:'Look at the balloon, listen for fizzing, and feel the bottle.'}
+    ],
+    pq:'What will happen when the baking soda falls into the vinegar?',ppic:'attach',
+    predict:['The balloon will blow up by itself','It will fizz, but the balloon won’t move','The balloon will pop','Nothing will happen'],likely:0,
+    oq:'What happened? Tick everything you saw.',opic:'watch',
+    observe:['It fizzed and bubbled','Foam rose up the bottle','The balloon blew up','The bottle felt cooler','Nothing happened'],
+    measure:{label:'Around the balloon (cm)',hint:'Wrap a string around the widest part, then measure the string.'},
+    eq:'Why did the balloon blow up? Where did the gas come from?',
+    title:'A gas blew up the balloon',
+    says:['Vinegar is an acid and baking soda is a base. When they meet, they react and make new things, including a gas called carbon dioxide.',
+      'A gas takes up much more room than a powder or a liquid. The carbon dioxide fills the bottle, has nowhere else to go, and pushes the balloon out.',
+      'The fizz is the gas bubbling out. The bottle may feel a little cooler, because this reaction takes in heat.'],
+    sum:'Vinegar (an acid) and baking soda (a base) react and make carbon dioxide gas, which fills the bottle and blows up the balloon.',
+    next:'Try a fair test: change just one thing, like using 1 or 3 tablespoons of baking soda, and measure the balloon again.'},
+  {id:'tower',name:'Density tower',short:'Tower',
+    need:['A tall, clear glass or jar','60 mL (¼ cup) honey','60 mL (¼ cup) water','60 mL (¼ cup) vegetable oil','Food colouring','A spoon and a measuring cup'],
+    extras:['Extra: 60 mL dish soap','Extra, for a grown-up: 60 mL rubbing alcohol'],
+    xnote:'Extras, with a grown-up: pour 60 mL dish soap onto the honey before the water. At the end, a grown-up pours 60 mL rubbing alcohol, coloured differently, slowly onto the oil.',
+    safety:['A grown-up helps.','Food colouring stains: cover the table.','Pour it away into the garbage when you’re done, not down the sink.'],
+    xsafety:['Rubbing alcohol is for grown-ups to pour. It is poisonous to drink, stings eyes and catches fire easily: keep it far from stoves and candles.'],
+    steps:[
+      {t:'Stir 2 or 3 drops of food colouring into the water.',pic:'colour'},
+      {t:'Pour the honey into the middle of the glass, so it doesn’t touch the sides.',pic:'honey'},
+      {t:'Pour the dish soap in slowly, on top of the honey.',pic:'soap',extra:true},
+      {t:'Hold a spoon upside down just above the honey. Pour the water very slowly over the back of the spoon.',pic:'water'},
+      {t:'Pour the oil in the same slow way, over the back of the spoon.',pic:'oil'},
+      {t:'Grown-ups only: colour the rubbing alcohol with a drop of a different colour, then pour it very slowly over the back of the spoon.',pic:'alcohol',extra:true},
+      {t:'Put the glass down and don’t stir! Wait 2 minutes for the layers to settle.',pic:'settle',timer:120,watch:'Look from the side. How many layers can you see? Where did each liquid go?'}
+    ],
+    pq:'Which liquid will end up at the bottom of the glass?',ppic:'need',
+    predict:['Honey','Water','Oil','They’ll all mix together'],likely:0,
+    oq:'Where did each liquid end up? Tick everything you saw.',opic:'settle',
+    observe:['Honey stayed at the bottom','Water stayed in the middle','Oil floated on top','The layers stayed apart','Some layers mixed a little'],
+    measure:{label:'Layers you can see',hint:'Count them from the side of the glass.'},
+    eq:'Why did the liquids make layers instead of mixing?',
+    title:'Denser liquids sink',
+    says:['Density is how much stuff, or mass, is packed into a space. A spoonful of honey is heavier than a spoonful of water, and a spoonful of water is heavier than a spoonful of oil.',
+      'Denser liquids sink below less dense ones. So the honey sinks to the bottom, the water sits in the middle, and the oil floats on top.',
+      'Oil and water don’t mix, so that line stays sharp. Honey slowly dissolves in water, so after a few hours that line goes blurry.'],
+    xsays:'With the extras: dish soap is a little denser than water, so it sits between the honey and the water. Rubbing alcohol is less dense than oil, so it floats on the very top.',
+    sum:'Denser liquids sink below less dense ones: honey at the bottom, then water, then oil on top.',
+    next:'Got a kitchen scale? Weigh 50 mL of each. Honey is about 70 g, water is 50 g, and oil is about 46 g. Same space, different mass: that’s density!'},
+  {id:'raisins',name:'Dancing raisins',short:'Raisins',
+    need:['Two tall, clear glasses','About 250 mL (1 cup) clear fizzy water, freshly opened','About 250 mL (1 cup) plain tap water','8 raisins'],
+    safety:['A grown-up helps.','Pour slowly: fizzy water can foam over.','Raisins can choke little children: keep them away from under-fours.'],
+    steps:[
+      {t:'Fill one glass with fizzy water and the other with plain tap water.',pic:'glasses'},
+      {t:'Drop 4 raisins into each glass, one at a time.',pic:'drop'},
+      {t:'Watch both glasses for 1 minute. Choose one raisin in the fizzy water and count how many times it goes up and down.',pic:'watch',timer:60,watch:'Count the trips of one raisin. What do the raisins in the plain water do?'},
+      {t:'Look closely at a raisin in the fizzy water. What is stuck to its wrinkly skin?',pic:'close'}
+    ],
+    pq:'What will the raisins do in the fizzy water?',ppic:'drop',
+    predict:['Sink and stay at the bottom','Float on the top','Go up and down, again and again','Spin round and round'],likely:2,
+    oq:'What did the raisins do? Tick everything you saw.',opic:'watch',
+    observe:['They sank at first','Bubbles stuck to them','They rose to the top','They sank again','In plain water they stayed down'],
+    measure:{label:'Trips up and down in 1 minute',hint:'Follow just one raisin.'},
+    eq:'Why do you think the raisins went up and down?',
+    title:'Bubbles lift the raisins',
+    says:['A raisin is a little denser than water, so it sinks at first.',
+      'Fizzy water has carbon dioxide gas dissolved in it. The gas comes out as bubbles, and the bubbles grow on the raisin’s rough, wrinkly skin.',
+      'The bubbles work like tiny life jackets. With enough of them, the raisin floats up. At the top the bubbles pop and the gas escapes into the air, so the raisin sinks again, and the dance starts over.',
+      'In plain water there is no gas, so the raisins just sink. When fizzy water goes flat, the dancing stops.'],
+    sum:'Bubbles of carbon dioxide stick to the wrinkly raisins and lift them up. At the top the bubbles pop and the raisins sink again.',
+    next:'Leave the fizzy glass for a while. What happens to the dancing as the water goes flat?'}
+];
+const EXP=Object.fromEntries(EXPS.map(x=>[x.id,x]));
+const METHOD=[
+  ['Ask a question','“What will happen if…?”'],
+  ['Predict','Make a guess you can test. Scientists call it a hypothesis.'],
+  ['Test','Do an experiment, changing just one thing at a time.'],
+  ['Observe','Watch, measure and write down what happens.'],
+  ['Explain','Think about why it happened. Did it match your prediction?'],
+  ['Share and try again','Tell others what you found, then test a new question.']
+];
+const NEEDS={
+  balloon:'Baking soda, vinegar, a balloon and a small bottle',
+  tower:'Honey, water, cooking oil and a tall glass',
+  raisins:'Fizzy water, raisins and two glasses'
+};
+const PHASES=['need','predict','do','observe','explain','says','report'];
+const PHASE_WORD={need:'getting ready',predict:'predicting',do:'doing the steps',observe:'observing',explain:'explaining',says:'what scientists say',report:'the lab report'};
+const POE={
+  predict:{kind:'Predict',text:'My own idea (optional)',ph:'I think…',done:'Start the experiment'},
+  observe:{kind:'Observe',text:'My notes (optional)',ph:'I noticed…',done:'Now explain it'},
+  explain:{kind:'Explain',text:'My explanation',ph:'I think it happened because…',done:'What scientists say'}
+};
+const MAX_SCI=6;
+FF.speechFixes.push([/(\d) ?mL\b/g,'$1 millilitres'],[/(\d) ?g\b/g,'$1 grams'],[/(\d) ?cm\b/g,'$1 centimetres'],[/½/g,'half a'],[/¼/g,'a quarter']);
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='scienceLab';
+const settings={names:[],scientists:2,exps:EXPS.map(x=>x.id),sound:true};
+let saved=null, last=null;
+const g={live:false,state:'',sci:[],exps:[],pos:0,phase:'need',step:0,who:0,extras:false,ans:{},date:'',view:0,done:false};
+
+const blank=()=>({p:-1,idea:'',o:[],m:'',note:'',e:'',said:false});
+const str=(v,max)=>typeof v==='string' && v.length<=max;
+function validAns(a,x){
+  return !!a && Number.isInteger(a.p) && a.p>=-1 && a.p<x.predict.length && str(a.idea,400) &&
+    Array.isArray(a.o) && a.o.length<=x.observe.length && a.o.every(i=>Number.isInteger(i) && i>=0 && i<x.observe.length) &&
+    str(a.m,12) && str(a.note,400) && str(a.e,400) && typeof a.said==='boolean';
+}
+function validGame(d){
+  if(!d || !Array.isArray(d.sci) || d.sci.length<1 || d.sci.length>MAX_SCI || !d.sci.every(s=>s && str(s.name,16) && s.name.trim())) return false;
+  if(!Array.isArray(d.exps) || !d.exps.length || !d.exps.every(id=>!!EXP[id]) || new Set(d.exps).size!==d.exps.length) return false;
+  if(!PHASES.includes(d.phase) || !Number.isInteger(d.pos) || d.pos<0 || typeof d.extras!=='boolean' || !str(d.date,10)) return false;
+  if(d.phase==='report' ? d.pos!==d.exps.length : d.pos>=d.exps.length) return false;
+  if(!Number.isInteger(d.who) || d.who<0 || d.who>=d.sci.length) return false;
+  if(d.phase==='do'){
+    const n=stepsOf(d.exps[d.pos],d.extras).length;
+    if(!Number.isInteger(d.step) || d.step<0 || d.step>=n) return false;
+  }
+  return !!d.ans && typeof d.ans==='object' &&
+    d.exps.every(id=>Array.isArray(d.ans[id]) && d.ans[id].length===d.sci.length && d.ans[id].every(a=>validAns(a,EXP[id])));
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  if(validGame(d.last) && d.last.phase==='report') last=d.last;
+  settings.names=FF.names(settings.names,MAX_SCI,14);
+  settings.scientists=FF.int(settings.scientists,1,MAX_SCI,2);
+  settings.exps=Array.isArray(settings.exps) ? EXPS.map(x=>x.id).filter(id=>settings.exps.includes(id)) : [];
+  if(!settings.exps.length) settings.exps=EXPS.map(x=>x.id);
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved,last}); }
+const snapshot=()=>JSON.parse(JSON.stringify({sci:g.sci,exps:g.exps,pos:g.pos,phase:g.phase,step:g.step,who:g.who,extras:g.extras,ans:g.ans,date:g.date}));
+function saveGame(){
+  if(g.done) return;
+  saved=snapshot();
+  store();
+}
+
+/* ============================================================
+   THE LAB
+   need → predict → do (→ wait) → observe → explain → says,
+   for each experiment, then the report.
+   ============================================================ */
+const timer=FF.timer($('timer'),{ticks:5,onEnd:timeUp});
+const exp=()=>EXP[g.exps[g.pos]];
+function stepsOf(id,extras){ return EXP[id].steps.filter(s=>!s.extra || extras); }
+const steps=()=>stepsOf(exp().id,g.extras);
+const ans=(id,k)=>g.ans[id][k];
+const drawn=(x,key)=>PICS[x.id][key](g.extras);
+
+function setState(name,section,focusEl){
+  g.state=name;
+  FF.step(section||name,focusEl);
+  paintTrack();
+}
+FF.mainButton=()=>{
+  const id={need:'need-go',predict:'poe-next',observe:'poe-next',explain:'poe-next',do:'do-next',wait:'wait-done',says:'says-next',report:'report-done'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+function paintTrack(){
+  const box=$('track');
+  box.style.setProperty('--n',g.exps.length);
+  box.innerHTML=g.exps.map((id,k)=>{
+    const st = k<g.pos ? 'done' : k===g.pos ? 'now' : 'next';
+    return `<li data-state="${st}"${st==='now'?' aria-current="step"':''}><span class="t-n" aria-hidden="true">${st==='done'?'✓':k+1}</span><span class="t-name">${FF.esc(EXP[id].short)}</span></li>`;
+  }).join('');
+  box.hidden = g.phase==='report';
+}
+function showPhase(){
+  timer.stop(); FF.stopSpeech();
+  ({need:showNeed,predict:showPoe,observe:showPoe,explain:showPoe,do:showDo,says:showSays,report:showReport})[g.phase]();
+}
+function go(phase){
+  g.phase=phase; g.who=0; g.step=0;
+  saveGame();
+  showPhase();
+}
+
+/* ---------- what you need ---------- */
+function safetyHTML(x){
+  const list=x.safety.concat(x.id==='tower' && g.extras ? x.xsafety : []).concat('Don’t eat or drink the experiment. Wash your hands after.');
+  return `<span class="label">Stay safe</span><ul>${list.map(t=>`<li>${FF.esc(t)}</li>`).join('')}</ul>`;
+}
+function showNeed(){
+  const x=exp();
+  $('need-kicker').textContent=`Experiment ${g.pos+1} of ${g.exps.length}`;
+  $('need-title').textContent=x.name;
+  $('need-pic').innerHTML=drawn(x,'need');
+  paintNeedList();
+  $('extras-row').hidden = x.id!=='tower';
+  $('sw-extras').checked=g.extras;
+  setState('need','need',$('need-go'));
+  FF.announce(`Experiment ${g.pos+1}: ${x.name}. Gather what you need.`);
+}
+function paintNeedList(){
+  const x=exp();
+  const list=x.need.concat(x.id==='tower' && g.extras ? x.extras : []);
+  $('need-list').innerHTML=list.map(t=>`<li>${FF.esc(t)}</li>`).join('');
+  $('need-safety').innerHTML=safetyHTML(x);
+}
+
+/* ---------- predict, observe, explain ---------- */
+const answered=(mode,a)=>mode==='predict' ? a.p>=0 || !!a.idea.trim()
+  : mode==='observe' ? a.o.length>0 || !!a.m.trim() || !!a.note.trim() : !!a.e.trim() || a.said;
+function showPoe(){
+  const x=exp(), mode=g.phase, P=POE[mode];
+  $('poe-kind').textContent=P.kind;
+  $('poe-exp').textContent=x.name;
+  $('poe-q').textContent = mode==='predict' ? x.pq : mode==='observe' ? x.oq : x.eq;
+  $('poe-pic').innerHTML=drawn(x,mode==='predict' ? x.ppic : x.opic);
+  $('poe-measure').hidden = mode!=='observe';
+  $('poe-m-label').textContent=x.measure.label;
+  $('poe-m-hint').textContent=x.measure.hint;
+  $('poe-text-label').textContent=P.text;
+  $('poe-text').placeholder=P.ph;
+  $('poe-skip').hidden = g.sci.length<2;
+  paintPoe();
+  const first=$('poe-choices').querySelector('.choice');
+  setState(mode,'poe',mode==='explain' ? $('poe-text') : first);
+}
+function paintPoe(){
+  const x=exp(), mode=g.phase, a=ans(x.id,g.who), n=g.sci.length;
+  $('poe-side').dataset.team=g.who%6;
+  paintStrip($('poe-who'),g.who,k=>answered(mode,ans(x.id,k)));
+  $('poe-who').hidden = n<2;
+  const box=$('poe-choices');
+  box.classList.toggle('multi',mode==='observe');
+  let opts;
+  if(mode==='predict') opts=x.predict.map((t,i)=>[t,a.p===i]);
+  else if(mode==='observe') opts=x.observe.map((t,i)=>[t,a.o.includes(i)]);
+  else opts=[['I said it out loud',a.said]];
+  box.setAttribute('aria-label',`${g.sci[g.who].name}: ${POE[mode].kind.toLowerCase()}`);
+  box.innerHTML=opts.map(([t,on],i)=>`<button class="choice" type="button" data-i="${i}" aria-pressed="${on}"><span class="c-mark" aria-hidden="true">✓</span><span class="c-t">${FF.esc(t)}</span>`+
+    (opts.length>1 ? `<kbd class="kb" aria-hidden="true">${i+1}</kbd>` : '')+'</button>').join('');
+  $('poe-text').value = mode==='predict' ? a.idea : mode==='observe' ? a.note : a.e;
+  $('poe-m').value=a.m;
+  const next = g.who<n-1 ? `Next: ${g.sci[g.who+1].name}` : POE[mode].done;
+  FF.setLabel($('poe-next'),next);
+  $('poe-skip').textContent = n>1 ? 'Skip: we wrote it on paper' : 'Skip: I wrote it on paper';
+}
+function paintStrip(box,cur,ok){
+  box.innerHTML=g.sci.map((s,k)=>`<button class="sci" type="button" data-k="${k}" data-team="${k%6}" aria-pressed="${k===cur}">`+
+    `<span class="dot" aria-hidden="true"></span><span class="s-name">${FF.esc(s.name)}</span>`+
+    (ok && ok(k) ? '<span class="s-ok" aria-hidden="true">✓</span><span class="sr-only">, done</span>' : '')+'</button>').join('');
+}
+function choose(i){
+  if(!POE[g.state]) return;
+  const x=exp(), a=ans(x.id,g.who), mode=g.state;
+  if(mode==='predict'){
+    if(i>=x.predict.length) return;
+    a.p = a.p===i ? -1 : i;
+  }else if(mode==='observe'){
+    if(i>=x.observe.length) return;
+    const k=a.o.indexOf(i);
+    if(k<0) a.o.push(i); else a.o.splice(k,1);
+    a.o.sort((p,q)=>p-q);
+  }else{
+    if(i>0) return;
+    a.said=!a.said;
+  }
+  saveGame();
+  const b=$('poe-choices').children[i], on=b.getAttribute('aria-pressed')!=='true';
+  b.setAttribute('aria-pressed',String(on));
+  if(mode==='predict') [...$('poe-choices').children].forEach((c,k)=>{ if(k!==i) c.setAttribute('aria-pressed','false'); });
+  paintStrip($('poe-who'),g.who,k=>answered(mode,ans(x.id,k)));
+  if(on) FF.sfx('tap');
+  FF.announce(`${g.sci[g.who].name}: ${b.querySelector('.c-t').textContent}${on?'':', unticked'}.`);
+}
+function pickScientist(k){
+  if(!POE[g.state] || k>=g.sci.length || k===g.who) return;
+  g.who=k; saveGame();
+  paintPoe();
+  FF.announce(`${g.sci[k].name}’s turn.`);
+  const f=g.state==='explain' ? $('poe-text') : $('poe-choices').querySelector('.choice');
+  if(f) f.focus({preventScroll:true});
+}
+function poeNext(){
+  if(!POE[g.state]) return;
+  if(g.who<g.sci.length-1){
+    g.who++; saveGame(); paintPoe(); FF.arm();
+    const f=g.state==='explain' ? $('poe-text') : $('poe-choices').querySelector('.choice');
+    if(f) f.focus({preventScroll:true});
+    window.scrollTo(0,0);
+    FF.announce(`${g.sci[g.who].name}’s turn.`);
+    return;
+  }
+  poeSkip();
+}
+function poeSkip(){
+  if(!POE[g.state]) return;
+  FF.sfx('tap');
+  go({predict:'do',observe:'explain',explain:'says'}[g.state]);
+}
+
+/* ---------- the steps ---------- */
+function showDo(){
+  const x=exp(), list=steps(), s=list[g.step];
+  $('do-kicker').innerHTML=`Step ${g.step+1} of ${list.length}`+(s.extra ? ' <span class="tag">Extra</span>' : '');
+  $('do-exp').textContent=x.name;
+  $('do-pic').innerHTML=drawn(x,s.pic);
+  $('do-text').textContent=s.t;
+  $('do-timer').hidden=!s.timer;
+  if(s.timer) FF.setLabel($('do-timer'),`Start the timer: ${timeWords(s.timer)}`);
+  $('do-back').disabled = g.step===0;
+  $('do-say').hidden=!FF.canSpeak;
+  FF.setLabel($('do-next'), g.step<list.length-1 ? 'Next step' : 'Done: what did you see?');
+  setState('do','do',s.timer ? $('do-timer') : $('do-next'));
+  FF.announce(`Step ${g.step+1}. ${s.t}`);
+}
+const timeWords=s=>s%60 ? FF.plural(s,'second','seconds') : FF.plural(s/60,'minute','minutes');
+function doNext(){
+  if(g.state!=='do' && g.state!=='wait') return;
+  timer.stop(); FF.stopSpeech();
+  if(g.step<steps().length-1){ g.step++; saveGame(); showDo(); }
+  else go('observe');
+}
+function doBack(){
+  if(g.state!=='do' || g.step===0) return;
+  g.step--; saveGame(); showDo();
+}
+function startWait(){
+  const s=steps()[g.step];
+  if(g.state!=='do' || !s.timer) return;
+  FF.stopSpeech();
+  $('wait-kicker').textContent=`${exp().name} · Step ${g.step+1}`;
+  $('wait-title').textContent=`Watch for ${timeWords(s.timer)}`;
+  $('wait-watch').textContent=s.watch;
+  FF.setLabel($('wait-pause'),'Pause');
+  $('wait-pause').hidden=false;
+  setState('wait','wait',$('wait-done'));
+  timer.start(s.timer);
+  FF.sfx('go');
+  FF.announce(`Timer started: ${timeWords(s.timer)}. ${s.watch}`);
+}
+function timeUp(){
+  if(g.state!=='wait') return;
+  FF.sfx('bonus'); FF.vibrate([200,100,200]);
+  $('wait-title').textContent='Time’s up!';
+  $('wait-pause').hidden=true;
+  FF.announce('Time’s up!');
+}
+function pauseWait(){
+  if(g.state!=='wait' || $('wait-pause').hidden) return;
+  if(timer.paused()){ timer.resume(); FF.setLabel($('wait-pause'),'Pause'); FF.announce('Timer running.'); }
+  else{ timer.pause(); FF.setLabel($('wait-pause'),'Keep going'); FF.announce('Timer paused.'); }
+}
+
+/* ---------- what scientists say ---------- */
+function predText(x,a){
+  const parts=[];
+  if(a.p>=0) parts.push(x.predict[a.p]);
+  if(a.idea.trim()) parts.push(`“${a.idea.trim()}”`);
+  return parts.join(' · ');
+}
+function saysText(x){
+  return x.says.concat(x.id==='tower' && g.extras ? [x.xsays] : []);
+}
+function showSays(){
+  const x=exp();
+  $('says-exp').textContent=x.name;
+  $('says-pic').innerHTML=drawn(x,'says');
+  $('says-title').textContent=x.title;
+  $('says-text').innerHTML=saysText(x).map(t=>`<p>${FF.esc(t)}</p>`).join('');
+  $('says-try').lastElementChild.textContent=x.next;
+  const rows=g.sci.map((s,k)=>{
+    const a=ans(x.id,k), t=predText(x,a);
+    const mark = a.p===x.likely ? '<span class="p-ok">✓ Matched</span>' : a.p>=0 ? '<span class="p-hm">A surprise</span>' : '';
+    return `<li data-team="${k%6}"><span class="dot" aria-hidden="true"></span><b>${FF.esc(s.name)}</b><span class="p-t">${t ? FF.esc(t) : 'No prediction on screen'}</span>${mark}</li>`;
+  });
+  $('says-preds').innerHTML=rows.join('');
+  $('says-preds-box').hidden=!g.sci.some((s,k)=>predText(x,ans(x.id,k)));
+  $('says-say').hidden=!FF.canSpeak;
+  FF.setLabel($('says-next'), g.pos<g.exps.length-1 ? `Next: ${EXP[g.exps[g.pos+1]].short}` : 'See the lab report');
+  setState('says','says',$('says-next'));
+  FF.sfx('yes');
+  FF.announce(`What scientists say. ${x.title}.`);
+}
+function saysNext(){
+  if(g.state!=='says') return;
+  FF.stopSpeech();
+  g.pos++;
+  go(g.pos>=g.exps.length ? 'report' : 'need');
+}
+
+/* ---------- the lab report ---------- */
+function obsText(x,a){
+  const parts=a.o.map(i=>x.observe[i]);
+  if(a.m.trim()) parts.push(`${x.measure.label}: ${a.m.trim()}`);
+  if(a.note.trim()) parts.push(`“${a.note.trim()}”`);
+  return parts.join(' · ');
+}
+function explText(a){ return a.e.trim() ? `“${a.e.trim()}”` : a.said ? 'Said it out loud' : ''; }
+function reportRows(k){
+  return g.exps.map(id=>{
+    const x=EXP[id], a=ans(id,k);
+    const dd=t=>t ? `<dd>${FF.esc(t)}</dd>` : '<dd class="none">Not written on screen</dd>';
+    return {x,html:`<div class="rep-x"><h3>${FF.esc(x.name)}</h3><dl>`+
+      `<dt>Predicted</dt>${dd(predText(x,a))}<dt>Saw</dt>${dd(obsText(x,a))}<dt>Explained</dt>${dd(explText(a))}`+
+      `<dt>Science</dt><dd>${FF.esc(x.sum)}</dd></dl></div>`};
+  });
+}
+function showReport(){
+  g.view=Math.min(g.view||0,g.sci.length-1);
+  $('report-lead').textContent=`${g.date ? niceDate(g.date)+' · ' : ''}${FF.plural(g.exps.length,'experiment','experiments')} · ${FF.listNames(g.sci.map(s=>s.name))}`;
+  $('report-method').innerHTML=METHOD.map(([t,d])=>`<li><span><b>${t}.</b> ${d}</span></li>`).join('');
+  paintReport();
+  setState('report','report',$('report-done'));
+  FF.announce('Lab report.');
+}
+function paintReport(){
+  paintStrip($('report-who'),g.view);
+  $('report-who').hidden = g.sci.length<2;
+  $('report-body').innerHTML=reportRows(g.view).map(r=>r.html).join('');
+}
+function niceDate(d){
+  const [y,m,day]=d.split('-').map(Number);
+  return new Date(y,m-1,day).toLocaleDateString('en-CA',{day:'numeric',month:'long',year:'numeric'});
+}
+
+/* ============================================================
+   PRINTING
+   ============================================================ */
+const lines=n=>`<div class="p-lines">${'<span></span>'.repeat(n)}</div>`;
+function cardHTML(id,extras){
+  const x=EXP[id], list=stepsOf(id,extras);
+  const need=x.need.concat(id==='tower' && extras ? x.extras : []);
+  const safe=x.safety.concat(id==='tower' && extras ? x.xsafety : []).concat('Don’t eat or drink the experiment. Wash your hands after.');
+  return `<section class="p-page">${FF.printHead(x.name,'Kitchen Science Lab · Lab card')}`+
+    `<div class="p-two"><div class="p-sec"><h2>You’ll need</h2><ul>${need.map(t=>`<li>${FF.esc(t)}</li>`).join('')}</ul></div>`+
+    `<div class="p-sec"><h2>Stay safe</h2><ul>${safe.map(t=>`<li>${FF.esc(t)}</li>`).join('')}</ul></div></div>`+
+    `<div class="p-sec"><h2>Steps</h2><div class="p-steps" style="--cols:${list.length>6?4:3}">`+
+    list.map((s,k)=>`<div class="p-step">${PICS[id][s.pic](extras)}<b>${k+1}.</b> ${s.extra?'<b>Extra:</b> ':''}${FF.esc(s.t)}</div>`).join('')+
+    `</div></div>${x.xnote && !extras ? `<p class="p-note" style="margin-top:6pt">${FF.esc(x.xnote)}</p>` : ''}<p class="p-foot">Psalm 111:2 · “The works of the LORD are great, sought out of all them that have pleasure therein.”</p></section>`;
+}
+function sheetHTML(id,name){
+  const x=EXP[id];
+  return `<section class="p-page">${FF.printHead(x.name+': lab sheet','Kitchen Science Lab')}`+
+    `<div class="p-name">Scientist: <span>${FF.esc(name||'')}</span> Date: <span></span></div>`+
+    `<div class="p-sec"><h2>1. Predict</h2><p>${FF.esc(x.pq)}</p><ul class="p-opts">${x.predict.map(t=>`<li>☐ ${FF.esc(t)}</li>`).join('')}</ul><h3 style="margin-top:6pt">My own idea</h3>${lines(2)}</div>`+
+    `<div class="p-sec"><h2>2. Observe</h2><p>${FF.esc(x.oq)}</p><ul class="p-opts">${x.observe.map(t=>`<li>☐ ${FF.esc(t)}</li>`).join('')}</ul>`+
+    `<p style="margin-top:6pt"><b>${FF.esc(x.measure.label)}:</b> ________ <span class="p-small">${FF.esc(x.measure.hint)}</span></p><h3 style="margin-top:4pt">My notes</h3>${lines(3)}</div>`+
+    `<div class="p-sec"><h2>3. Explain</h2><p>${FF.esc(x.eq)}</p>${lines(4)}</div>`+
+    `<div class="p-sec"><h2>4. What scientists say</h2><p class="p-small">Copy it from the screen, in your own words.</p>${lines(3)}</div>`+
+    '</section>';
+}
+function reportHTML(k){
+  const s=g.sci[k];
+  return `<section class="p-page">${FF.printHead(`Lab report: ${s.name}`,`Kitchen Science Lab${g.date?' · '+niceDate(g.date):''}`)}`+
+    reportRows(k).map(({x})=>{
+      const a=ans(x.id,k);
+      return `<div class="p-sec"><h2>${FF.esc(x.name)}</h2><dl class="p-dl"><dt>Predicted</dt><dd>${FF.esc(predText(x,a)||'—')}</dd>`+
+        `<dt>Saw</dt><dd>${FF.esc(obsText(x,a)||'—')}</dd><dt>Explained</dt><dd>${FF.esc(explText(a)||'—')}</dd><dt>Science</dt><dd>${FF.esc(x.sum)}</dd></dl></div>`;
+    }).join('')+
+    `<div class="p-sec"><h2>The scientific method</h2><ol>${METHOD.map(([t,d])=>`<li><b>${t}.</b> ${d}</li>`).join('')}</ol></div>`+
+    '<p class="p-foot">Psalm 111:2 · “The works of the LORD are great, sought out of all them that have pleasure therein.”</p></section>';
+}
+function printSheets(){
+  const cards=$('sw-p-cards').checked, sheets=$('sw-p-sheets').checked;
+  if(!cards && !sheets) return;
+  const names=FF.teamsFrom(settings.names,settings.scientists,()=>'').map(t=>t.name);
+  let html='';
+  settings.exps.forEach(id=>{
+    if(cards) html+=cardHTML(id,false);
+    if(sheets) names.forEach(n=>{ html+=sheetHTML(id,n); });
+  });
+  FF.closeDialog($('printer'));
+  FF.print(html);
+}
+function printReports(){ FF.print(g.sci.map((s,k)=>reportHTML(k)).join('')); }
+
+/* ============================================================
+   KEEPSAKE FILES
+   ============================================================ */
+function fileName(d){ return `lab-book-${d.date||FF.today()}.json`; }
+function saveFile(d,btn){
+  if(!d) return;
+  const ok=FF.download(fileName(d),JSON.stringify({game:'Kitchen Science Lab',version:1,lab:d},null,2));
+  const msg=ok ? 'Saved. Keep the file somewhere safe.' : 'Sorry, this browser couldn’t save the file.';
+  if(btn && ok){ FF.setLabel(btn,'Saved to a file ✓'); setTimeout(()=>FF.setLabel(btn,'Save to a file'),2500); }
+  bookMsg(msg); FF.announce(msg);
+}
+async function openFile(){
+  const text=await FF.openFile();
+  if(text==null) return;
+  let d=null;
+  try{ d=JSON.parse(text).lab; }catch(e){ d=null; }
+  if(!validGame(d)){ bookMsg('That file isn’t a lab book from this game.'); return; }
+  if(d.phase==='report'){ last=d; store(); paintBook(); bookMsg('Lab book opened.'); showLast(); }
+  else{ saved=d; store(); bookMsg(''); resumeGame(); }
+}
+function bookMsg(t){ $('book-msg').textContent=t; }
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const sci=FF.teamsFrom(settings.names,settings.scientists,k=>`Scientist ${k+1}`).map(t=>({name:t.name}));
+  const exps=settings.exps.slice();
+  const a={};
+  exps.forEach(id=>{ a[id]=sci.map(blank); });
+  Object.assign(g,{sci,exps,pos:0,phase:'need',step:0,who:0,extras:false,ans:a,date:FF.today(),view:0,done:false});
+  begin();
+}
+function loadGame(d){
+  Object.assign(g,JSON.parse(JSON.stringify(d)),{view:0});
+}
+function resumeGame(){
+  if(!saved) return;
+  loadGame(saved); g.done=false;
+  begin();
+}
+function showLast(){
+  if(!last) return;
+  loadGame(last); g.done=true;
+  begin();
+}
+function begin(){
+  g.live=true;
+  bookMsg('');
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  showPhase();
+}
+function leaveGame(){
+  timer.stop(); FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  timer.stop(); FF.stopSpeech();
+  const wasDone=g.done;
+  g.live=false; g.done=true; FF.letSleep();
+  if(!wasDone){ last=snapshot(); saved=null; store(); }
+  const n=g.exps.length;
+  const matched=k=>g.exps.filter(id=>ans(id,k).p===EXP[id].likely).length;
+  const preds=g.sci.reduce((s,_,k)=>s+g.exps.filter(id=>ans(id,k).p>=0 || ans(id,k).idea.trim()).length,0);
+  $('final-title').textContent='Great science, everyone!';
+  $('final-sub').textContent=`${FF.plural(n,'experiment','experiments')} done`+(preds ? `, with ${FF.plural(preds,'prediction','predictions')} made.` : '.')+' Your lab report is kept in the Lab book on the menu.';
+  $('frows').innerHTML=g.sci.map((s,k)=>{
+    const made=g.exps.filter(id=>ans(id,k).p>=0).length, m=matched(k);
+    const t = !made ? FF.plural(n,'experiment','experiments') : m ? `${FF.plural(made,'prediction','predictions')}, ${m} matched` : `${FF.plural(made,'prediction','predictions')}, all surprises!`;
+    return `<li data-team="${k%6}"><span class="dot" aria-hidden="true"></span><span class="nm">${FF.esc(s.name)}</span><span class="sum">${t}</span></li>`;
+  }).join('');
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${$('final-sub').textContent}`);
+  FF.sfx('end');
+  FF.celebrate(['--t1','--t2','--t3']);
+}
+
+/* ---------- safety ---------- */
+function openSafety(){
+  if(!g.live || g.pos>=g.exps.length){
+    $('safety-now').hidden=true;
+  }else{
+    $('safety-now').hidden=false;
+    $('safety-now').innerHTML=safetyHTML(exp()).replace('Stay safe',FF.esc(exp().name));
+  }
+  if(g.state==='wait') pauseIfRunning();
+  FF.openDialog($('safety'),$('safety').querySelector('[data-close]'));
+}
+function pauseIfRunning(){ if(timer.running()){ timer.pause(); FF.setLabel($('wait-pause'),'Keep going'); } }
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    need:   {enter:'need-go',s:'open-safety'},
+    predict:{enter:'poe-next',s:'open-safety'},
+    observe:{enter:'poe-next',s:'open-safety'},
+    explain:{enter:'poe-next',s:'open-safety'},
+    do:     {enter:'do-next',t:'do-timer',b:'do-back',r:'do-say',s:'open-safety'},
+    wait:   {enter:'wait-done',p:'wait-pause',s:'open-safety'},
+    says:   {enter:'says-next',r:'says-say',s:'open-safety'},
+    report: {enter:'report-done',p:'report-print'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    /* Space on a switch in the game ticks it, rather than pressing the main button */
+    if(e.key===' ' && e.target.type==='checkbox') return true;
+    if(POE[g.state] && /^[1-9]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat) choose(+k-1);
+      return true;
+    }
+    return false;
+  },
+  menu(k,e){
+    if(k!=='p') return false;
+    e.preventDefault();
+    if(!e.repeat){ $('print-open').focus({preventScroll:true}); openPrinter(); }
+    return true;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('slist'), add:$('add-sci'), names:()=>settings.names, max:MAX_SCI, min:1, maxLen:14, teams:true,
+  count:()=>settings.scientists, setCount:n=>{ settings.scientists=n; },
+  placeholder:k=>`Scientist ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintExps(){
+  EXPS.forEach(x=>{
+    const sw=$('sw-x-'+x.id);
+    sw.checked=settings.exps.includes(x.id);
+    sw.disabled=sw.checked && settings.exps.length===1;
+  });
+  $('x-hint').textContent = settings.exps.length===1 ? 'Keep at least one experiment.' : `${FF.plural(settings.exps.length,'experiment','experiments')}, about 15 minutes each.`;
+  $('needs').innerHTML=['A grown-up helper'].concat(settings.exps.map(id=>NEEDS[id]),['Paper and pencils, or this screen']).map(t=>`<li>${FF.esc(t)}</li>`).join('');
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const where = saved.phase==='report' ? 'The lab report' : `${EXP[saved.exps[saved.pos]].name}: ${PHASE_WORD[saved.phase]}`;
+  $('resume-score').textContent=`${FF.listNames(saved.sci.map(s=>s.name))} · ${where}`;
+}
+function paintBook(){
+  ['book-show','book-print','book-save'].forEach(id=>{ $(id).hidden=!last; });
+  $('book-text').textContent = last
+    ? `Last lab: ${FF.listNames(last.sci.map(s=>s.name))}, ${FF.plural(last.exps.length,'experiment','experiments')}${last.date ? ', '+niceDate(last.date) : ''}.`
+    : 'Finished lab reports are kept here. Save one to a file to keep it safe, and open it again any time.';
+}
+function paintMenu(){
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintExps(); paintResume(); paintBook();
+}
+function showMenu(focus){
+  FF.closeAll();
+  bookMsg('');
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+function openPrinter(){ FF.openDialog($('printer'),$('printer-go')); }
+
+EXPS.forEach(x=>$('sw-x-'+x.id).addEventListener('change',e=>{
+  const on=e.target.checked;
+  settings.exps=EXPS.map(y=>y.id).filter(id=>id===x.id ? on : settings.exps.includes(id));
+  if(!settings.exps.length) settings.exps=[x.id];
+  paintExps(); store();
+}));
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('print-open').addEventListener('click',openPrinter);
+$('printer-go').addEventListener('click',printSheets);
+$('book-show').addEventListener('click',showLast);
+$('book-print').addEventListener('click',()=>{ if(!last) return; loadGame(last); printReports(); });
+$('book-save').addEventListener('click',()=>saveFile(last));
+$('book-open').addEventListener('click',openFile);
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-safety').addEventListener('click',openSafety);
+$('need-go').addEventListener('click',()=>{ if(g.state==='need') go('predict'); });
+$('sw-extras').addEventListener('change',e=>{ g.extras=e.target.checked; saveGame(); paintNeedList(); $('need-pic').innerHTML=drawn(exp(),'need'); });
+$('poe-choices').addEventListener('click',e=>{ const b=e.target.closest('.choice'); if(b){ choose(+b.dataset.i); FF.backToMain(e); } });
+$('poe-who').addEventListener('click',e=>{ const b=e.target.closest('.sci'); if(b) pickScientist(+b.dataset.k); });
+$('poe-text').addEventListener('input',e=>{
+  if(!POE[g.state]) return;
+  const a=ans(exp().id,g.who), v=e.target.value.slice(0,400);
+  if(g.state==='predict') a.idea=v; else if(g.state==='observe') a.note=v; else a.e=v;
+  saveGame();
+  paintStrip($('poe-who'),g.who,k=>answered(g.state,ans(exp().id,k)));
+});
+$('poe-m').addEventListener('input',e=>{ if(g.state!=='observe') return; ans(exp().id,g.who).m=e.target.value.slice(0,12); saveGame(); });
+$('poe-m').addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); $('poe-next').click(); } });
+$('poe-next').addEventListener('click',poeNext);
+$('poe-skip').addEventListener('click',poeSkip);
+$('do-next').addEventListener('click',doNext);
+$('do-back').addEventListener('click',e=>{ doBack(); FF.backToMain(e); });
+$('do-timer').addEventListener('click',startWait);
+$('do-say').addEventListener('click',function(e){ FF.readAloud(this,$('do-text').textContent); FF.backToMain(e); });
+$('wait-done').addEventListener('click',doNext);
+$('wait-pause').addEventListener('click',e=>{ pauseWait(); FF.backToMain(e); });
+$('says-next').addEventListener('click',saysNext);
+$('says-say').addEventListener('click',function(e){ FF.readAloud(this,`${$('says-title').textContent}. ${saysText(exp()).join(' ')}`); FF.backToMain(e); });
+$('report-who').addEventListener('click',e=>{
+  const b=e.target.closest('.sci');
+  if(!b) return;
+  g.view=+b.dataset.k; paintReport();
+  $('report-who').children[g.view].focus();
+});
+$('report-print').addEventListener('click',printReports);
+$('report-save').addEventListener('click',e=>saveFile(g.done ? last : snapshot(),e.currentTarget));
+$('report-done').addEventListener('click',()=>{ if(g.state==='report') finish(); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

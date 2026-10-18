@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Pattern Train</title>
+<meta name="description" content="Finish the pattern on the train, spot the carriage that’s wrong, then build patterns at the table with blocks, buttons or cereal and sneak in a mistake. For ages 3 to 7. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   PATTERN TRAIN
+   Each pattern rides on a train: an engine in the player's
+   colour, then a carriage for each piece of the pattern.
+   ============================================================ */
+.cab{fill:var(--tc,#e5484d)}
+
+/* Harder patterns: one toggle per player */
+.bigs{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.big-btn{
+  display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;padding:var(--s1) var(--s3) var(--s1) var(--s2);
+  border-radius:var(--rf);cursor:pointer;background:var(--surface);border:2px solid var(--line);
+  font-size:.9375rem;font-weight:800;color:var(--ink-2);
+}
+.big-btn .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.big-btn .tick{
+  width:20px;height:20px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  border:2px solid var(--line-strong);color:transparent;font-size:.75rem;line-height:1;
+}
+.big-btn[aria-pressed="true"]{border-color:var(--tc);background:var(--tc-soft);color:var(--ink)}
+.big-btn[aria-pressed="true"] .tick{background:var(--tc-strong);border-color:var(--tc-strong);color:var(--on-team)}
+@media (hover:hover){ .big-btn:hover{border-color:var(--line-strong)} .big-btn[aria-pressed="true"]:hover{border-color:var(--tc)} }
+.sub-fields{display:flex;flex-direction:column;gap:var(--s5)}
+.mats{display:flex;justify-content:center;gap:var(--s2);margin-top:var(--s3)}
+.mats svg{width:40px;height:40px}
+
+/* The train */
+.yard{overflow:hidden;padding:var(--s2) 0 var(--s1)}
+.train{--car:60px;display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:var(--s3);margin:0 auto;max-width:100%}
+.train > *{flex:none;width:var(--car);height:calc(var(--car) * 70 / 64);padding:0;border:0;background:none;color:inherit}
+.train svg{display:block;width:100%;height:100%;overflow:visible}
+.train .loco{width:calc(var(--car) * 80 / 64)}
+.train button.car{cursor:pointer;border-radius:var(--r1)}
+.train button.car:focus-visible{outline-offset:-2px}
+.train button.car[aria-disabled="true"],.train button.car:disabled{cursor:default}
+.train button.car.found{background:var(--good-soft);box-shadow:inset 0 0 0 3px var(--good)}
+.train button.car[aria-disabled="true"] .cargo{opacity:.45}
+.train .found .cargo,.train .filled .cargo{animation:pop 380ms var(--ease)}
+.train .cargo{transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.train.go{animation:chug 1.5s cubic-bezier(.55,0,.8,.2) forwards}
+.train.arrive{animation:arrive .9s cubic-bezier(.2,.7,.3,1)}
+@keyframes chug{to{transform:translateX(-130vw)}}
+@keyframes arrive{from{transform:translateX(110vw)}to{transform:none}}
+
+/* What comes next? */
+.choices{display:flex;justify-content:center;flex-wrap:wrap;gap:var(--s3)}
+.choice{
+  width:84px;height:84px;padding:var(--s2);border-radius:var(--r3);cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);position:relative;
+  transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease),opacity var(--dur) var(--ease);
+}
+.choice svg{display:block;width:100%;height:100%}
+.choice:active{transform:scale(.95)}
+.choice[aria-disabled="true"]{opacity:.35;cursor:default}
+.choice.right{border-color:var(--good);box-shadow:inset 0 0 0 2px var(--good);background:var(--good-soft)}
+.choice .kb{position:absolute;top:4px;right:4px;margin:0;font-size:.6875rem}
+.shake{animation:shake 360ms var(--ease)}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@media (hover:hover){ .choice:hover:not([aria-disabled="true"]){border-color:var(--line-strong)} }
+.feedback{min-height:1.5em;text-align:center;font-size:1.25rem;font-weight:800;line-height:1.3;text-wrap:balance}
+.feedback[data-tone="good"]{color:var(--good)}
+.feedback .stars{letter-spacing:.08em}
+
+/* At the table */
+.big-pic{font-size:5rem;line-height:1;text-align:center}
+.cover .lead{color:var(--ink-2)}
+.who-line{font-size:1.125rem;font-weight:800;text-align:center}
+.answer{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.recap{display:flex;flex-direction:column;gap:var(--s1);font-size:1.0625rem;font-weight:700;text-align:center}
+
+#s-train,#s-build,#s-cont{max-width:1240px;width:100%;margin:0 auto}
+@media (max-width:380px){
+  .choice{width:76px;height:76px}
+  .big-pic{font-size:4rem}
+}
+@media (min-width:700px) and (min-height:600px){
+  .choices{gap:var(--s4)}
+  .choice{width:clamp(96px,14vmin,150px);height:clamp(96px,14vmin,150px)}
+  .choice .kb{font-size:.8125rem;top:6px;right:6px}
+  .feedback{font-size:clamp(1.375rem,2.8vmin,2.25rem)}
+  .big-pic{font-size:clamp(5rem,14vmin,9rem)}
+  .who-line{font-size:clamp(1.25rem,2vmin + 6px,1.75rem)}
+  .recap{font-size:clamp(1.125rem,1.8vmin + 6px,1.625rem)}
+  .big-btn{min-height:48px;font-size:1rem}
+}
+@media (prefers-reduced-motion: reduce){
+  .train.go,.train.arrive,.shake,.train .cargo{animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-3-7.html">&larr; Ages 3 to 7</a>
+
+      <header class="masthead">
+        <!-- A little engine pulling red, blue, red… and a question -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h1>Pattern Train</h1>
+        <p class="lede">Red, blue, red, blue… what comes next? Finish the pattern on each train, spot the carriage that’s wrong, and build patterns of your own.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Patterns</li><li>Early maths</li><li>Paying attention</li>
+        </ul>
+        <blockquote class="opening">
+          “While the earth remaineth, seedtime and harvest, and cold and heat, and summer and winter, and day and night shall not cease.”
+          <cite>Genesis 8:22</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Game in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Play</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="mode" id="m-screen" value="screen"/><label for="m-screen">On the screen</label>
+          <input type="radio" name="mode" id="m-table" value="table"/><label for="m-table">At the table</label>
+        </div>
+        <p class="hint" id="mode-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Players</legend>
+        <div class="nlist two" id="plist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-player">+ Add a player</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Harder patterns for</legend>
+        <div class="bigs" id="bigs" role="group" aria-label="Harder patterns for"></div>
+        <p class="hint">For older children: four-colour patterns, AABBC, and patterns that grow by two.</p>
+      </fieldset>
+
+      <fieldset id="screen-field">
+        <legend>Trains each</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="each" id="e3" value="3"/><label for="e3">3</label>
+          <input type="radio" name="each" id="e5" value="5"/><label for="e5">5</label>
+          <input type="radio" name="each" id="e8" value="8"/><label for="e8">8</label>
+        </div>
+      </fieldset>
+
+      <div id="table-field" class="sub-fields">
+      <fieldset>
+        <legend>Build with</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="mat" id="t-blocks" value="blocks"/><label for="t-blocks">Blocks</label>
+          <input type="radio" name="mat" id="t-buttons" value="buttons"/><label for="t-buttons">Buttons</label>
+          <input type="radio" name="mat" id="t-cereal" value="cereal"/><label for="t-cereal">Cereal</label>
+        </div>
+        <div class="mats" id="mats" aria-hidden="true"></div>
+        <p class="hint" id="mat-hint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Turns each</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="turns" id="u1" value="1"/><label for="u1">1</label>
+          <input type="radio" name="turns" id="u2" value="2"/><label for="u2">2</label>
+          <input type="radio" name="turns" id="u3" value="3"/><label for="u3">3</label>
+        </div>
+        <p class="hint">In each turn, one player builds and the next keeps it going.</p>
+      </fieldset>
+      </div>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read aloud</span>
+            <span class="sw-d">Each pattern is read out: “red, blue, red, blue… what comes next?”</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A train whistle for every pattern you finish.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul id="needs"></ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">All aboard!</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Pattern Train</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- On the screen: finish the train, or find the wrong carriage -->
+    <section class="step single" id="s-train" aria-labelledby="train-title" hidden>
+      <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="train-who"></span></p>
+      <h2 class="center" id="train-title"></h2>
+      <div class="yard"><div class="train" id="train" role="group"></div></div>
+      <div class="choices" id="choices" role="group" aria-label="What comes next?"></div>
+      <p class="feedback" id="feedback" aria-live="polite"></p>
+      <div class="row">
+        <button class="btn btn-secondary say-btn" type="button" id="say-train" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        <button class="btn btn-primary" type="button" id="next-train" hidden><span class="bl">Next train</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- At the table: build it -->
+    <section class="step single" id="s-build" aria-labelledby="build-title" hidden>
+      <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="build-who"></span></p>
+      <h2 class="center" id="build-title"></h2>
+      <p class="lead center" id="build-lead"></p>
+      <div class="yard"><div class="train" id="build-train" role="img"></div></div>
+      <div class="row">
+        <button class="btn btn-secondary say-btn" type="button" id="say-build" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        <button class="btn btn-primary" type="button" id="built"><span class="bl">We’ve built it!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- At the table: keep it going, then check -->
+    <section class="step single" id="s-cont" aria-labelledby="cont-title" hidden>
+      <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="cont-who"></span></p>
+      <h2 class="center" id="cont-title"></h2>
+      <p class="lead center" id="cont-lead"></p>
+      <div class="yard"><div class="train" id="cont-train" role="img"></div></div>
+      <div class="row" id="cont-ask">
+        <button class="btn btn-secondary say-btn" type="button" id="say-cont" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        <button class="btn btn-primary" type="button" id="show-answer"><span class="bl">Show the answer</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+      <div class="answer" id="cont-check" hidden>
+        <button class="btn btn-good" type="button" id="cont-yes" aria-keyshortcuts="Y"><span class="bl">Yes, it matches!</span><kbd class="kb" aria-hidden="true">Y</kbd></button>
+        <button class="btn btn-secondary" type="button" id="cont-no" aria-keyshortcuts="N"><span class="bl">Not yet</span><kbd class="kb" aria-hidden="true">N</kbd></button>
+      </div>
+    </section>
+
+    <!-- At the table: sneak in a mistake -->
+    <section class="step" id="s-sneak" aria-labelledby="sneak-title" hidden>
+      <div class="cover hero" id="sneak-cover">
+        <p class="big-pic" aria-hidden="true">🙈</p>
+        <h2 id="sneak-title"></h2>
+        <p class="lead" id="sneak-lead"></p>
+      </div>
+      <div class="side">
+        <p class="tip" id="sneak-tip"></p>
+        <button class="btn btn-primary big" type="button" id="eyes-open"><span class="bl">Ready! Open your eyes</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary say-btn" type="button" id="say-sneak" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+      </div>
+    </section>
+
+    <!-- At the table: spot it -->
+    <section class="step" id="s-spot" aria-labelledby="spot-title" hidden>
+      <div class="cover hero" id="spot-cover">
+        <p class="big-pic" aria-hidden="true">🔍</p>
+        <h2 id="spot-title"></h2>
+        <p class="lead" id="spot-lead"></p>
+      </div>
+      <div class="side">
+        <div class="answer">
+          <button class="btn btn-good" type="button" id="spot-yes" aria-keyshortcuts="Y"><span class="bl"></span><kbd class="kb" aria-hidden="true">Y</kbd></button>
+          <button class="btn btn-secondary" type="button" id="spot-no" aria-keyshortcuts="N"><span class="bl"></span><kbd class="kb" aria-hidden="true">N</kbd></button>
+        </div>
+        <button class="btn btn-secondary say-btn" type="button" id="say-spot" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+      </div>
+    </section>
+
+    <!-- At the table: stars, then swap -->
+    <section class="step" id="s-tdone" aria-labelledby="tdone-title" hidden>
+      <div class="cover hero" id="tdone-cover">
+        <p class="big-pic" aria-hidden="true">🚂</p>
+        <h2 id="tdone-title"></h2>
+        <div class="recap" id="recap"></div>
+      </div>
+      <div class="side">
+        <button class="btn btn-primary big" type="button" id="tdone-go"><span class="bl">Next</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Stars</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a count.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish the game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“…and summer and winter, and day and night shall not cease.” <cite>Genesis 8:22</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <h3 class="label">On the screen</h3>
+        <ol class="steps">
+          <li>Take turns. Each player gets their own train in their own colour.</li>
+          <li>Say the pattern out loud: “red, blue, red, blue…” What comes next? Tap it!</li>
+          <li>Not quite? Have another go. The train only leaves when it’s right.</li>
+          <li>Some trains <b>grow</b>: one dot, two dots, three dots… On some, <b>one carriage is wrong</b>. Tap it to fix it!</li>
+          <li>Two stars for getting it first time, one star after another go.</li>
+        </ol>
+        <h3 class="label">At the table</h3>
+        <ol class="steps">
+          <li>The builder copies the train with blocks, buttons or cereal, in a line from left to right.</li>
+          <li>The next player keeps the pattern going. Then check the answer on the screen.</li>
+          <li>Now the next player closes their eyes, and the builder sneaks in a mistake by swapping one piece.</li>
+          <li>Eyes open! Can they spot it? Then swap jobs.</li>
+        </ol>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Small pieces</h3>
+        <ul class="tips">
+          <li>Buttons, raisins and cereal can be swallowed. Play at the table with a grown-up close by, and keep them away from babies and toddlers.</li>
+          <li>No blocks? Use crayons, socks, spoons, or anything you have two or three kinds of.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Tick <b>Harder patterns</b> for older children. They get patterns like ABCD and AABBC, and trains that grow by two.</li>
+          <li>At the table, list an older child before a younger one, so the big ones build for the little ones.</li>
+          <li>Little ones love saying the pattern out loud, or clapping it: clap, clap, stamp!</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>1</b> to <b>4</b> choose what comes next. On a “find the mistake” train, <b>1</b> to <b>9</b> tap a carriage.</li>
+          <li><b>Enter</b> or <b>Space</b> presses the main button, <b>R</b> says it again, and <b>Y</b> and <b>N</b> answer at the table.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   A piece of a pattern is a token: a colour and a shape
+   {c,s}, a kind of cereal {k}, or a number of dots {n}.
+   ============================================================ */
+const COLOURS={
+  red:   {hex:'#e5484d',ink:'#9e2a2e'},
+  blue:  {hex:'#3d8fd6',ink:'#22598f'},
+  yellow:{hex:'#f2c230',ink:'#a9861a'},
+  green: {hex:'#4fb35b',ink:'#2f7a3a'},
+  purple:{hex:'#8e5bd0',ink:'#583492'},
+  orange:{hex:'#f1843a',ink:'#a9541c'}
+};
+const COLOUR_IDS=Object.keys(COLOURS);
+function starPath(){
+  let d='';
+  for(let i=0;i<10;i++){
+    const a=(-90+i*36)*Math.PI/180, r=i%2 ? 11 : 26;
+    d+=(i?'L':'M')+(32+r*Math.cos(a)).toFixed(1)+' '+(34+r*Math.sin(a)).toFixed(1);
+  }
+  return d+'Z';
+}
+const STAR=starPath();
+const SHAPES={
+  circle:  (f,s)=>`<circle cx="32" cy="32" r="23" fill="${f}" stroke="${s}" stroke-width="3"/>`,
+  square:  (f,s)=>`<rect x="10" y="10" width="44" height="44" rx="5" fill="${f}" stroke="${s}" stroke-width="3"/>`,
+  triangle:(f,s)=>`<path d="M32 7 57 53H7Z" fill="${f}" stroke="${s}" stroke-width="3" stroke-linejoin="round"/>`,
+  star:    (f,s)=>`<path d="${STAR}" fill="${f}" stroke="${s}" stroke-width="3" stroke-linejoin="round"/>`,
+  heart:   (f,s)=>`<path d="M32 55C14 43 6 33 6 22a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 11-8 21-26 33Z" fill="${f}" stroke="${s}" stroke-width="3" stroke-linejoin="round"/>`
+};
+const SHAPE_IDS=Object.keys(SHAPES);
+/* Things to build with at the table */
+const MATS={
+  blocks: {name:'blocks', one:'block', kinds:['red','blue','yellow','green'],need:'Blocks in three or four colours',
+    hint:'Toy blocks in different colours.'},
+  buttons:{name:'buttons',one:'button',kinds:['red','blue','yellow','green'],need:'Buttons in three or four colours',
+    hint:'Big buttons in different colours. Keep them away from babies and toddlers.'},
+  cereal: {name:'cereal', one:'piece',kinds:['hoop','square','puff','raisin'],need:'Two to four kinds of cereal, or raisins',
+    hint:'Cereal hoops, squares and puffs, and raisins. A snack when you’re done!'}
+};
+const CEREAL={
+  hoop:  '<circle cx="32" cy="32" r="18" fill="none" stroke="#a8743a" stroke-width="15"/><circle cx="32" cy="32" r="18" fill="none" stroke="#e8be7e" stroke-width="10.5"/>',
+  square:'<rect x="12" y="12" width="40" height="40" rx="6" fill="#d6a15c" stroke="#8a5a2e" stroke-width="3"/><path d="M12 25h40M12 39h40M25 12v40M39 12v40" stroke="#b57f3e" stroke-width="2.5"/>',
+  puff:  '<circle cx="32" cy="32" r="20" fill="#b07a45" stroke="#6e4522" stroke-width="3"/><path d="M21 27a12 12 0 0 1 9-9" stroke="#d9a873" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+  raisin:'<path d="M16 34c-2-12 8-20 18-19 11 1 17 9 15 19-2 11-10 16-18 15-9-1-14-6-15-15Z" fill="#5a3442" stroke="#3a1f2b" stroke-width="3"/><path d="M24 28c4 2 9 2 13-1M23 38c5 2 11 2 16-1" stroke="#7d4c5f" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+};
+function pieceInner(mat,kind){
+  if(mat==='cereal') return CEREAL[kind];
+  const c=COLOURS[kind];
+  if(mat==='blocks') return `<rect x="8" y="10" width="48" height="46" rx="5" fill="${c.hex}" stroke="${c.ink}" stroke-width="3"/><rect x="13" y="15" width="38" height="8" rx="3" fill="#fff" opacity=".35"/>`;
+  return `<circle cx="32" cy="32" r="24" fill="${c.hex}" stroke="${c.ink}" stroke-width="3"/><circle cx="32" cy="32" r="16" fill="none" stroke="${c.ink}" stroke-width="2" opacity=".45"/>`+
+    `<g fill="${c.ink}"><circle cx="27" cy="27" r="3"/><circle cx="37" cy="27" r="3"/><circle cx="27" cy="37" r="3"/><circle cx="37" cy="37" r="3"/></g>`;
+}
+
+/* Dots laid out like dice, so little ones can see how many at a glance */
+const DICE={1:[[32,32]],2:[[20,32],[44,32]],3:[[18,18],[32,32],[46,46]],4:[[20,20],[44,20],[20,44],[44,44]],
+  5:[[18,18],[46,18],[32,32],[18,46],[46,46]],6:[[18,20],[32,20],[46,20],[18,44],[32,44],[46,44]]};
+function spots(n){
+  if(DICE[n]) return DICE[n];
+  const top=Math.ceil(n/2), out=[];
+  for(let r=0;r<2;r++){ const k=r ? n-top : top; for(let i=0;i<k;i++) out.push([10+(k===1?22:i*44/(k-1)),r ? 44 : 20]); }
+  return out;
+}
+function groupInner(n,piece){
+  const r = n<=2 ? 11 : n<=4 ? 9.5 : n<=6 ? 8 : 6.5;
+  const panel='<rect x="2" y="2" width="60" height="60" rx="11" fill="#fffdf8" stroke="#cfc8bb" stroke-width="2"/>';
+  return panel+spots(n).map(([x,y])=>piece ? `<g transform="translate(${x-r} ${y-r}) scale(${(2*r/64).toFixed(3)})">${piece}</g>` : `<circle cx="${x}" cy="${y}" r="${r*.8}" fill="#1f3a5f"/>`).join('');
+}
+
+/* Patterns: the unit repeats; letters stand for different pieces */
+const LEVELS={
+  ab_c:{unit:'AB',kind:'c'}, ab_s:{unit:'AB',kind:'s'}, aab_c:{unit:'AAB',kind:'c'}, abb_b:{unit:'ABB',kind:'b'},
+  abc_c:{unit:'ABC',kind:'c'}, aabb_b:{unit:'AABB',kind:'b'}, aabb_c:{unit:'AABB',kind:'c'}, abc_b:{unit:'ABC',kind:'b'},
+  abcd_c:{unit:'ABCD',kind:'c'}, abcd_b:{unit:'ABCD',kind:'b'}, aabbc_b:{unit:'AABBC',kind:'b'}, abbc_s:{unit:'ABBC',kind:'s'},
+  grow:{grow:'little'}, grow_big:{grow:'big'},
+  spot:{spot:['AB','ABC','AAB'],kind:'c'}, spot_big:{spot:['ABC','AABB','ABCD','ABB'],kind:'b'}
+};
+/* Each player's trains are spread along a track, easy to hard */
+const TRACKS={
+  little:['ab_c','ab_s','aab_c','abb_b','abc_c','grow','aabb_b','spot'],
+  big:['abc_b','abcd_c','aabbc_b','aabb_c','grow_big','abcd_b','abbc_s','spot_big']
+};
+const TABLE_TRACKS={
+  little:['AB','AAB','ABB','ABC','AABB','grow'],
+  big:['ABC','ABCD','AABBC','AABB','grow','ABBC']
+};
+const EACH=[3,5,8], TURNS=[1,2,3], MAX_PLAYERS=6;
+const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const MODES={
+  screen:'Each player finishes trains on the screen: what comes next, growing trains, and spot the mistake.',
+  table:'Build the pattern at the table, keep it going, then sneak in a mistake for the next player to find.'
+};
+
+/* Sounds: a little train whistle */
+FF.SFX.whistle=()=>{ FF.tone(740,.32,{type:'triangle',gain:.045}); FF.tone(932,.32,{type:'triangle',gain:.04}); FF.tone(740,.4,{type:'triangle',gain:.045,at:.36}); FF.tone(932,.4,{type:'triangle',gain:.04,at:.36}); };
+
+/* ============================================================
+   DRAWING
+   ============================================================ */
+const RAIL=w=>`<path d="M0 66.5H${w}" stroke="#8a8478" stroke-width="3"/><path d="${Array.from({length:Math.round(w/16)},(_,i)=>`M${8+i*16} 64v6`).join('')}" stroke="#8a8478" stroke-width="2.5"/>`;
+function tokenInner(t,mat){
+  if(t.n) return groupInner(t.n,t.p ? pieceInner(mat,t.p) : '');
+  if(t.k) return pieceInner(mat,t.k);
+  const c=COLOURS[t.c];
+  return SHAPES[t.s](c.hex,c.ink);
+}
+const tokenSvg=(t,mat)=>`<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">${tokenInner(t,mat)}</svg>`;
+function carInner(cargo){
+  return RAIL(64)+
+    '<rect x="0" y="45" width="6" height="4" fill="#5f5a53"/><rect x="58" y="45" width="6" height="4" fill="#5f5a53"/>'+
+    '<rect x="5" y="37" width="54" height="19" rx="3" fill="#c99552" stroke="#7d5128" stroke-width="2.5"/><path d="M9 46.5h46" stroke="#a8743a" stroke-width="1.6"/>'+
+    '<g fill="#3a3530"><circle cx="18" cy="59" r="6.5"/><circle cx="46" cy="59" r="6.5"/></g><g fill="#cdd2da"><circle cx="18" cy="59" r="2.2"/><circle cx="46" cy="59" r="2.2"/></g>'+
+    `<g class="cargo">${cargo}</g>`;
+}
+const QMARK='<rect x="13" y="1" width="38" height="38" rx="9" fill="#fffdf8" stroke="#8a8478" stroke-width="2.5" stroke-dasharray="5 4"/><text x="32" y="30" text-anchor="middle" font-size="26" font-weight="800" fill="#1f3a5f" font-family="Nunito, system-ui, sans-serif">?</text>';
+const cargoOf=(t,mat)=>`<g transform="translate(13 1) scale(.594)">${tokenInner(t,mat)}</g>`;
+const LOCO_INNER=RAIL(80)+
+  '<g fill="#d8d2c8" opacity=".9"><circle cx="27" cy="7" r="4.5"/><circle cx="36" cy="4" r="3.4"/><circle cx="43" cy="2.5" r="2.4"/></g>'+
+  '<path d="M2 58 12 45H16V58Z" fill="#f2c230" stroke="#a9861a" stroke-width="2" stroke-linejoin="round"/>'+
+  '<rect x="12" y="29" width="40" height="22" rx="9" fill="#1f3a5f"/><path d="M22 32v16M32 32v16" stroke="#2f5d94" stroke-width="2.5"/>'+
+  '<rect x="19" y="15" width="9" height="16" fill="#1f3a5f"/><rect x="16.5" y="11" width="14" height="6" rx="2" fill="#2f4f7a"/>'+
+  '<circle cx="11" cy="37" r="3.5" fill="#f2c230" stroke="#a9861a" stroke-width="1.5"/>'+
+  '<rect class="cab" x="48" y="14" width="28" height="38" rx="3"/><rect x="45" y="9" width="34" height="7" rx="2" fill="#1f3a5f"/>'+
+  '<rect x="54" y="20" width="16" height="12" rx="2" fill="#dff1fb"/>'+
+  '<rect x="8" y="49" width="70" height="5" rx="2" fill="#1f3a5f"/><rect x="77" y="45" width="3" height="4" fill="#5f5a53"/>'+
+  '<g fill="#3a3530"><circle cx="24" cy="59" r="6.5"/><circle cx="40" cy="59" r="6.5"/><circle cx="62" cy="57" r="8.5"/></g>'+
+  '<g fill="#cdd2da"><circle cx="24" cy="59" r="2.2"/><circle cx="40" cy="59" r="2.2"/><circle cx="62" cy="57" r="3"/></g>'+
+  '<path d="M24 59H62" stroke="#cdd2da" stroke-width="2"/>';
+const LOCO=`<svg viewBox="0 0 80 70" aria-hidden="true" focusable="false">${LOCO_INNER}</svg>`;
+
+/* Words for reading aloud */
+function word(t,mat){
+  if(t.n){
+    const each=t.p ? (mat==='cereal' ? 'piece' : MATS[mat].one) : 'dot';
+    return `${NUM[t.n]||t.n} ${t.n===1 ? each : each+'s'}`;
+  }
+  if(t.k) return t.k;
+  return t.both ? `${t.c} ${t.s}` : t.kind==='s' ? t.s : t.c;
+}
+const sameToken=(a,b)=>!!a && !!b && a.n===b.n && a.c===b.c && a.s===b.s && a.k===b.k;
+
+/* ============================================================
+   MAKING PATTERNS
+   ============================================================ */
+/* Different pieces for the letters A, B, C… */
+function alphabet(kind,count){
+  const cols=FF.shuffle(COLOUR_IDS.slice()), shapes=FF.shuffle(SHAPE_IDS.slice());
+  if(kind==='c'){ const s=FF.pick(['circle','circle','square','heart','star']); return cols.slice(0,count).map(c=>({c,s,kind})); }
+  if(kind==='s'){ const c=FF.pick(COLOUR_IDS); return shapes.slice(0,count).map(s=>({c,s,kind})); }
+  return cols.slice(0,count).map((c,i)=>({c,s:shapes[i],kind,both:true}));
+}
+/* One more piece that isn't in the pattern, to choose from */
+function extra(kind,abc){
+  if(kind==='c'){ const c=COLOUR_IDS.find(x=>!abc.some(t=>t.c===x)); return {c,s:abc[0].s,kind}; }
+  if(kind==='s'){ const s=SHAPE_IDS.find(x=>!abc.some(t=>t.s===x)); return {c:abc[0].c,s,kind}; }
+  /* A tricky one: the first piece's colour with the second piece's shape */
+  const c=abc[0].c, s=abc[1].s;
+  return abc.some(t=>t.c===c && t.s===s) ? {c:COLOUR_IDS.find(x=>!abc.some(t=>t.c===x)),s:abc[0].s,kind,both:true} : {c,s,kind,both:true};
+}
+const lettersOf=unit=>[...new Set(unit)];
+const seqOf=(unit,abc,len)=>Array.from({length:len},(_,i)=>abc[lettersOf(unit).indexOf(unit[i%unit.length])]);
+
+/* A puzzle for the screen: type next, grow or spot */
+function makePuzzle(levelId,big){
+  const L=LEVELS[levelId], nChoices=big ? 4 : 3;
+  if(L.grow){
+    const [start,step,shown]=L.grow==='big' ? FF.pick([[1,1,4],[2,2,3],[1,2,3]]) : [1,1,3];
+    const seq=Array.from({length:shown},(_,i)=>({n:start+i*step}));
+    const ans=start+shown*step;
+    const opts=[ans,ans+1,ans-1,ans+2].filter((v,i,a)=>v>=1 && v<=10 && a.indexOf(v)===i).slice(0,nChoices);
+    return {type:'grow',step,seq,answer:{n:ans},choices:FF.shuffle(opts.map(n=>({n})))};
+  }
+  if(L.spot){
+    const unit=FF.pick(L.spot), abc=alphabet(L.kind,lettersOf(unit).length);
+    const len=unit.length<=2 ? 6 : unit.length===3 ? 8 : 9;
+    const seq=seqOf(unit,abc,len);
+    const at=FF.randInt(unit.length,len-1);
+    const right=seq[at];
+    seq[at]=FF.pick(abc.filter(t=>!sameToken(t,right)));
+    return {type:'spot',unit,seq,at,right};
+  }
+  const unit=L.unit, abc=alphabet(L.kind,lettersOf(unit).length), Lu=unit.length;
+  const shown = Lu<=3 ? 2*Lu+FF.randInt(0,Lu-1) : 2*Lu-1+FF.randInt(0,1);
+  const full=seqOf(unit,abc,shown+1);
+  const choices=abc.slice();
+  while(choices.length<nChoices) choices.push(extra(L.kind,choices));
+  return {type:'next',unit,seq:full.slice(0,shown),answer:full[shown],choices:FF.shuffle(choices.slice(0,Math.max(nChoices,abc.length)))};
+}
+/* A pattern for the table, in the pieces you have */
+function makeTable(unit,mat,big){
+  const kinds=FF.shuffle(MATS[mat].kinds.slice());
+  if(unit==='grow'){
+    const [start,step]=big ? FF.pick([[1,1],[2,2]]) : [1,1], k=kinds[0];
+    const seq=Array.from({length:3},(_,i)=>({n:start+i*step,p:k}));
+    return {unit,seq,next:[{n:start+3*step,p:k}]};
+  }
+  const abc=lettersOf(unit).map((l,i)=>({k:kinds[i]}));
+  const len=unit.length<=2 ? 6 : 2*unit.length;
+  const all=seqOf(unit,abc,len+3);
+  return {unit,seq:all.slice(0,len),next:all.slice(len)};
+}
+
+/* Which train in a player's track: spread from easy to hard */
+const trackAt=(k,n,len)=>n<=1 ? 0 : Math.round(k*(len-1)/(n-1));
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='patternTrain';
+const settings={mode:'screen',names:[],players:2,big:[false,false,false,false,false,false],each:5,mat:'blocks',turns:1,speak:true,sound:true};
+let saved=null;
+const g={live:false,state:'',mode:'screen',players:[],each:5,mat:'blocks',turns:1,turn:0,
+  puzzle:null,tries:0,solved:false,firstTry:0,table:null,tstars:[],done:false};
+
+function validGame(d){
+  return !!d && (d.mode==='screen' || d.mode==='table') &&
+    Array.isArray(d.players) && d.players.length>=1 && d.players.length<=MAX_PLAYERS &&
+    d.players.every(p=>p && typeof p.name==='string' && p.name.length<=16 && Number.isInteger(p.score) && p.score>=0 && typeof p.big==='boolean') &&
+    EACH.includes(d.each) && TURNS.includes(d.turns) && !!MATS[d.mat] &&
+    Number.isInteger(d.turn) && d.turn>=0 && d.turn<=totalOf(d) && Number.isInteger(d.firstTry) && d.firstTry>=0;
+}
+function totalOf(d){ return d.players.length*(d.mode==='screen' ? d.each : d.turns); }
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.mode=FF.oneOf(settings.mode,['screen','table'],'screen');
+  settings.names=FF.names(settings.names,MAX_PLAYERS,14);
+  settings.players=FF.int(settings.players,1,MAX_PLAYERS,2);
+  settings.big=Array.from({length:MAX_PLAYERS},(_,k)=>Array.isArray(settings.big) && settings.big[k]===true);
+  settings.each=FF.oneOf(+settings.each,EACH,5);
+  settings.mat=FF.oneOf(settings.mat,Object.keys(MATS),'blocks');
+  settings.turns=FF.oneOf(+settings.turns,TURNS,1);
+  settings.speak=settings.speak!==false;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={mode:g.mode,players:g.players.map(p=>({name:p.name,score:p.score,big:p.big})),each:g.each,mat:g.mat,turns:g.turns,
+    turn:g.turn,firstTry:g.firstTry};
+  store();
+}
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+const total=()=>totalOf(g);
+const speak=(text,o)=>{ if(settings.speak) FF.say(text,o); };
+function setState(name,step,focusEl){
+  g.state=name;
+  if(step) FF.step(step,focusEl);
+  else{ FF.arm(); if(focusEl) focusEl.focus({preventScroll:true}); }
+  $('open-scores').disabled = ['train','cont','check','sneak','spot'].includes(name) && !(name==='train' && g.solved);
+  paintBoard();
+}
+function activeIndex(){
+  if(g.turn>=total() || g.state==='tdone') return -1;
+  if(g.mode==='screen') return g.solved ? (g.turn-1)%g.players.length : g.turn%g.players.length;
+  const r=roles();
+  return ['cont','check','spot'].includes(g.state) || r.maker<0 ? r.partner : r.maker;
+}
+function paintBoard(){ FF.chips($('board'),g.players,activeIndex(),['star','stars']); }
+FF.mainButton=()=>{
+  let id={build:'built',cont:'show-answer',check:'cont-yes',sneak:'eyes-open',spot:'spot-yes',tdone:'tdone-go'}[g.state];
+  if(g.state==='train') return FF.usable($('next-train')) ? $('next-train') : $('choices').querySelector('.choice:not([aria-disabled="true"])') || $('train').querySelector('button.car:not([aria-disabled="true"])');
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+function tint(ids,k){ ids.forEach(id=>{ if(k<0) delete $(id).dataset.team; else $(id).dataset.team=String(k%6); }); }
+
+/* Lay out a train: one line where it fits; on small screens, at most
+   two lines of cars as big as possible, starting at the left like reading */
+function fitTrain(el){
+  const n=el.children.length, w=el.parentElement.clientWidth;
+  if(!n || !w) return;
+  const units=[...el.children].map(c=>c.classList.contains('loco') ? 1.25 : 1), sum=units.reduce((a,b)=>a+b,0);
+  const roomy=window.innerWidth>=700 && window.innerHeight>=600;
+  const most=roomy ? Math.min(124,Math.max(80,window.innerHeight*.13)) : 66;
+  let size=Math.min(most,Math.floor(w/sum));
+  if(size<46){
+    size=46;
+    for(let s=Math.floor(most);s>46;s-=2){ if(Math.ceil(sum/Math.floor(w/s))<=2){ size=s; break; } }
+  }
+  let used=0;
+  for(const u of units){ if((used+u)*size>w+.5) break; used+=u; }
+  el.style.setProperty('--car',size+'px');
+  el.style.width=Math.ceil(used*size)+'px';
+}
+function drawTrain(el,tokens,o){
+  o=o||{};
+  let html=o.loco===false ? '' : `<div class="loco">${LOCO}</div>`;
+  tokens.forEach((t,i)=>{
+    const svg=`<svg viewBox="0 0 64 70" aria-hidden="true" focusable="false">${carInner(t ? cargoOf(t,o.mat) : QMARK)}</svg>`;
+    if(o.buttons) html+=`<button class="car" type="button" data-i="${i}" aria-label="Carriage ${i+1}: ${FF.esc(word(t,o.mat))}">${svg}</button>`;
+    else html+=`<div class="car${t ? '' : ' q'}" data-i="${i}">${svg}</div>`;
+  });
+  el.innerHTML=html;
+  fitTrain(el);
+}
+function arrive(el){
+  el.classList.remove('go','arrive');
+  if(FF.reduced.matches) return;
+  void el.offsetWidth;
+  el.classList.add('arrive');
+}
+
+/* ---------- on the screen ---------- */
+function trainPlayer(){ return g.players[g.turn%g.players.length]; }
+function newPuzzle(){
+  const k=g.turn%g.players.length, p=g.players[k], nth=Math.floor(g.turn/g.players.length);
+  const track=TRACKS[p.big ? 'big' : 'little'];
+  return makePuzzle(track[trackAt(nth,g.each,track.length)],p.big);
+}
+function showTrain(){
+  FF.stopSpeech();
+  const k=g.turn%g.players.length, p=g.players[k], nth=Math.floor(g.turn/g.players.length);
+  g.puzzle=newPuzzle(); g.tries=0; g.solved=false;
+  const z=g.puzzle;
+  tint(['s-train'],k);
+  $('train-who').textContent=`${p.name}’s train · ${nth+1} of ${g.each}`;
+  $('train-title').textContent = z.type==='spot' ? 'One carriage is wrong. Can you find it?' : z.type==='grow' ? 'This train grows! What comes next?' : 'What comes next?';
+  drawTrain($('train'), z.type==='spot' ? z.seq : z.seq.concat([null]), {buttons:z.type==='spot'});
+  $('train').setAttribute('aria-label',`The train: ${z.seq.map(t=>word(t)).join(', ')}${z.type==='spot' ? '' : ', then a question mark'}`);
+  arrive($('train'));
+  const ch=$('choices');
+  ch.hidden = z.type==='spot';
+  ch.innerHTML = z.type==='spot' ? '' : z.choices.map((t,i)=>`<button class="choice" type="button" data-i="${i}" aria-label="${FF.esc(word(t))}">${tokenSvg(t)}<kbd class="kb" aria-hidden="true">${i+1}</kbd></button>`).join('');
+  $('feedback').textContent=''; delete $('feedback').dataset.tone;
+  $('next-train').hidden=true;
+  $('say-train').hidden=!FF.canSpeak;
+  setState('train','train', z.type==='spot' ? $('train').querySelector('button.car') : ch.querySelector('.choice'));
+  fitTrain($('train'));
+  speak(trainText(true));
+  FF.announce(trainText(true));
+}
+function trainText(withName){
+  const z=g.puzzle, p=trainPlayer();
+  const list=z.seq.map(t=>word(t)).join(', ');
+  const who=withName ? `${p.name}, ` : '';
+  if(z.type==='spot') return `${who}look closely: ${list}. One carriage is wrong. Can you find it?`;
+  return `${who}${list}… What comes next?`;
+}
+function choose(i){
+  if(g.state!=='train' || g.solved || g.puzzle.type==='spot') return;
+  const b=$('choices').children[i];
+  if(!b || b.getAttribute('aria-disabled')==='true') return;
+  const t=g.puzzle.choices[i];
+  if(sameToken(t,g.puzzle.answer)){
+    b.classList.add('right');
+    const q=$('train').querySelector('.car.q');
+    q.classList.remove('q'); q.classList.add('filled');
+    q.innerHTML=`<svg viewBox="0 0 64 70" aria-hidden="true" focusable="false">${carInner(cargoOf(t))}</svg>`;
+    const say = g.puzzle.type==='grow' ? `Yes! ${FF.cap(word(t))}. It grows by ${g.puzzle.step} each time!` : `Yes! ${FF.cap(word(t))} comes next!`;
+    solved(say);
+  }else miss(b,'Not quite. Try again!');
+}
+function tapCar(i){
+  if(g.state!=='train' || g.solved || g.puzzle.type!=='spot') return;
+  const b=$('train').querySelector(`button.car[data-i="${i}"]`);
+  if(!b || b.getAttribute('aria-disabled')==='true') return;
+  if(i===g.puzzle.at){
+    b.classList.add('found');
+    b.innerHTML=`<svg viewBox="0 0 64 70" aria-hidden="true" focusable="false">${carInner(cargoOf(g.puzzle.right))}</svg>`;
+    b.setAttribute('aria-label',`Carriage ${i+1}: ${word(g.puzzle.right)}, fixed`);
+    solved(`You found it! That one should be ${word(g.puzzle.right)}.`);
+  }else miss(b,'That one’s right. Keep looking!');
+}
+function miss(b,text){
+  g.tries++;
+  b.setAttribute('aria-disabled','true');
+  b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+  $('feedback').textContent=text; delete $('feedback').dataset.tone;
+  FF.sfx('no');
+  speak(text+(g.puzzle.type==='spot' ? '' : ' '+g.puzzle.seq.map(t=>word(t)).join(', ')+'…'));
+  const next=$('choices').querySelector('.choice:not([aria-disabled="true"])') || $('train').querySelector('button.car:not([aria-disabled="true"])');
+  if(document.activeElement===b && next) next.focus({preventScroll:true});
+}
+/* Two stars first time, one after another go. Then the train leaves. */
+function solved(text){
+  g.solved=true;
+  const p=trainPlayer(), stars=g.tries ? 1 : 2;
+  p.score+=stars;
+  if(!g.tries) g.firstTry++;
+  g.turn++;
+  saveGame();
+  $('choices').querySelectorAll('.choice').forEach(c=>{ if(!c.classList.contains('right')) c.setAttribute('aria-disabled','true'); });
+  $('train').querySelectorAll('button.car').forEach(c=>{ c.disabled=true; });
+  $('feedback').innerHTML=`${FF.esc(text)} <span class="stars" aria-hidden="true">${'⭐'.repeat(stars)}</span>`;
+  $('feedback').dataset.tone='good';
+  FF.setLabel($('next-train'), g.turn>=total() ? 'See the stars' : `Next: ${trainPlayer().name}’s train`);
+  $('next-train').hidden=false;
+  setState('train',null,$('next-train'));
+  FF.sfx('yes');
+  setTimeout(()=>FF.sfx('whistle'),450);
+  speak(`${text} ${stars===2 ? 'Two stars!' : 'One star!'}`);
+  if(!FF.reduced.matches) setTimeout(()=>{ if(g.solved && g.state==='train') $('train').classList.add('go'); },1100);
+}
+function nextTrain(){
+  if(g.state!=='train' || !g.solved) return;
+  if(g.turn>=total()) finish(); else showTrain();
+}
+
+/* ---------- at the table ---------- */
+/* The builder makes it; the next player keeps it going and hunts for the mistake.
+   On your own, a grown-up builds for you. */
+function roles(){
+  const n=g.players.length;
+  if(n===1) return {maker:-1,partner:0,makerName:'Grown-up',partnerName:g.players[0].name};
+  const m=g.turn%n, p=(g.turn+1)%n;
+  return {maker:m,partner:p,makerName:g.players[m].name,partnerName:g.players[p].name};
+}
+function newTable(){
+  const r=roles(), big=g.players[r.partner].big;
+  const track=TABLE_TRACKS[big ? 'big' : 'little'];
+  const round=Math.floor(g.turn/g.players.length);
+  const at=trackAt(round,g.turns,track.length)+(g.turns===1 ? FF.randInt(0,2) : 0);
+  return makeTable(track[Math.min(track.length-1,at)],g.mat,big);
+}
+const matWords=list=>list.map(t=>word(t,g.mat)).join(', ');
+function showBuild(){
+  FF.stopSpeech();
+  g.table=newTable(); g.tstars=[];
+  const r=roles(), t=g.table, M=MATS[g.mat];
+  tint(['s-build','s-cont','s-sneak','s-spot','s-tdone'],r.maker<0 ? r.partner : r.maker);
+  $('build-who').textContent=`Turn ${g.turn+1} of ${total()} · ${r.makerName} builds`;
+  $('build-title').textContent=`${r.makerName}, build this train with your ${M.name}!`;
+  $('build-lead').textContent = t.unit==='grow' ? 'Make each group in its own little pile, from left to right.' : 'Lay them in a line, from left to right.';
+  drawTrain($('build-train'),t.seq,{mat:g.mat});
+  $('build-train').setAttribute('aria-label',`The pattern: ${matWords(t.seq)}`);
+  arrive($('build-train'));
+  $('say-build').hidden=!FF.canSpeak;
+  setState('build','build',$('built'));
+  fitTrain($('build-train'));
+  speak(buildText());
+  FF.announce(buildText());
+}
+function buildText(){ const r=roles(); return `${r.makerName}, build this train with your ${MATS[g.mat].name}: ${matWords(g.table.seq)}.`; }
+function showCont(){
+  if(g.state!=='build') return;
+  FF.stopSpeech();
+  const r=roles(), t=g.table;
+  if(r.maker>=0){ g.players[r.maker].score++; g.tstars.push(`A star for ${r.makerName} for building.`); FF.sfx('bonus'); }
+  $('cont-who').textContent=`${r.partnerName}’s turn`;
+  $('cont-title').textContent = t.unit==='grow' ? `${r.partnerName}, what comes next? Build it!` : `${r.partnerName}, keep the pattern going! Add ${NUM[t.next.length]} more.`;
+  $('cont-lead').textContent='Say the pattern out loud as you go.';
+  drawTrain($('cont-train'),t.seq.concat(t.next.map(()=>null)),{mat:g.mat});
+  $('cont-train').setAttribute('aria-label',`The pattern so far: ${matWords(t.seq)}, then ${FF.plural(t.next.length,'space','spaces')}`);
+  $('cont-ask').hidden=false; $('cont-check').hidden=true;
+  $('say-cont').hidden=!FF.canSpeak;
+  setState('cont','cont',$('show-answer'));
+  fitTrain($('cont-train'));
+  speak(contText());
+  paintBoard();
+}
+function contText(){
+  const r=roles(), t=g.table;
+  return `${r.partnerName}, ${matWords(t.seq)}… ${t.unit==='grow' ? 'What comes next? Build it!' : `keep the pattern going! Add ${NUM[t.next.length]} more.`}`;
+}
+function showAnswer(){
+  if(g.state!=='cont') return;
+  FF.stopSpeech();
+  const r=roles(), t=g.table, train=$('cont-train');
+  const slots=[...train.querySelectorAll('.car.q')];
+  slots.forEach((el,i)=>{
+    el.classList.remove('q'); el.classList.add('filled');
+    el.innerHTML=`<svg viewBox="0 0 64 70" aria-hidden="true" focusable="false">${carInner(cargoOf(t.next[i],g.mat))}</svg>`;
+  });
+  train.setAttribute('aria-label',`The answer: ${matWords(t.seq.concat(t.next))}`);
+  $('cont-title').textContent=`Does ${r.partnerName}’s train match?`;
+  $('cont-lead').textContent=`Next comes ${matWords(t.next)}.`;
+  $('cont-ask').hidden=true; $('cont-check').hidden=false;
+  setState('check',null,$('cont-yes'));
+  speak(`Next comes ${matWords(t.next)}. Does ${r.partnerName}’s train match?`);
+}
+function checked(right){
+  if(g.state!=='check') return;
+  const r=roles();
+  if(right){ g.players[r.partner].score++; g.tstars.push(`A star for ${r.partnerName} for keeping it going.`); FF.sfx('yes'); }
+  else{ g.tstars.push(`${r.partnerName} fixed it with some help. Well done!`); FF.sfx('tap'); }
+  showSneak();
+}
+function showSneak(){
+  FF.stopSpeech();
+  const r=roles();
+  $('sneak-title').textContent=`${r.makerName}, sneak in a mistake!`;
+  $('sneak-lead').textContent=`${r.partnerName}, close your eyes. No peeking!`;
+  $('sneak-tip').textContent=`${r.makerName}: swap one piece of the train for a different one. Then say “ready!”`;
+  $('say-sneak').hidden=!FF.canSpeak;
+  setState('sneak','sneak',$('eyes-open'));
+  speak(sneakText());
+}
+function sneakText(){ const r=roles(); return `${r.partnerName}, close your eyes! ${r.makerName}, sneak in a mistake. Swap one piece for a different one.`; }
+function showSpot(){
+  if(g.state!=='sneak') return;
+  FF.stopSpeech();
+  const r=roles();
+  $('spot-title').textContent=`${r.partnerName}, open your eyes!`;
+  $('spot-lead').textContent='Can you spot the mistake? Point to it!';
+  FF.setLabel($('spot-yes'),`${r.partnerName} found it!`);
+  FF.setLabel($('spot-no'),`Show us, ${r.makerName}`);
+  $('say-spot').hidden=!FF.canSpeak;
+  setState('spot','spot',$('spot-yes'));
+  speak(`${r.partnerName}, open your eyes! Can you spot the mistake?`);
+}
+function spotted(found){
+  if(g.state!=='spot') return;
+  const r=roles();
+  if(found){ g.players[r.partner].score++; g.tstars.push(`A star for ${r.partnerName} for spotting it!`); FF.sfx('yes'); }
+  else if(r.maker>=0){ g.players[r.maker].score++; g.tstars.push(`Sneaky! A star for ${r.makerName}.`); FF.sfx('bonus'); }
+  else{ g.tstars.push('Sneaky grown-up! Look again next time.'); FF.sfx('tap'); }
+  g.turn++;
+  saveGame();
+  showTDone();
+}
+function showTDone(){
+  const done=g.turn>=total();
+  $('tdone-title').textContent = done ? 'That’s the last train!' : 'Choo choo! Well done!';
+  $('recap').innerHTML=g.tstars.map(t=>`<p>${FF.esc(t)}</p>`).join('');
+  if(done) FF.setLabel($('tdone-go'),'See the stars');
+  else{ const r=roles(); FF.setLabel($('tdone-go'),`Next: ${r.makerName} builds for ${r.partnerName}`); }
+  setState('tdone','tdone',$('tdone-go'));
+  FF.sfx('whistle');
+  speak(`${$('tdone-title').textContent} ${g.tstars.join(' ')}`);
+}
+function nextTable(){
+  if(g.state!=='tdone') return;
+  if(g.turn>=total()) finish(); else showBuild();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  Object.assign(g,{mode:settings.mode,each:settings.each,mat:settings.mat,turns:settings.turns,turn:0,firstTry:0,done:false,
+    players:FF.teamsFrom(settings.names,settings.players,k=>`Player ${k+1}`).map((p,k)=>({name:p.name,score:0,big:settings.big[k]}))});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{mode:saved.mode,each:saved.each,mat:saved.mat,turns:saved.turns,turn:saved.turn,firstTry:saved.firstTry,done:false,
+    players:saved.players.map(p=>({name:p.name,score:p.score,big:p.big}))});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(g.turn>=total()){ finish(); return; }
+  if(g.mode==='screen') showTrain(); else showBuild();
+}
+function leaveGame(){
+  FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  FF.stopSpeech();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const res=FF.finalRows($('frows'),g.players,['star','stars']);
+  $('final-title').textContent='All aboard! Great patterns!';
+  let sub = g.mode==='screen'
+    ? `${FF.plural(g.turn,'train','trains')} finished, ${g.firstTry} first time.`
+    : `${FF.plural(g.turn,'pattern','patterns')} built, kept going and checked for mistakes.`;
+  if(g.players.length>1 && !res.allTied && res.top>0) sub+=` ${FF.listNames(res.winners.map(k=>g.players[k].name))} got the most stars.`;
+  $('final-sub').textContent=sub;
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${sub}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied ? g.players.map((p,k)=>k) : res.winners));
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || $('open-scores').disabled) return;
+  FF.scoreRows($('srows'),g.players,()=>{ saveGame(); paintBoard(); },['star','stars']);
+  $('scores-sub').textContent = g.turn>=total() ? 'All done!' : `${g.mode==='screen' ? 'Train' : 'Turn'} ${g.turn+1} of ${total()}`;
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    train:{enter:'next-train', r:'say-train'},
+    build:{enter:'built', r:'say-build'},
+    cont: {enter:'show-answer', r:'say-cont'},
+    check:{y:'cont-yes', n:'cont-no'},
+    sneak:{enter:'eyes-open', r:'say-sneak'},
+    spot: {y:'spot-yes', n:'spot-no', r:'say-spot'},
+    tdone:{enter:'tdone-go'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state!=='train' || g.solved || !/^[1-9]$/.test(k)) return false;
+    e.preventDefault();
+    if(e.repeat) return true;
+    if(g.puzzle.type==='spot') tapCar(+k-1); else choose(+k-1);
+    return true;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('plist'), add:$('add-player'), names:()=>settings.names, max:MAX_PLAYERS, min:1, maxLen:14, teams:true,
+  count:()=>settings.players, setCount:n=>{ settings.players=n; },
+  placeholder:k=>`Player ${k+1}`, onChange:()=>{ store(); paintBigs(); }, next:()=>$('start-btn')
+});
+/* Removing a player moves the "harder" ticks up with their names */
+$('plist').addEventListener('click',e=>{
+  const b=e.target.closest('.x-btn');
+  if(!b) return;
+  settings.big.splice(+b.dataset.k,1); settings.big.push(false);
+  store(); paintBigs();
+});
+function paintBigs(){
+  $('bigs').innerHTML=Array.from({length:settings.players},(_,k)=>{
+    const nm=String(settings.names[k]||'').trim()||`Player ${k+1}`;
+    return `<button class="big-btn" type="button" data-k="${k}" data-team="${k%6}" aria-pressed="${settings.big[k]}"><span class="tick" aria-hidden="true">✓</span><span class="dot" aria-hidden="true"></span>${FF.esc(nm)}</button>`;
+  }).join('');
+}
+function paintMode(){
+  const table=settings.mode==='table';
+  $('mode-hint').textContent=MODES[settings.mode];
+  $('screen-field').hidden=table;
+  $('table-field').hidden=!table;
+  $('mat-hint').textContent=MATS[settings.mat].hint;
+  $('mats').innerHTML=MATS[settings.mat].kinds.map(k=>tokenSvg({k},settings.mat)).join('');
+  $('needs').innerHTML = table
+    ? `<li>${FF.esc(MATS[settings.mat].need)}</li><li>A table or a tray to build on</li><li>Two or more players, or a grown-up to build with</li>`
+    : '<li>Just this screen, and someone to take turns with</li>';
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const n=totalOf(saved);
+  $('resume-score').textContent=saved.players.map(p=>`${p.name} ${p.score}`).join(' · ')+` · ${saved.mode==='screen' ? 'Train' : 'Turn'} ${Math.min(saved.turn+1,n)} of ${n}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="mode"][value="${settings.mode}"]`).checked=true;
+  document.querySelector(`input[name="each"][value="${settings.each}"]`).checked=true;
+  document.querySelector(`input[name="mat"][value="${settings.mat}"]`).checked=true;
+  document.querySelector(`input[name="turns"][value="${settings.turns}"]`).checked=true;
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintBigs(); paintMode(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+function paintCrest(){
+  const k=168/272, y=(100-70*k)/2;
+  const car=(x,cargo)=>`<g transform="translate(${(x*k).toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(4)})">${carInner(cargo)}</g>`;
+  $('crest').innerHTML=`<g transform="translate(0 ${y.toFixed(1)}) scale(${k.toFixed(4)})">${LOCO_INNER}</g>`+
+    car(80,cargoOf({c:'red',s:'circle'}))+car(144,cargoOf({c:'blue',s:'square'}))+car(208,QMARK);
+}
+
+document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener('change',()=>{ settings.mode=r.value; paintMode(); store(); }));
+document.querySelectorAll('input[name="each"]').forEach(r=>r.addEventListener('change',()=>{ settings.each=+r.value; store(); }));
+document.querySelectorAll('input[name="mat"]').forEach(r=>r.addEventListener('change',()=>{ settings.mat=r.value; paintMode(); store(); }));
+document.querySelectorAll('input[name="turns"]').forEach(r=>r.addEventListener('change',()=>{ settings.turns=+r.value; store(); }));
+$('bigs').addEventListener('click',e=>{
+  const b=e.target.closest('.big-btn');
+  if(!b) return;
+  const k=+b.dataset.k;
+  settings.big[k]=!settings.big[k];
+  b.setAttribute('aria-pressed',String(settings.big[k]));
+  FF.sfx('tap'); store();
+});
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('Red, blue, red, blue… what comes next?'); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('whistle'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('choices').addEventListener('click',e=>{ const b=e.target.closest('.choice'); if(b) choose(+b.dataset.i); });
+$('train').addEventListener('click',e=>{ const b=e.target.closest('button.car'); if(b) tapCar(+b.dataset.i); });
+$('say-train').addEventListener('click',e=>{ FF.say(trainText(false)); FF.backToMain(e); });
+$('next-train').addEventListener('click',nextTrain);
+$('built').addEventListener('click',showCont);
+$('say-build').addEventListener('click',e=>{ FF.say(buildText()); FF.backToMain(e); });
+$('show-answer').addEventListener('click',showAnswer);
+$('say-cont').addEventListener('click',e=>{ FF.say(contText()); FF.backToMain(e); });
+$('cont-yes').addEventListener('click',()=>checked(true));
+$('cont-no').addEventListener('click',()=>checked(false));
+$('eyes-open').addEventListener('click',showSpot);
+$('say-sneak').addEventListener('click',e=>{ FF.say(sneakText()); FF.backToMain(e); });
+$('spot-yes').addEventListener('click',()=>spotted(true));
+$('spot-no').addEventListener('click',()=>spotted(false));
+$('say-spot').addEventListener('click',e=>{ FF.say(`${$('spot-title').textContent} ${$('spot-lead').textContent}`); FF.backToMain(e); });
+$('tdone-go').addEventListener('click',nextTable);
+$('scores-end').addEventListener('click',()=>{ FF.closeDialog($('scores')); finish(); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+window.addEventListener('resize',()=>{ document.querySelectorAll('#game .train').forEach(fitTrain); });
+
+/* ---------- init ---------- */
+paintCrest();
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

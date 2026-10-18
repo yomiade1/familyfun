@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Who Ate the Cookie?</title>
+<meta name="description" content="A detective mystery with clue cards and a logic grid. Work out which suspect was in which room at what time, and catch the cookie thief. For ages 8 to 12. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   WHO ATE THE COOKIE?
+   A case file on cream card, clue cards to tick off, and the
+   classic three-part logic grid: suspects by rooms, suspects by
+   times, and times by rooms.
+   ============================================================ */
+.crest .k-glass{fill:#dcecf5;stroke:#8fb3c9;stroke-width:2}
+.crest .k-lid{fill:#a8741a}
+.crest .k-cookie{fill:#dca65e;stroke:#b07a3a;stroke-width:1.5}
+.crest .k-crumb{fill:#c48c46}
+.crest .k-lens{fill:rgba(255,255,255,.3);stroke:var(--navy);stroke-width:6}
+.crest .k-handle{stroke:var(--navy);stroke-width:9;stroke-linecap:round}
+.stamp .s-ring{fill:none;stroke:var(--hot);stroke-width:4}
+.stamp .s-thin{fill:none;stroke:var(--hot);stroke-width:1.5}
+.stamp .s-text{fill:var(--hot);font-family:var(--ff);font-weight:800;letter-spacing:.06em}
+
+/* The cases on the menu */
+.cases{display:flex;flex-direction:column;gap:var(--s2)}
+.cases input{position:absolute;opacity:0;pointer-events:none}
+.case{
+  display:flex;align-items:center;gap:var(--s3);min-height:60px;padding:var(--s2) var(--s4) var(--s2) var(--s3);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);cursor:pointer;
+  transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.case .c-num{
+  flex:none;width:32px;height:32px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  background:var(--sunken);font-weight:800;font-variant-numeric:tabular-nums;
+}
+.case .c-body{flex:1;min-width:0}
+.case .c-t{display:block;font-weight:800;line-height:1.3}
+.case .c-d{display:block;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
+.stars{flex:none;white-space:nowrap;letter-spacing:.06em;color:var(--gold)}
+.stars .off{color:var(--line-strong)}
+.cases input:checked + .case{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cases input:checked + .case .c-num{background:var(--ink);color:var(--bg)}
+.cases input:focus-visible + .case{outline:2px solid var(--focus);outline-offset:2px}
+@media (hover:hover){ .case:hover{border-color:var(--line-strong)} }
+
+/* The case file */
+#s-story .paper-title{font-size:1.625rem}
+.story{font-family:var(--serif);font-size:1.0625rem;line-height:1.55}
+.rule{font-size:.875rem;font-weight:800;color:var(--navy)}
+.places{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);list-style:none}
+.places li{
+  padding:2px 10px;border-radius:var(--rf);background:var(--surface);border:1px solid var(--card-line);
+  font-size:.8125rem;font-weight:700;white-space:nowrap;
+}
+.suspects{display:flex;flex-direction:column;gap:var(--s2);list-style:none}
+.suspect{
+  display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+}
+.face{
+  flex:none;width:44px;height:44px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  background:var(--sunken);font-size:1.625rem;line-height:1;
+}
+.suspect .s-n{display:block;font-weight:800;line-height:1.3}
+.suspect .s-a{display:block;font-size:.875rem;line-height:1.4;color:var(--ink-2)}
+.sub-label{margin:0}
+
+/* The logic grid */
+.gridwrap{display:flex;flex-direction:column;gap:var(--s3);align-items:center;min-width:0}
+.gridbox{width:100%}
+.lgrid{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;--rh:96px}
+.lgrid .c-rh{width:var(--rh)}
+.lgrid th{font-weight:800;color:var(--ink-2);transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
+.lgrid .ch{vertical-align:bottom;text-align:center;padding:0 0 6px;border-radius:var(--r1) var(--r1) 0 0}
+.lgrid .ch .e{display:block;font-size:1.125rem;line-height:1.3}
+.lgrid .ch .w{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:.75rem;line-height:1.1}
+.lgrid .rh{
+  text-align:left;padding:0 6px 0 2px;font-size:.8125rem;line-height:1.1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:var(--r1) 0 0 var(--r1);
+}
+.lgrid .rh .e{display:inline-block;width:1.4em;font-size:1.1em}
+.lgrid .hl{color:var(--ink);background:var(--t1-soft)}
+.lgrid td{padding:0;border-right:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+.lgrid td.bt{border-top:2px solid var(--ink-3)}
+.lgrid td.bl{border-left:2px solid var(--ink-3)}
+.lgrid td.br{border-right:2px solid var(--ink-3)}
+.lgrid td.bb{border-bottom:2px solid var(--ink-3)}
+.lgrid td.void{border:0}
+.cell{
+  display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;border:0;border-radius:0;
+  background:var(--surface);color:var(--ink);cursor:pointer;font-size:1.125rem;font-weight:800;line-height:1;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.cell[data-m="1"]{background:var(--sunken);color:var(--ink-2)}
+.cell[data-m="2"]{background:var(--good);color:var(--on-team)}
+.cell:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:0;position:relative}
+@media (hover:hover){ .cell:hover:not([data-m="2"]){background:var(--t1-soft)} }
+
+.tools{display:flex;align-items:center;gap:var(--s2);width:100%}
+.tools .seg{flex:1;--n:3}
+.tools .seg label{min-height:40px;font-size:1.25rem;font-weight:800}
+.tool{
+  flex:none;min-height:48px;padding:0 var(--s3);border-radius:var(--r2);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);font-size:.875rem;font-weight:800;color:var(--ink);
+}
+.tool[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tool:disabled{opacity:.45;cursor:not-allowed}
+@media (hover:hover){ .tool:hover:not(:disabled):not([aria-pressed="true"]){background:var(--sunken)} }
+.tool .kb{margin-left:.4em}
+.gnote{width:100%;min-height:1.5em;font-size:.8125rem;font-weight:600;color:var(--ink-2);text-align:center}
+.gnote[data-tone="bad"]{color:var(--hot)}
+.offer{
+  margin-left:var(--s1);padding:2px 10px;border-radius:var(--rf);cursor:pointer;
+  background:var(--surface);border:1px solid var(--line-strong);font-size:inherit;font-weight:800;color:var(--ink);
+}
+
+/* Clue cards */
+.cluebox{display:flex;flex-direction:column;gap:var(--s2);min-height:0}
+.clue-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.clue-head .btn-quiet{margin-right:calc(-1 * var(--s3));min-height:40px;font-size:.9375rem}
+.clue-head .say-btn svg{width:1.1em;height:1.1em}
+.clues{display:flex;flex-direction:column;gap:var(--s2)}
+.clue{
+  display:flex;align-items:flex-start;gap:var(--s3);width:100%;padding:var(--s2) var(--s3);text-align:left;cursor:pointer;
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r2);
+  font-size:.9375rem;font-weight:700;line-height:1.4;color:var(--ink);
+  transition:opacity var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.clue .c-n{
+  flex:none;min-width:26px;height:26px;padding:0 5px;margin-top:-1px;border-radius:var(--rf);
+  display:flex;align-items:center;justify-content:center;
+  background:var(--navy);color:var(--card);font-size:.8125rem;font-weight:800;
+}
+.clue .c-t{flex:1;min-width:0}
+.clue.crime{border-style:solid;border-color:var(--gold)}
+.clue.crime .c-n{background:var(--gold)}
+.clue .c-tag{display:block;font-size:.6875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.clue[aria-pressed="true"]{opacity:.5}
+.clue[aria-pressed="true"] .c-n{background:var(--good);color:var(--on-team)}
+.clue.flash{box-shadow:0 0 0 3px var(--focus);opacity:1}
+.note{
+  font-size:.9375rem;font-weight:700;line-height:1.45;padding:var(--s3) var(--s4);border-radius:var(--r2);
+  background:var(--surface);border:1px solid var(--line);
+}
+.note .label{display:block;margin-bottom:2px}
+.note[data-tone="good"]{border-color:var(--good);background:var(--good-soft)}
+.clues .note{grid-column:1 / -1;border-color:var(--focus);margin-top:calc(-1 * var(--s1))}
+#hint-btn{flex:0 1 auto}
+.note[data-tone="bad"]{border-color:var(--hot);background:var(--hot-soft)}
+
+/* Accusing: who, where and when */
+.pickset legend{margin-bottom:var(--s2)}
+.picks{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:var(--s2)}
+.picks input{position:absolute;opacity:0;pointer-events:none}
+.pick{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;
+  padding:var(--s2) var(--s1);text-align:center;cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);border-radius:var(--r2);
+  font-size:.875rem;font-weight:800;line-height:1.15;
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease);
+}
+.pick .e{font-size:1.625rem;line-height:1}
+.picks input:checked + .pick{border-color:var(--ink);background:var(--t1-soft)}
+.picks input:focus-visible + .pick{outline:2px solid var(--focus);outline-offset:2px}
+@media (hover:hover){ .pick:hover{border-color:var(--line-strong)} .picks input:checked + .pick:hover{border-color:var(--ink)} }
+
+/* Case closed */
+.closed-line{font-size:1.0625rem;line-height:1.55}
+.big-stars{text-align:center;font-size:2rem;line-height:1}
+.star-why{text-align:center;font-size:.875rem;font-weight:700;color:var(--ink-2);margin-top:var(--s1)}
+#frows li{gap:var(--s2);padding:var(--s1) var(--s3) var(--s1) var(--s1)}
+#frows .face{width:34px;height:34px;font-size:1.25rem;background:var(--surface)}
+#frows .nm{white-space:normal;line-height:1.25}
+#frows .where{font-size:.875rem;font-weight:700;color:var(--ink-2);text-align:right;line-height:1.3}
+#frows li.win{--tc:var(--hot);--tc-soft:var(--hot-soft)}
+.thief-tag{display:block;font-size:.6875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--hot)}
+
+/* Paper: the case file and a blank grid */
+.pc-story{font-family:Georgia,serif;font-size:12pt;line-height:1.5;margin-bottom:8pt}
+.pc-rule{font-weight:800;margin-bottom:8pt}
+.pc-who{width:100%;border-collapse:collapse;margin-bottom:10pt;font-size:10.5pt}
+.pc-who td{padding:3pt 6pt;border-bottom:.75pt solid #bbb;vertical-align:middle}
+.pc-who .pf{width:26pt;font-size:16pt;text-align:center}
+.pc-who .pn{width:1%;white-space:nowrap;padding-right:14pt}
+.p-card.pc-clue{align-items:flex-start;justify-content:flex-start;text-align:left;font-size:11.5pt;line-height:1.4;min-height:46pt}
+.pc-clue b{display:block;font-size:9pt;letter-spacing:.06em;text-transform:uppercase;color:#555}
+.pc-crime{border:1.5pt solid #000}
+.pg{border-collapse:collapse;margin:6pt 0 16pt;font-size:11pt}
+.pg th{font-weight:800;padding:2pt 4pt}
+.pg .pgc{vertical-align:bottom;text-align:center}
+.pg .pgc i{display:block;font-style:normal;margin-top:3pt}
+.pg .pgc span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block}
+.pg .pgr{text-align:left;white-space:nowrap;padding-right:8pt}
+.pg td{width:38pt;height:38pt;border:.75pt solid #777;padding:0}
+.pg td.pl{border-left:2pt solid #000}
+.pg td.pr{border-right:2pt solid #000}
+.pg td.pt{border-top:2pt solid #000}
+.pg td.pb{border-bottom:2pt solid #000}
+.pg td.pv{border:0}
+.pc-accuse{font-size:12pt;line-height:2.4}
+.pc-accuse span{display:inline-block;min-width:110pt;border-bottom:.75pt solid #777}
+
+@media (max-width:380px){
+  .lgrid{--rh:84px}
+  .lgrid .rh{font-size:.75rem}
+  .lgrid .rh[data-t] .e{display:none}
+  .pick{min-height:64px;font-size:.8125rem}
+  .pick .e{font-size:1.375rem}
+}
+@media (min-width:700px) and (min-height:600px){
+  #s-story .paper-title{font-size:clamp(1.875rem,4.6vmin,3rem)}
+  .story{font-size:clamp(1.125rem,1.4vmin + 8px,1.5rem)}
+  .rule{font-size:clamp(.9375rem,1vmin + 6px,1.125rem)}
+  .places li{font-size:clamp(.875rem,.6vmin + 8px,1.0625rem);padding:3px 12px}
+  .suspect{padding:var(--s3) var(--s4);gap:var(--s4)}
+  .face{width:clamp(48px,6vmin,64px);height:clamp(48px,6vmin,64px);font-size:clamp(1.75rem,3.6vmin,2.375rem)}
+  .suspect .s-n{font-size:clamp(1.0625rem,1vmin + 9px,1.25rem)}
+  .suspect .s-a{font-size:clamp(.9375rem,.6vmin + 9px,1.0625rem)}
+  .lgrid{--rh:clamp(118px,15vmin,180px)}
+  .lgrid .ch .e{font-size:clamp(1.375rem,2.8vmin,2rem)}
+  .lgrid .ch .w{font-size:clamp(.875rem,1.2vmin + 4px,1.125rem)}
+  .lgrid .rh{font-size:clamp(.9375rem,1.3vmin + 5px,1.25rem);padding-right:10px}
+  .cell{font-size:clamp(1.25rem,3vmin,2rem)}
+  .gridbox{max-width:620px}
+  .tools{max-width:620px}
+  .tool{font-size:1rem;padding:0 var(--s4)}
+  .gnote{font-size:clamp(.875rem,.6vmin + 9px,1.0625rem)}
+  .clue{font-size:clamp(1rem,.9vmin + 8px,1.1875rem);padding:var(--s3) var(--s4)}
+  .clue .c-n{min-width:30px;height:30px;font-size:.9375rem}
+  .note{font-size:clamp(1rem,.9vmin + 8px,1.25rem)}
+  #s-accuse{max-width:820px;width:100%;margin:0 auto}
+  .pick{min-height:clamp(88px,11vmin,120px);font-size:clamp(1rem,1.2vmin + 6px,1.25rem)}
+  .pick .e{font-size:clamp(2rem,4.4vmin,2.75rem)}
+  .closed-line{font-size:1.125rem}
+  .big-stars{font-size:2.5rem}
+  #frows .face{width:40px;height:40px;font-size:1.375rem}
+  #frows .where{font-size:1rem}
+}
+/* Portrait tablets: the grid on top, the clue cards two by two below */
+@media (min-width:700px) and (min-height:600px) and (orientation:portrait){
+  #s-board .clues{display:grid;grid-template-columns:1fr 1fr}
+  #s-board .clue.crime{grid-column:1 / -1}
+  .gridbox,.tools{max-width:min(620px,calc(100vh - 660px));max-width:min(620px,calc(100dvh - 660px))}
+  #s-board .clue{font-size:1rem;padding:var(--s2) var(--s3)}
+}
+/* Landscape: the grid as big as the window allows, the clues beside it */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  #s-board{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr)}
+  #s-board > .hero{grid-row:1;align-self:center}
+  #s-board > .side{grid-row:1;align-self:center;max-height:100%;min-height:0}
+  #s-board .cluebox{flex:0 1 auto}
+  #s-board .clues{min-height:0;overflow-y:auto;padding:3px;margin:-3px}
+  #s-board .clue{padding:var(--s2) var(--s3)}
+  .gridbox,.tools{max-width:calc(100vh - 160px);max-width:calc(100dvh - 160px)}
+}
+@media (prefers-reduced-motion: reduce){ .cell,.clue{transition:none} }
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-8-12.html">&larr; Ages 8 to 12</a>
+
+      <header class="masthead">
+        <!-- A cookie jar one cookie short, a bitten cookie and a magnifying glass -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-glass" x="48" y="24" width="60" height="70" rx="14"/>
+          <rect class="k-lid" x="52" y="14" width="52" height="12" rx="4"/>
+          <circle class="k-lid" cx="78" cy="11" r="4.5"/>
+          <circle class="k-cookie" cx="65" cy="79" r="10"/>
+          <circle class="k-cookie" cx="88" cy="80" r="10"/>
+          <circle class="k-cookie" cx="76" cy="62" r="10"/>
+          <path class="k-cookie" d="M37.8 76.6A14 14 0 1 1 29.9 63.3A4 4 0 0 0 33.6 68.6A4 4 0 0 0 37.8 76.6Z"/>
+          <circle class="k-crumb" cx="42" cy="68" r="1.8"/><circle class="k-crumb" cx="40" cy="61" r="1.4"/><circle class="k-crumb" cx="45" cy="74" r="1.2"/>
+          <circle class="k-lens" cx="130" cy="46" r="19"/>
+          <path class="k-handle" d="M144 60 157 74"/>
+        </svg>
+        <h1>Who Ate the Cookie?</h1>
+        <p class="lede">Read the clue cards, fill in the logic grid, and work out which suspect was in which room, and when. Then catch the cookie thief!</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Deduction</li><li>Logic grids</li><li>Careful reading</li><li>Teamwork</li>
+        </ul>
+        <blockquote class="opening">
+          “It is the glory of God to conceal a thing: but the honour of kings is to search out a matter.”
+          <cite>Proverbs 25:2</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Case in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Choose a case</legend>
+        <div class="cases" id="cases"></div>
+        <p class="hint" id="stars-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Detectives</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="level" id="lv-younger" value="younger"/><label for="lv-younger">Ages 8 and 9</label>
+          <input type="radio" name="level" id="lv-older" value="older"/><label for="lv-older">Ages 10 to 12</label>
+        </div>
+        <p class="hint" id="level-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A tap for each mark, and a fanfare when the case is closed.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>Sharp eyes and a detective’s brain</li>
+          <li>Paper and a pencil for each detective, if you play on paper</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Open the case file</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1 id="top-title">Who Ate the Cookie?</h1>
+    <button class="btn btn-quiet" type="button" id="to-story" aria-keyshortcuts="S">Case file<kbd class="kb" aria-hidden="true">S</kbd></button>
+  </div>
+
+  <div class="panel">
+    <!-- The case file: the story and the suspects -->
+    <section class="step" id="s-story" aria-labelledby="case-title" hidden>
+      <article class="paper hero" id="casefile">
+        <div class="paper-top"><span id="case-kicker"></span><span class="num stars" id="case-stars"></span></div>
+        <h2 class="paper-title" id="case-title"></h2>
+        <p class="story" id="case-story"></p>
+        <p class="rule">Each suspect was spotted once: in a different room, at a different time.</p>
+        <ul class="places" id="case-places" aria-label="Rooms and times"></ul>
+      </article>
+      <div class="side">
+        <h3 class="label sub-label">The suspects</h3>
+        <ul class="suspects" id="suspects"></ul>
+        <button class="btn btn-primary" type="button" id="to-board"><span class="bl">Open the clue cards</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary say-btn" type="button" id="say-story" aria-keyshortcuts="R"><span class="bl">Read it aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="print-case" aria-keyshortcuts="P"><span class="bl">Print the case file</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- The clues and the grid -->
+    <section class="step" id="s-board" aria-labelledby="grid-title" hidden>
+      <div class="hero gridwrap">
+        <h2 class="sr-only" id="grid-title">The logic grid</h2>
+        <div class="gridbox"><table class="lgrid" id="lgrid"></table></div>
+        <div class="tools">
+          <div class="seg" role="radiogroup" aria-label="A tap marks">
+            <input type="radio" name="mode" id="md-cycle" value="cycle"/><label for="md-cycle" title="Tap once for ✗, twice for ✓">✗ ✓</label>
+            <input type="radio" name="mode" id="md-cross" value="cross"/><label for="md-cross" title="Every tap marks ✗">✗</label>
+            <input type="radio" name="mode" id="md-tick" value="tick"/><label for="md-tick" title="Every tap marks ✓">✓</label>
+          </div>
+          <button class="tool" type="button" id="tidy" aria-pressed="true" aria-keyshortcuts="T">Tidy<kbd class="kb" aria-hidden="true">T</kbd></button>
+          <button class="tool" type="button" id="undo" aria-keyshortcuts="U">Undo<kbd class="kb" aria-hidden="true">U</kbd></button>
+        </div>
+        <p class="gnote" id="gnote"></p>
+      </div>
+      <div class="side">
+        <div class="cluebox">
+          <div class="clue-head">
+            <h3 class="label sub-label">Clue cards</h3>
+            <button class="btn btn-quiet say-btn" type="button" id="say-clues" aria-keyshortcuts="R"><span class="bl">Read aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          </div>
+          <div class="clues" id="clues"></div>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="hint-btn" aria-keyshortcuts="H"><span class="bl">Hint</span><kbd class="kb" aria-hidden="true">H</kbd></button>
+          <button class="btn btn-primary" type="button" id="go-accuse"><span class="bl">Make an accusation</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Who, where and when? -->
+    <section class="step single" id="s-accuse" aria-labelledby="accuse-title" hidden>
+      <h2 class="center" id="accuse-title">Who ate the cookie?</h2>
+      <fieldset class="pickset"><legend>Who</legend><div class="picks" id="pick-who"></div></fieldset>
+      <fieldset class="pickset"><legend>Where</legend><div class="picks" id="pick-room"></div></fieldset>
+      <fieldset class="pickset"><legend>When</legend><div class="picks" id="pick-time"></div></fieldset>
+      <p class="note" id="nudge" role="status" hidden></p>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="back-board" aria-keyshortcuts="B"><span class="bl">Back to the grid</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+        <button class="btn btn-primary" type="button" id="accuse" disabled><span class="bl">Choose who, where and when</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= CASE CLOSED ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest stamp" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <g transform="rotate(-7 84 50)">
+            <rect class="s-ring" x="24" y="14" width="120" height="72" rx="10"/>
+            <rect class="s-thin" x="31" y="21" width="106" height="58" rx="6"/>
+            <text class="s-text" x="84" y="47" font-size="20" text-anchor="middle">CASE</text>
+            <text class="s-text" x="84" y="69" font-size="20" text-anchor="middle">CLOSED</text>
+          </g>
+        </svg>
+        <h2 id="final-title">Case closed!</h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <p class="closed-line" id="final-story"></p>
+      <div>
+        <p class="big-stars stars" id="final-stars"></p>
+        <p class="star-why" id="final-why"></p>
+      </div>
+      <ol class="frows" id="frows" aria-label="Who was where, and when"></ol>
+      <p class="verse">“It is the glory of God to conceal a thing: but the honour of kings is to search out a matter.” <cite>Proverbs 25:2</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Next case</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Choose a case. Read the story and meet the suspects.</li>
+          <li>Each suspect was spotted <b>once</b>: in a different room, at a different time.</li>
+          <li>Read the clue cards. Tap a card when you’ve used it.</li>
+          <li>Fill in the grid. <b>✗</b> means “no” and <b>✓</b> means “yes”. Each row and column in a box has just one ✓.</li>
+          <li>When you know who was where, and when, read the crime card and make your accusation!</li>
+        </ol>
+        <h3 class="label">Detective tips</h3>
+        <ul class="tips">
+          <li>Start with the clues that tell you something for certain, like “Lily was in the garden.”</li>
+          <li>When you place a ✓, the rest of its row and column must be ✗. <b>Tidy</b> does that for you.</li>
+          <li>Link facts across the grid: if Grandpa was in the garden, and the garden visit was at 1 o’clock, then Grandpa was spotted at 1 o’clock.</li>
+          <li>Stuck? A hint points you to a clue to read again. There are 3 for each case.</li>
+        </ul>
+        <h3 class="label">Stars</h3>
+        <ul class="tips">
+          <li>Close a case for one star, get another for using no hints, and one more for being right first time.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Playing together</h3>
+        <ul class="tips">
+          <li><b>In teams around one screen:</b> one detective reads the clues aloud, one marks the grid, and everyone else argues it out.</li>
+          <li><b>Each with paper:</b> print the case file, so every detective has the clues and a blank grid. Make your accusations on the screen.</li>
+          <li>No printer? Read the clues from the screen and draw the grid on paper: suspects and times down the side, rooms and times across the top.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Start younger detectives on the easy cases, with Tidy on. Older ones can try the hard cases with Tidy off.</li>
+          <li>Pair a reader with a non-reader: one reads each clue, the other finds it on the grid.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li>Arrow keys move around the grid. <b>X</b> marks ✗, <b>V</b> marks ✓, <b>Space</b> changes a box and <b>Delete</b> empties it.</li>
+          <li><b>1</b> to <b>8</b> tick off a clue card, and <b>C</b> the crime card. <b>H</b> for a hint, <b>U</b> to undo, <b>Enter</b> to accuse.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   A clue's f lists the facts it states, so a hint can point at a
+   clue about the right people. Facts name a visit by its person,
+   its room or its time (a number):
+     ['=',a,b] the same visit    ['!=',a,b] not the same visit
+     ['<',a,b] a was spotted before b
+     ['gap',a,b,h] b was spotted h hours after a
+     ['or',a,b,c] a is the same visit as b or as c
+     ['crime',room] the thief was spotted in that room
+   ============================================================ */
+const CAST={
+  grandpa: {e:'👴',name:'Grandpa Joe',short:'Grandpa',about:'Says he only likes prunes. Nobody believes him.'},
+  grandma: {e:'👵',name:'Grandma Rose',short:'Grandma',about:'Knits all day. Keeps peppermints in her apron pocket.'},
+  lily:    {e:'👧',name:'Big Sister Lily',short:'Lily',about:'Always starving after soccer practice.'},
+  max:     {e:'👦',name:'Cousin Max',short:'Max',about:'Eight years old, with permanently sticky fingers.'},
+  sam:     {e:'👶',name:'Baby Sam',short:'Sam',about:'Can’t walk yet, but crawls amazingly fast.'},
+  may:     {e:'👩',name:'Aunt May',short:'May',about:'Visiting for the week. Bakes the best cookies in town.'},
+  ted:     {e:'🧔',name:'Uncle Ted',short:'Ted',about:'Can fix anything. Famous for his sweet tooth.'},
+  biscuit: {e:'🐶',name:'Biscuit',short:'Biscuit',about:'The family dog. Follows anyone holding food.'},
+  whiskers:{e:'🐱',name:'Whiskers',short:'Whiskers',about:'The cat. Naps in sunny spots and knocks things off shelves.'},
+  polly:   {e:'🦜',name:'Polly',short:'Polly',about:'The parrot. Shouts “Cookie!” at anything round.'}
+};
+const ROOMS={
+  kitchen:  {e:'🍳',name:'kitchen'},
+  garden:   {e:'🌻',name:'garden'},
+  living:   {e:'🛋️',name:'living room'},
+  bathroom: {e:'🛁',name:'bathroom'},
+  bedroom:  {e:'🛏️',name:'bedroom'},
+  garage:   {e:'🚗',name:'garage'},
+  attic:    {e:'📦',name:'attic'},
+  laundry:  {e:'🧺',name:'laundry room'},
+  porch:    {e:'🪑',name:'porch'},
+  playroom: {e:'🧸',name:'playroom'},
+  pantry:   {e:'🥫',name:'pantry'},
+  treehouse:{e:'🌳',name:'treehouse'}
+};
+/* hints: in order along the way to the answer. Each leads to the marks in
+   cells ([a,b] for ✓, [a,b,1] for ✗); one already marked is skipped.
+   nudge.time: the clue to read again when only the time is wrong. */
+const CASES=[
+{id:'c1',title:'The Empty Plate',level:'Easy',
+  story:'Mom baked one giant sugar cookie with sprinkles and left it on a plate in the kitchen for dessert. When she came back, the plate was empty except for a few crumbs!',
+  people:['grandpa','lily','biscuit'],rooms:['kitchen','garden','living'],times:[2,3,4],
+  crime:{t:'The cookie plate was in the kitchen. The thief is the one who was spotted there.',f:[['crime','kitchen']]},
+  clues:[
+    {t:'Lily was spotted in the garden, kicking her soccer ball.',f:[['=','lily','garden']]},
+    {t:'Biscuit was asleep on the living room couch at 4 o’clock.',f:[['=','biscuit','living'],['=','biscuit',4]]},
+    {t:'Nobody was in the kitchen at 2 o’clock.',f:[['!=','kitchen',2]]}
+  ],
+  sol:{grandpa:['kitchen',3],lily:['garden',2],biscuit:['living',4]},
+  hints:[
+    {c:1,t:'Read clue 1 again. It tells you exactly where Lily was.',cells:[['lily','garden']]},
+    {c:2,t:'Read clue 2 again. It tells you two things about Biscuit: a room and a time.',cells:[['biscuit','living'],['biscuit',4]]},
+    {c:1,t:'Read clues 1 and 2 again. Lily and Biscuit weren’t in the kitchen, so who was? Look at the kitchen column.',cells:[['grandpa','kitchen']]},
+    {c:3,t:'Read clue 3 again. Grandpa and Lily have 2 and 3 o’clock left. Which of them couldn’t be spotted at 2?',cells:[['grandpa',3],['lily',2]]},
+    {c:0,t:'Read the crime card again, then find who was in the kitchen on your grid.'}
+  ],
+  nudge:{time:3},
+  reveal:'At 3 o’clock, Grandpa Joe tiptoed into the kitchen “just to check the cookie was all right.” He says he only likes prunes, but there were sprinkles in his moustache. Grandpa has promised to bake the next cookie himself.'},
+
+{id:'c2',title:'The Cookie Jar Caper',level:'Easy',
+  story:'Aunt May baked a batch of maple cookies and counted them into the jar in the pantry: twelve. At supper there were only eleven. Somebody sneaked one!',
+  people:['may','max','whiskers'],rooms:['pantry','porch','laundry'],times:[1,2,3],
+  crime:{t:'The cookie jar was in the pantry. The thief is the one who was spotted there.',f:[['crime','pantry']]},
+  clues:[
+    {t:'Aunt May was the first one spotted, at 1 o’clock.',f:[['=','may',1]]},
+    {t:'Whoever was on the porch was spotted at 1 o’clock.',f:[['=','porch',1]]},
+    {t:'Whiskers was curled up in the laundry basket.',f:[['=','whiskers','laundry']]},
+    {t:'Cousin Max was spotted earlier than Whiskers.',f:[['<','max','whiskers']]}
+  ],
+  sol:{may:['porch',1],max:['pantry',2],whiskers:['laundry',3]},
+  hints:[
+    {c:1,t:'Read clue 1 again. It gives you Aunt May’s time.',cells:[['may',1]]},
+    {c:2,t:'Read clue 2 again. Who was spotted at 1 o’clock? Then you know where she was.',cells:[['porch',1],['may','porch']]},
+    {c:3,t:'Read clue 3 again. Where was Whiskers?',cells:[['whiskers','laundry']]},
+    {c:4,t:'Read clue 4 again. Max and Whiskers have 2 and 3 o’clock left. Who came first?',cells:[['max',2],['whiskers',3]]},
+    {c:0,t:'Read the crime card again, then find who was in the pantry on your grid.'}
+  ],
+  nudge:{time:4},
+  reveal:'At 2 o’clock, Cousin Max slipped into the pantry for “a quick look” at the cookies. His sticky fingers gave him away: they were covered in maple sugar! Max is helping Aunt May bake the next batch, and he gets to count them into the jar.'},
+
+{id:'c3',title:'Crumbs on the Counter',level:'Medium',
+  story:'Grandma Rose put a tray of warm ginger cookies on the kitchen counter to cool, then sat down to knit. When she came back, one cookie was missing and there was a trail of crumbs!',
+  people:['grandpa','ted','sam','biscuit'],rooms:['kitchen','garden','bedroom','garage'],times:[1,2,3,4],
+  crime:{t:'The cookies were cooling in the kitchen. The thief is the one who was spotted there.',f:[['crime','kitchen']]},
+  clues:[
+    {t:'Baby Sam was spotted in the bedroom, when he was meant to be napping.',f:[['=','sam','bedroom']]},
+    {t:'Biscuit wasn’t in the kitchen or the garden.',f:[['!=','biscuit','kitchen'],['!=','biscuit','garden']]},
+    {t:'Grandpa Joe was spotted first, at 1 o’clock.',f:[['=','grandpa',1]]},
+    {t:'Somebody was watering the garden at 1 o’clock.',f:[['=','garden',1]]},
+    {t:'Biscuit was spotted last of all.',f:[['=','biscuit',4]]},
+    {t:'Baby Sam was spotted one hour before Uncle Ted.',f:[['gap','sam','ted',1]]}
+  ],
+  sol:{grandpa:['garden',1],sam:['bedroom',2],ted:['kitchen',3],biscuit:['garage',4]},
+  hints:[
+    {c:1,t:'Read clue 1 again. It tells you where Baby Sam was.',cells:[['sam','bedroom']]},
+    {c:2,t:'Read clue 2 again. Baby Sam has the bedroom, so which room is left for Biscuit?',cells:[['biscuit','garage']]},
+    {c:4,t:'Read clues 3 and 4 together. Who was spotted at 1 o’clock, and where?',cells:[['grandpa',1],['garden',1],['grandpa','garden']]},
+    {c:5,t:'Read clue 5 again. It gives you Biscuit’s time.',cells:[['biscuit',4]]},
+    {c:6,t:'Read clue 6 again. Baby Sam and Uncle Ted have 2 and 3 o’clock left. Which way round fits?',cells:[['sam',2],['ted',3]]},
+    {c:0,t:'Read the crime card again, then find who was in the kitchen on your grid.'}
+  ],
+  nudge:{time:6},
+  reveal:'At 3 o’clock, Uncle Ted came into the kitchen to fix a squeaky cupboard door. The door still squeaks, but the warm ginger smell was too much for him. To make up for it, he has fixed the door and washed the cookie tray.'},
+
+{id:'c4',title:'The Birthday Cookie',level:'Medium',
+  story:'Aunt May baked Big Sister Lily a birthday cookie as big as a dinner plate, with LILY written on it in pink icing. She hid it on top of the kitchen fridge. By evening, the icing only said LI!',
+  people:['lily','max','polly','may'],rooms:['kitchen','living','playroom','porch'],times:[2,3,4,5],
+  crime:{t:'The birthday cookie was on top of the kitchen fridge. The thief is the one who was spotted in the kitchen.',f:[['crime','kitchen']]},
+  clues:[
+    {t:'Polly was spotted in her cage in the living room.',f:[['=','polly','living']]},
+    {t:'Lily was out on the porch, waiting for her friends.',f:[['=','lily','porch']]},
+    {t:'Polly was spotted at 3 o’clock, shouting “Cookie!”',f:[['=','polly',3]]},
+    {t:'Cousin Max was not in the kitchen.',f:[['!=','max','kitchen']]},
+    {t:'Somebody was building a block tower in the playroom at 5 o’clock.',f:[['=','playroom',5]]},
+    {t:'Lily was spotted earlier than Aunt May.',f:[['<','lily','may']]}
+  ],
+  sol:{lily:['porch',2],polly:['living',3],may:['kitchen',4],max:['playroom',5]},
+  hints:[
+    {c:1,t:'Read clue 1 again. Where was Polly?',cells:[['polly','living']]},
+    {c:2,t:'Read clue 2 again. Where was Lily?',cells:[['lily','porch']]},
+    {c:4,t:'Read clue 4 again. With Polly and Lily placed, which room is left for Max?',cells:[['max','playroom'],['may','kitchen']]},
+    {c:5,t:'Read clue 5 again. You know who was in the playroom, so now you know their time.',cells:[['max',5]]},
+    {c:6,t:'Read clue 6 again. Lily and Aunt May have 2 and 4 o’clock left. Who was earlier?',cells:[['lily',2],['may',4]]},
+    {c:0,t:'Read the crime card again, then find who was in the kitchen on your grid.'}
+  ],
+  nudge:{time:6},
+  reveal:'At 4 o’clock, Aunt May reached up and nibbled a corner “to make sure it tasted all right for Lily.” It tasted wonderful, and that was the end of the LY. She’s baking Lily a brand-new birthday cookie, and this time she’s keeping her hands off it.'},
+
+{id:'c5',title:'The Bedtime Snack',level:'Hard',
+  story:'It was sleepover night at Grandma and Grandpa’s house. Grandma Rose put the very last lemon cookie in a tin for breakfast. In the morning the tin was empty, and there were crumbs all the way up the attic stairs!',
+  people:['grandpa','grandma','ted','whiskers'],rooms:['kitchen','attic','bathroom','living'],times:[8,9,10,11],
+  crime:{t:'The crumbs led up to the attic. The thief is the one who was spotted there.',f:[['crime','attic']]},
+  clues:[
+    {t:'Whiskers was either in the attic or in the living room.',f:[['or','whiskers','attic','living']]},
+    {t:'Grandpa Joe was spotted exactly two hours before Grandma Rose.',f:[['gap','grandpa','grandma',2]]},
+    {t:'Uncle Ted wasn’t in the kitchen or the attic.',f:[['!=','ted','kitchen'],['!=','ted','attic']]},
+    {t:'The bathroom visit was the latest of all.',f:[['=','bathroom',11]]},
+    {t:'Whoever was in the kitchen was spotted first.',f:[['=','kitchen',8]]},
+    {t:'Grandma Rose stayed out of the living room. The TV was too loud!',f:[['!=','grandma','living']]}
+  ],
+  sol:{grandpa:['kitchen',8],whiskers:['living',9],grandma:['attic',10],ted:['bathroom',11]},
+  hints:[
+    {c:4,t:'Read clue 4 again. It links a room to a time: mark it where the times meet the rooms.',cells:[['bathroom',11]]},
+    {c:5,t:'Read clue 5 again. It links another room to a time.',cells:[['kitchen',8]]},
+    {c:2,t:'Read clue 2 with clue 5. If Grandma had been in the kitchen at 8 o’clock, when would Grandpa have been spotted?',cells:[['grandma','kitchen',1]]},
+    {c:2,t:'Could Grandma have been in the bathroom at 11? Then clue 2 puts Grandpa at 9, and clues 1 and 3 fill the other rooms. Is there a room left for Grandpa at 9?',cells:[['grandma','attic']]},
+    {c:1,t:'Read clue 1 again. Grandma has the attic, so where was Whiskers?',cells:[['whiskers','living'],['ted','bathroom'],['grandpa','kitchen']]},
+    {c:0,t:'Read the crime card again, then find who was in the attic, and when.'}
+  ],
+  nudge:{time:2},
+  reveal:'At 10 o’clock, Grandma Rose crept up to the attic to look for her knitting needles, and took the lemon cookie along “for energy.” She says peppermints are nice, but lemon cookies are nicer. She’s making pancakes for breakfast to make up for it.'},
+
+{id:'c6',title:'The Treehouse Picnic',level:'Hard',
+  story:'Dad brought home a giant maple cookie from the church bake sale and hid it in the treehouse for a family picnic. When everyone climbed up for the picnic, the cookie was gone!',
+  people:['lily','max','biscuit','sam'],rooms:['kitchen','garage','treehouse','playroom'],times:[1,2,3,4],
+  crime:{t:'The cookie was hidden in the treehouse. The thief is the one who was spotted there.',f:[['crime','treehouse']]},
+  clues:[
+    {t:'Baby Sam and Biscuit can’t climb the treehouse ladder.',f:[['!=','sam','treehouse'],['!=','biscuit','treehouse']]},
+    {t:'Baby Sam was either in the playroom or in the kitchen.',f:[['or','sam','playroom','kitchen']]},
+    {t:'Biscuit was not in the playroom.',f:[['!=','biscuit','playroom']]},
+    {t:'The garage visit came first, at 1 o’clock.',f:[['=','garage',1]]},
+    {t:'The playroom was busy one hour after the garage.',f:[['gap','garage','playroom',1]]},
+    {t:'Biscuit was spotted one hour after Big Sister Lily.',f:[['gap','lily','biscuit',1]]},
+    {t:'Cousin Max was spotted before Baby Sam.',f:[['<','max','sam']]}
+  ],
+  sol:{max:['garage',1],sam:['playroom',2],lily:['treehouse',3],biscuit:['kitchen',4]},
+  hints:[
+    {c:1,t:'Read clue 1 again. It lets you cross out two boxes in the treehouse column.',cells:[['sam','treehouse',1],['biscuit','treehouse',1]]},
+    {c:4,t:'Read clue 4 again. Mark it where the times meet the rooms.',cells:[['garage',1]]},
+    {c:5,t:'Read clue 5 again. The garage was at 1 o’clock, so when was the playroom busy?',cells:[['playroom',2]]},
+    {c:6,t:'Read clue 6 again. Could Biscuit have been in the garage at 1 o’clock, an hour after Lily?',cells:[['biscuit','garage',1]]},
+    {c:3,t:'Read clue 3 again. Biscuit wasn’t in the treehouse, the garage or the playroom. So where was he?',cells:[['biscuit','kitchen']]},
+    {c:2,t:'Read clue 2 again. Biscuit has the kitchen, so where was Baby Sam? And when?',cells:[['sam','playroom'],['sam',2]]},
+    {c:6,t:'Read clue 6 again. Lily and Biscuit were spotted an hour apart, and 1 and 2 o’clock are taken. Which hours fit?',cells:[['lily',3],['biscuit',4]]},
+    {c:0,t:'Read the crime card again, then find who was in the treehouse on your grid.'}
+  ],
+  nudge:{time:6},
+  reveal:'At 3 o’clock, Big Sister Lily climbed up to the treehouse “to check the picnic table was clean” and found the cookie. She only meant to have one bite. Then another. Lily has promised to share her next treat with everyone, especially Dad.'}
+];
+const LEVELS={
+  younger:'A ✓ crosses out the rest of its row and column for you.',
+  older:'You do the crossing out yourselves. Turn on Tidy in the grid if you want a hand.'
+};
+const MODES=['cycle','cross','tick'];
+const MAX_HINTS=3;
+const RULE='Each suspect was spotted once: in a different room, at a different time.';
+
+/* Names and pictures for people, rooms and times alike */
+const kind=e=>typeof e==='number' ? 'time' : CAST[e] ? 'person' : 'room';
+const RANK={person:0,room:1,time:2};
+const timeName=h=>`${h} o’clock`;
+const clockOf=h=>String.fromCodePoint(0x1F54F+h);      // 🕐 is 1 o’clock, 🕛 is 12
+const pic=e=>kind(e)==='time' ? clockOf(e) : (CAST[e]||ROOMS[e]).e;
+const nameOf=e=>kind(e)==='time' ? timeName(e) : kind(e)==='person' ? CAST[e].name : ROOMS[e].name;
+const label=e=>kind(e)==='time' ? timeName(e) : kind(e)==='person' ? CAST[e].short : FF.cap(ROOMS[e].name);
+const theRoom=r=>`the ${ROOMS[r].name}`;
+/* A cell is a person and a room, a person and a time, or a room and a time */
+const keyOf=(a,b)=>RANK[kind(a)]<=RANK[kind(b)] ? `${a}|${b}` : `${b}|${a}`;
+/* What a cell's data-a and data-b name: times come back from the page as text */
+const ent=s=>/^\d+$/.test(s) ? +s : s;
+const rowOf=b=>ent(b.dataset.a), colOf=b=>ent(b.dataset.b);
+const byId=id=>CASES.find(c=>c.id===id);
+const caseNo=c=>CASES.indexOf(c)+1;
+const thiefOf=c=>{ const room=c.crime.f[0][1]; return c.people.find(p=>c.sol[p][0]===room); };
+function cellKeys(c){
+  const out=[];
+  c.people.forEach(p=>{ c.rooms.forEach(r=>out.push(keyOf(p,r))); c.times.forEach(t=>out.push(keyOf(p,t))); });
+  c.rooms.forEach(r=>c.times.forEach(t=>out.push(keyOf(r,t))));
+  return out;
+}
+/* Is this cell a ✓ in the answer? */
+function truth(c,a,b){
+  const ka=kind(a), kb=kind(b);
+  if(ka==='person') return kb==='room' ? c.sol[a][0]===b : c.sol[a][1]===b;
+  if(kb==='person') return truth(c,b,a);
+  const [r,t]=ka==='room' ? [a,b] : [b,a];
+  return c.people.some(p=>c.sol[p][0]===r && c.sol[p][1]===t);
+}
+const factsOf=c=>[c.crime].concat(c.clues);
+const mentions=(clue,e)=>clue.f.some(f=>f.slice(1).includes(e));
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='cookieMystery';
+const settings={case:'c1',level:'younger',sound:true,stars:{}};
+let saved=null;
+const g={live:false,state:'',c:null,marks:{},used:[],hints:0,wrong:0,tidy:true,mode:'cycle',
+  undo:[],pick:{who:null,room:null,time:null},flash:-1,done:false};
+
+function validGame(d){
+  const c=d && typeof d.id==='string' && byId(d.id);
+  if(!c) return false;
+  const keys=cellKeys(c);
+  return !!d.marks && typeof d.marks==='object' && !Array.isArray(d.marks) &&
+    Object.keys(d.marks).every(k=>keys.includes(k) && (d.marks[k]===1 || d.marks[k]===2)) &&
+    Array.isArray(d.used) && d.used.every(i=>Number.isInteger(i) && i>=0 && i<=c.clues.length) &&
+    Number.isInteger(d.hints) && d.hints>=0 && d.hints<=MAX_HINTS &&
+    Number.isInteger(d.wrong) && d.wrong>=0 && d.wrong<1000 &&
+    ['story','board','accuse'].includes(d.state) && typeof d.tidy==='boolean' && MODES.includes(d.mode);
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.case=FF.oneOf(settings.case,CASES.map(c=>c.id),'c1');
+  settings.level=FF.oneOf(settings.level,Object.keys(LEVELS),'younger');
+  settings.sound=settings.sound!==false;
+  const stars={}, had=settings.stars && typeof settings.stars==='object' ? settings.stars : {};
+  CASES.forEach(c=>{ const n=FF.int(had[c.id],1,3,0); if(n) stars[c.id]=n; });
+  settings.stars=stars;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={id:g.c.id,marks:Object.assign({},g.marks),used:g.used.slice(),hints:g.hints,wrong:g.wrong,
+    state:g.state==='accuse' ? 'board' : g.state,tidy:g.tidy,mode:g.mode};
+  store();
+}
+const starsHTML=n=>[1,2,3].map(k=>`<span${k>n?' class="off"':''}>★</span>`).join('');
+
+/* ============================================================
+   THE CASE FILE
+   ============================================================ */
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('to-story').disabled = name==='story';
+}
+FF.mainButton=()=>{
+  const id={story:'to-board',board:'go-accuse',accuse:'accuse'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+function showStory(){
+  FF.stopSpeech();
+  const c=g.c, best=settings.stars[c.id]||0;
+  $('case-kicker').textContent=`Case ${caseNo(c)} · ${c.level}`;
+  $('case-stars').innerHTML=best ? starsHTML(best) : '';
+  $('case-stars').setAttribute('aria-label',best ? `Best: ${FF.plural(best,'star','stars')}` : '');
+  $('case-title').textContent=c.title;
+  $('case-story').textContent=c.story;
+  $('case-places').innerHTML=c.rooms.concat(c.times).map(e=>`<li><span aria-hidden="true">${pic(e)}</span> ${FF.esc(label(e))}</li>`).join('');
+  $('suspects').innerHTML=c.people.map(p=>`<li class="suspect"><span class="face" aria-hidden="true">${CAST[p].e}</span>`+
+    `<span><span class="s-n">${FF.esc(CAST[p].name)}</span><span class="s-a">${FF.esc(CAST[p].about)}</span></span></li>`).join('');
+  $('say-story').hidden=!FF.canSpeak;
+  setState('story',$('to-board'));
+  saveGame();
+}
+function storyText(){
+  const c=g.c;
+  return `${c.title}. ${c.story} ${RULE} The suspects are ${FF.listNames(c.people.map(p=>CAST[p].name))}.`;
+}
+
+/* ============================================================
+   THE GRID
+   ============================================================ */
+const N=()=>g.c.people.length;
+function buildGrid(){
+  const c=g.c, n=N();
+  const head=e=>`<th scope="col" class="ch" data-e="${e}"><span class="e" aria-hidden="true">${pic(e)}</span><span class="w">${FF.esc(label(e))}</span></th>`;
+  let h=`<colgroup><col class="c-rh"/>${'<col/>'.repeat(2*n)}</colgroup>`+
+    `<thead><tr><td class="corner"></td>${c.rooms.map(head).join('')}${c.times.map(head).join('')}</tr></thead><tbody>`;
+  c.people.concat(c.times).forEach((a,r)=>{
+    const cols = r<n ? c.rooms.concat(c.times) : c.rooms;
+    h+=`<tr><th scope="row" class="rh" data-e="${a}"${r<n?'':' data-t'}><span class="e" aria-hidden="true">${pic(a)}</span>${FF.esc(label(a))}</th>`;
+    cols.forEach((b,i)=>{
+      const cls=[r===0?'bt':'',i===0?'bl':'',i===n-1||i===2*n-1?'br':'',r===n-1||r===2*n-1?'bb':''].filter(Boolean).join(' ');
+      h+=`<td${cls?` class="${cls}"`:''}><button class="cell" type="button" data-k="${keyOf(a,b)}" data-a="${a}" data-b="${b}" data-r="${r}" data-c="${i}"></button></td>`;
+    });
+    if(r>=n) h+=`<td class="void" colspan="${n}"></td>`;
+    h+='</tr>';
+  });
+  $('lgrid').innerHTML=h+'</tbody>';
+  $('lgrid').querySelectorAll('.cell').forEach(paintCell);
+}
+const STATES=['empty','crossed out','ticked'];
+function paintCell(b){
+  const m=g.marks[b.dataset.k]||0;
+  b.dataset.m=m;
+  b.textContent=m===1 ? '✗' : m===2 ? '✓' : '';
+  b.setAttribute('aria-label',`${label(rowOf(b))} and ${label(colOf(b))}: ${STATES[m]}`);
+}
+const cellOf=k=>$('lgrid').querySelector(`.cell[data-k="${k}"]`);
+/* Change one cell, remembering how it was so Undo can put it back */
+function put(k,to,act){
+  const was=g.marks[k]||0;
+  if(was===to) return false;
+  act.push([k,was]);
+  if(to) g.marks[k]=to; else delete g.marks[k];
+  paintCell(cellOf(k));
+  return true;
+}
+/* The rest of a cell's row and column, inside its own box of the grid */
+function peers(b){
+  const a=b.dataset.a, x=b.dataset.b, ka=kind(rowOf(b)), kx=kind(colOf(b));
+  return [...$('lgrid').querySelectorAll('.cell')].filter(o=>o!==b &&
+    ((o.dataset.a===a && kind(colOf(o))===kx) || (o.dataset.b===x && kind(rowOf(o))===ka)));
+}
+function tidyUp(b,act){
+  let n=0;
+  peers(b).forEach(o=>{ if(!g.marks[o.dataset.k] && put(o.dataset.k,1,act)) n++; });
+  return n;
+}
+function nextMark(was,how){
+  if(how==='tick') return 2;
+  if(how==='v') return was===2 ? 0 : 2;
+  if(how==='x') return was===1 ? 0 : 1;
+  if(how==='clear') return 0;
+  if(g.mode==='cross') return was===1 ? 0 : 1;
+  if(g.mode==='tick') return was===2 ? 0 : 2;
+  return (was+1)%3;
+}
+function mark(b,how){
+  if(g.state!=='board' || !b) return;
+  const k=b.dataset.k, to=nextMark(g.marks[k]||0,how), act=[];
+  if(!put(k,to,act)) return;
+  let note='', tone='', offer=false;
+  if(to===2){
+    const two=peers(b).some(o=>g.marks[o.dataset.k]===2);
+    if(two){ note='Two ✓ in one row or column can’t both be right. Check again!'; tone='bad'; }
+    else if(g.tidy){
+      const n=tidyUp(b,act);
+      if(n) note=`Tidied up: ${FF.plural(n,'box','boxes')} crossed out.`;
+    }else if(peers(b).some(o=>!g.marks[o.dataset.k])){ note='The rest of its row and column must be ✗.'; offer=true; }
+  }
+  g.undo.push(act);
+  if(g.undo.length>80) g.undo.shift();
+  paintNote(note,tone,offer ? k : '');
+  paintTools();
+  FF.sfx('tap');
+  FF.announce(`${label(rowOf(b))} and ${label(colOf(b))}: ${STATES[to]}.${note ? ' '+note : ''}`);
+  saveGame();
+}
+function undo(){
+  if(g.state!=='board') return;
+  const act=g.undo.pop();
+  if(!act) return;
+  act.slice().reverse().forEach(([k,was])=>{ if(was) g.marks[k]=was; else delete g.marks[k]; paintCell(cellOf(k)); });
+  paintNote(`Undone: ${FF.plural(act.length,'box','boxes')} put back.`);
+  paintTools();
+  FF.announce($('gnote').textContent);
+  saveGame();
+}
+function tidyOffer(k){
+  const b=cellOf(k), act=[];
+  if(!b || g.marks[k]!==2) return;
+  const n=tidyUp(b,act);
+  if(!n) return;
+  g.undo.push(act);
+  paintNote(`Tidied up: ${FF.plural(n,'box','boxes')} crossed out.`);
+  paintTools();
+  FF.announce($('gnote').textContent);
+  b.focus({preventScroll:true});
+  saveGame();
+}
+function helpText(){
+  const how=FF.finePointer.matches ? ['Click','Right-click'] : ['Tap','Hold'];
+  if(g.mode==='cross') return `${how[0]} a box to mark ✗ (no). ${how[1]} a box for ✓ (yes).`;
+  if(g.mode==='tick') return `${how[0]} a box to mark ✓ (yes).`;
+  return `${how[0]} a box once for ✗ (no), twice for ✓ (yes). ${how[1]} it for ✓.`;
+}
+function paintNote(text,tone,offerKey){
+  const n=$('gnote');
+  n.textContent=text||helpText();
+  n.dataset.tone=tone||'';
+  if(offerKey){
+    const b=document.createElement('button');
+    b.type='button'; b.className='offer'; b.dataset.k=offerKey;
+    b.textContent='Cross them out';
+    n.appendChild(b);
+  }
+}
+function paintTools(){
+  $('tidy').setAttribute('aria-pressed',String(g.tidy));
+  $('undo').disabled=!g.undo.length;
+  document.querySelector(`input[name="mode"][value="${g.mode}"]`).checked=true;
+}
+/* Light up a cell's row and column names, so little fingers keep their place */
+function lightUp(b){
+  $('lgrid').querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));
+  if(!b) return;
+  const rh=$('lgrid').querySelector(`.rh[data-e="${b.dataset.a}"]`), ch=$('lgrid').querySelector(`.ch[data-e="${b.dataset.b}"]`);
+  if(rh) rh.classList.add('hl');
+  if(ch) ch.classList.add('hl');
+}
+function moveFrom(b,dr,dc){
+  let r=+b.dataset.r, c=+b.dataset.c;
+  const max=2*N();
+  while(true){
+    r+=dr; c+=dc;
+    if(r<0 || c<0 || r>=max || c>=max) return;
+    const o=$('lgrid').querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+    if(o){ o.focus(); return; }
+  }
+}
+
+/* ---------- clue cards ---------- */
+function buildClues(){
+  const c=g.c;
+  $('clues').innerHTML=factsOf(c).map((x,i)=>`<button class="clue${i?'':' crime'}" type="button" data-n="${i}" aria-pressed="false">`+
+    `<span class="c-n" aria-hidden="true">${i||'!'}</span><span class="c-t">${i?'':'<span class="c-tag">The crime</span>'}`+
+    `<span class="sr-only">${i?`Clue ${i}: `:'The crime: '}</span>${FF.esc(x.t)}</span></button>`).join('');
+  paintClues();
+}
+function paintClues(){
+  $('clues').querySelectorAll('.clue').forEach(b=>{
+    const used=g.used.includes(+b.dataset.n);
+    b.setAttribute('aria-pressed',String(used));
+    b.querySelector('.c-n').textContent = used ? '✓' : (+b.dataset.n||'!');
+  });
+}
+function toggleClue(n){
+  if(g.state!=='board' || n<0 || n>g.c.clues.length) return;
+  const k=g.used.indexOf(n);
+  if(k<0) g.used.push(n); else g.used.splice(k,1);
+  paintClues();
+  FF.sfx('flip');
+  FF.announce(`${n?`Clue ${n}`:'The crime card'}: ${k<0?'used':'not used yet'}.`);
+  saveGame();
+}
+const clueRef=n=>n ? `clue ${n}` : 'the crime card';
+function flashClue(n){
+  const card=$('clues').querySelector(`.clue[data-n="${n}"]`);
+  if(!card) return;
+  $('clues').querySelectorAll('.flash').forEach(x=>x.classList.remove('flash'));
+  card.classList.add('flash');
+  card.scrollIntoView({block:'nearest',behavior:FF.reduced.matches ? 'auto' : 'smooth'});
+  setTimeout(()=>card.classList.remove('flash'),2600);
+}
+function cluesText(){
+  return factsOf(g.c).map((x,i)=>`${i?`Clue ${i}`:'The crime'}: ${x.t}`).join(' ');
+}
+
+/* ---------- hints ---------- */
+/* A mark that doesn't fit the answer: the row a child should look at again */
+function firstMistake(){
+  const c=g.c;
+  for(const b of $('lgrid').querySelectorAll('.cell')){
+    const m=g.marks[b.dataset.k];
+    if(!m) continue;
+    const t=truth(c,rowOf(b),colOf(b));
+    if((m===2 && !t) || (m===1 && t)) return {a:rowOf(b),b:colOf(b)};
+  }
+  return null;
+}
+const marked=([a,b,want])=>(g.marks[keyOf(a,b)]||0)===(want||2);
+function hint(){
+  if(g.state!=='board' || g.hints>=MAX_HINTS) return;
+  const c=g.c;
+  let text, n;
+  const bad=firstMistake();
+  if(bad){
+    const find=fn=>c.clues.findIndex(fn)+1;     // 0, the crime card, if no clue fits
+    n=find(x=>mentions(x,bad.a) && mentions(x,bad.b)) || find(x=>mentions(x,bad.a)) || find(x=>mentions(x,bad.b));
+    const row=kind(bad.a)==='time' ? `the ${timeName(bad.a)} row` : `${CAST[bad.a].short}’s row`;
+    text=`One of your marks doesn’t fit. Look again at ${row}, and read ${clueRef(n)} again.`;
+  }else{
+    const h=c.hints.find(x=>!x.cells || !x.cells.every(marked));
+    n=h.c; text=h.t;
+  }
+  g.hints++;
+  /* The hint sits right under the card it points at */
+  clearHint();
+  const box=document.createElement('p');
+  box.className='note'; box.id='hint-box';
+  box.innerHTML=`<span class="label">Hint ${g.hints} of ${MAX_HINTS}</span>`;
+  box.appendChild(document.createTextNode(text));
+  /* Two columns of cards on a tablet: under the pair, so the rows stay whole */
+  const after = n && getComputedStyle($('clues')).display==='grid' ? Math.min(n+n%2,c.clues.length) : n;
+  $('clues').querySelector(`.clue[data-n="${after}"]`).after(box);
+  paintHintBtn();
+  flashClue(n);
+  box.scrollIntoView({block:'nearest',behavior:FF.reduced.matches ? 'auto' : 'smooth'});
+  FF.sfx('bonus');
+  FF.announce(`Hint ${g.hints}: ${text}`);
+  saveGame();
+}
+const clearHint=()=>{ const b=$('hint-box'); if(b) b.remove(); };
+function paintHintBtn(){
+  const left=MAX_HINTS-g.hints;
+  $('hint-btn').disabled=!left;
+  FF.setLabel($('hint-btn'),left ? `Hint (${left} left)` : 'No hints left');
+}
+
+function showBoard(){
+  FF.stopSpeech();
+  clearHint();
+  $('say-clues').hidden=!FF.canSpeak;
+  paintNote(); paintTools(); paintHintBtn(); paintClues();
+  setState('board',$('lgrid').querySelector('.cell'));
+  if(g.flash>=0){ const n=g.flash; g.flash=-1; setTimeout(()=>flashClue(n),300); }
+  saveGame();
+}
+
+/* ============================================================
+   ACCUSING
+   ============================================================ */
+function pickHTML(group,list){
+  return list.map(e=>`<input type="radio" name="${group}" id="pk-${group}-${e}" value="${e}"${g.pick[group]===e?' checked':''}/>`+
+    `<label class="pick" for="pk-${group}-${e}"><span class="e" aria-hidden="true">${pic(e)}</span>${FF.esc(label(e))}</label>`).join('');
+}
+function showAccuse(){
+  const c=g.c, n=N();
+  FF.stopSpeech();
+  [['who',c.people],['room',c.rooms],['time',c.times]].forEach(([group,list])=>{
+    const box=$('pick-'+group);
+    box.style.setProperty('--n',n);
+    box.innerHTML=pickHTML(group,list);
+  });
+  $('nudge').hidden=true;
+  paintAccuse();
+  setState('accuse',$('pick-who').querySelector('input:checked')||$('pick-who').querySelector('input'));
+}
+function paintAccuse(){
+  const p=g.pick, ready=!!(p.who && p.room && p.time!=null);
+  $('accuse').disabled=!ready;
+  FF.setLabel($('accuse'),ready ? `Accuse ${CAST[p.who].short}!` : 'Choose who, where and when');
+}
+function accuse(){
+  if(g.state!=='accuse') return;
+  const c=g.c, p=g.pick, thief=thiefOf(c), [room,time]=c.sol[thief];
+  if(!(p.who && p.room && p.time!=null)) return;
+  if(p.who===thief && p.room===room && p.time===time){ closeCase(); return; }
+  g.wrong++;
+  let text;
+  if(p.who!==thief){
+    text=`Not quite! ${CAST[p.who].name} has an alibi. Read the crime card again, then check your grid: who was spotted in ${theRoom(room)}?`;
+    g.flash=0;
+  }else if(p.room!==room){
+    text=`You’ve got the right suspect! But check where ${CAST[thief].short} was spotted. Read the crime card again.`;
+    g.flash=0;
+  }else{
+    text=`So close! The suspect and the room are right. Check the time: read ${clueRef(c.nudge.time)} again.`;
+    g.flash=c.nudge.time;
+  }
+  const box=$('nudge');
+  box.textContent=text; box.dataset.tone='bad'; box.hidden=false;
+  FF.sfx('no');
+  FF.announce(text);
+  FF.arm();
+  $('back-board').focus({preventScroll:true});
+  saveGame();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  Object.assign(g,{c:byId(settings.case),marks:{},used:[],hints:0,wrong:0,tidy:settings.level==='younger',mode:'cycle',done:false});
+  begin('story');
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{c:byId(saved.id),marks:Object.assign({},saved.marks),used:saved.used.slice(),hints:saved.hints,wrong:saved.wrong,
+    tidy:saved.tidy,mode:saved.mode,done:false});
+  settings.case=g.c.id;
+  begin(saved.state);
+}
+function begin(at){
+  g.live=true; g.undo=[]; g.pick={who:null,room:null,time:null}; g.flash=-1;
+  FF.closeAll();
+  FF.view('game');
+  buildGrid(); buildClues();
+  FF.unlock();
+  FF.keepAwake();
+  if(at==='story') showStory(); else showBoard();
+}
+function leaveGame(){
+  FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function closeCase(){
+  const c=g.c, thief=thiefOf(c), [room,time]=c.sol[thief];
+  const stars=1+(g.hints ? 0 : 1)+(g.wrong ? 0 : 1);
+  g.live=false; g.done=true;
+  settings.stars[c.id]=Math.max(settings.stars[c.id]||0,stars);
+  saved=null; store(); FF.letSleep();
+  $('final-sub').textContent=`${CAST[thief].name} ate the cookie in ${theRoom(room)} at ${timeName(time)}.`;
+  $('final-story').textContent=c.reveal;
+  $('final-stars').innerHTML=starsHTML(stars);
+  $('final-stars').setAttribute('aria-label',FF.plural(stars,'star','stars'));
+  $('final-why').textContent=stars===3 ? 'No hints, and right first time. A perfect case!' :
+    !g.hints ? 'No hints needed! Be right first time for the third star.' :
+    !g.wrong ? 'Right first time! Try the next case with no hints for all three stars.' :
+    'You cracked it! Try the next case with no hints for another star.';
+  $('frows').innerHTML=c.people.slice().sort((x,y)=>c.sol[x][1]-c.sol[y][1]).map(p=>
+    `<li${p===thief?' class="win"':''}><span class="face" aria-hidden="true">${CAST[p].e}</span>`+
+    `<span class="nm">${FF.esc(CAST[p].name)}${p===thief?'<span class="thief-tag">The cookie thief</span>':''}</span>`+
+    `<span class="where">${FF.esc(FF.cap(ROOMS[c.sol[p][0]].name))}, ${timeName(c.sol[p][1])}</span></li>`).join('');
+  const next=CASES[(CASES.indexOf(c)+1)%CASES.length];
+  $('again').dataset.next=next.id;
+  $('again').textContent = CASES.indexOf(c)===CASES.length-1 ? 'Back to case 1' : 'Next case';
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`Case closed! ${$('final-sub').textContent} ${FF.plural(stars,'star','stars')}.`);
+  FF.sfx('end');
+  FF.celebrate(['--t2','--t4','--t3']);
+}
+
+/* ============================================================
+   PRINTING
+   The case file and a blank grid, for detectives with paper
+   ============================================================ */
+function printCase(){
+  const c=g.c||byId(settings.case), n=c.people.length, no=caseNo(c);
+  const who=c.people.map(p=>`<tr><td class="pf">${CAST[p].e}</td><td class="pn"><b>${FF.esc(CAST[p].name)}</b></td><td>${FF.esc(CAST[p].about)}</td></tr>`).join('');
+  const cards=factsOf(c).map((x,i)=>`<div class="p-card pc-clue${i?'':' pc-crime'}"><b>${i?`Clue ${i}`:'The crime'}</b>${FF.esc(x.t)}</div>`).join('');
+  const head=e=>`<th class="pgc"><span>${FF.esc(label(e))}</span><i>${pic(e)}</i></th>`;
+  let grid=`<table class="pg"><thead><tr><th></th>${c.rooms.map(head).join('')}${c.times.map(head).join('')}</tr></thead><tbody>`;
+  c.people.concat(c.times).forEach((a,r)=>{
+    const cols = r<n ? 2*n : n;
+    grid+=`<tr><th class="pgr">${pic(a)} ${FF.esc(label(a))}</th>`;
+    for(let i=0;i<cols;i++){
+      const cls=[r===0?'pt':'',i===0?'pl':'',i===n-1||i===2*n-1?'pr':'',r===n-1||r===2*n-1?'pb':''].filter(Boolean).join(' ');
+      grid+=`<td${cls?` class="${cls}"`:''}></td>`;
+    }
+    if(r>=n) grid+=`<td class="pv" colspan="${n}"></td>`;
+    grid+='</tr>';
+  });
+  grid+='</tbody></table>';
+  FF.print(
+    `<section class="p-page">${FF.printHead(`Case ${no}: ${c.title}`,`Who Ate the Cookie? · ${c.level}`)}`+
+    `<p class="pc-story">${FF.esc(c.story)}</p><p class="pc-rule">${FF.esc(RULE)}</p>`+
+    `<table class="pc-who">${who}</table>`+
+    `<div class="p-grid" style="--cols:2">${cards}</div>`+
+    `<p class="p-foot">Cut out the clue cards if you like, and turn each one over when you’ve used it.</p></section>`+
+    `<section class="p-page">${FF.printHead(`Case ${no}: the logic grid`,'Who Ate the Cookie? · Family Fun')}`+
+    `<p class="p-note">✗ means “no” and ✓ means “yes”. Each row and column in a box has just one ✓. When you place a ✓, cross out the rest of its row and column.</p>`+
+    grid+
+    `<p class="pc-accuse">I accuse <span></span> in the <span></span> at <span></span>.</p>`+
+    `<p class="p-foot">Check your accusation on the screen: Make an accusation.</p></section>`);
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+const ARROWS={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
+const CELL_KEYS={x:'x',v:'v',o:'v',Backspace:'clear',Delete:'clear'};
+FF.keys({
+  map:{
+    story: {enter:'to-board',r:'say-story',p:'print-case'},
+    board: {enter:'go-accuse',h:'hint-btn',u:'undo',t:'tidy',r:'say-clues',s:'to-story'},
+    accuse:{enter:'accuse',b:'back-board',s:'to-story'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state!=='board') return false;
+    const cur=document.activeElement, onCell=!!cur && !!cur.classList && cur.classList.contains('cell');
+    if(onCell && ARROWS[k]){ e.preventDefault(); moveFrom(cur,...ARROWS[k]); return true; }
+    if(onCell && CELL_KEYS[k] && !e.shiftKey){ e.preventDefault(); if(!e.repeat) mark(cur,CELL_KEYS[k]); return true; }
+    if(/^[1-8]$/.test(k) && +k<=g.c.clues.length){ e.preventDefault(); if(!e.repeat) toggleClue(+k); return true; }
+    if(k==='c' && !e.shiftKey){ e.preventDefault(); if(!e.repeat) toggleClue(0); return true; }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+function paintCases(){
+  $('cases').innerHTML=CASES.map((c,i)=>{
+    const best=settings.stars[c.id]||0;
+    return `<input type="radio" name="case" id="case-${c.id}" value="${c.id}"${settings.case===c.id?' checked':''}/>`+
+      `<label class="case" for="case-${c.id}"><span class="c-num">${i+1}</span><span class="c-body"><span class="c-t">${FF.esc(c.title)}</span>`+
+      `<span class="c-d">${c.level} · ${c.people.length} suspects · ${c.clues.length+1} clue cards</span></span>`+
+      `<span class="stars" ${best?`aria-label="${FF.plural(best,'star','stars')}"`:'aria-hidden="true"'}>${best ? starsHTML(best) : ''}</span></label>`;
+  }).join('');
+  const total=Object.values(settings.stars).reduce((s,n)=>s+n,0), solved=Object.keys(settings.stars).length;
+  $('stars-hint').textContent = solved
+    ? `${FF.plural(solved,'case','cases')} closed on this device, with ${total} of ${CASES.length*3} stars.`
+    : 'Start with case 1 if you’re new to logic grids. The cases get harder as you go.';
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const c=byId(saved.id), n=Object.keys(saved.marks).length;
+  $('resume-score').textContent=`Case ${caseNo(c)}: ${c.title} · ${n ? `${FF.plural(n,'box','boxes')} marked` : 'Grid empty'}`;
+}
+function paintMenu(){
+  paintCases();
+  document.querySelector(`input[name="level"][value="${settings.level}"]`).checked=true;
+  $('level-hint').textContent=LEVELS[settings.level];
+  $('sw-sound').checked=settings.sound;
+  paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+$('cases').addEventListener('change',e=>{ if(e.target.name==='case'){ settings.case=e.target.value; store(); } });
+document.querySelectorAll('input[name="level"]').forEach(r=>r.addEventListener('change',()=>{ settings.level=r.value; $('level-hint').textContent=LEVELS[settings.level]; store(); }));
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('to-story').addEventListener('click',()=>{ if(g.live && g.state!=='story') showStory(); });
+$('to-board').addEventListener('click',()=>{ if(g.state==='story') showBoard(); });
+$('say-story').addEventListener('click',function(e){ FF.readAloud(this,storyText()); FF.backToMain(e); });
+$('say-clues').addEventListener('click',function(e){ FF.readAloud(this,cluesText()); FF.backToMain(e); });
+$('print-case').addEventListener('click',e=>{ printCase(); FF.backToMain(e); });
+
+let press=0, held=false, from=null;
+const grid=$('lgrid');
+grid.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.cell');
+  held=false; clearTimeout(press);
+  if(!b || e.pointerType==='mouse') return;
+  from={x:e.clientX,y:e.clientY};
+  press=setTimeout(()=>{ held=true; mark(b,'tick'); FF.vibrate(25); },480);
+});
+grid.addEventListener('pointermove',e=>{ if(from && Math.hypot(e.clientX-from.x,e.clientY-from.y)>10) clearTimeout(press); });
+['pointerup','pointercancel','pointerleave'].forEach(t=>grid.addEventListener(t,()=>{ clearTimeout(press); from=null; }));
+grid.addEventListener('click',e=>{
+  const b=e.target.closest('.cell');
+  if(!b) return;
+  if(held){ held=false; return; }      // a long press already placed its ✓
+  mark(b,'tap');
+});
+grid.addEventListener('contextmenu',e=>{
+  const b=e.target.closest('.cell');
+  if(!b) return;
+  e.preventDefault();
+  if(!held) mark(b,'tick');
+});
+grid.addEventListener('focusin',e=>lightUp(e.target.closest('.cell')));
+grid.addEventListener('focusout',()=>lightUp(null));
+grid.addEventListener('pointerover',e=>{ if(e.pointerType==='mouse') lightUp(e.target.closest('.cell')); });
+grid.addEventListener('pointerleave',()=>{ if(!grid.contains(document.activeElement)) lightUp(null); });
+$('gnote').addEventListener('click',e=>{ const b=e.target.closest('.offer'); if(b) tidyOffer(b.dataset.k); });
+document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener('change',()=>{ g.mode=r.value; paintNote(); saveGame(); }));
+$('tidy').addEventListener('click',e=>{
+  g.tidy=!g.tidy; paintTools();
+  paintNote(g.tidy ? 'Tidy is on: a ✓ crosses out the rest of its row and column.' : 'Tidy is off: you do the crossing out.');
+  FF.announce($('gnote').textContent);
+  saveGame(); FF.backToMain(e);
+});
+$('undo').addEventListener('click',e=>{ undo(); if($('undo').disabled) FF.backToMain(e); });
+$('clues').addEventListener('click',e=>{ const b=e.target.closest('.clue'); if(b) toggleClue(+b.dataset.n); });
+$('hint-btn').addEventListener('click',e=>{ hint(); FF.backToMain(e); });
+$('go-accuse').addEventListener('click',()=>{ if(g.state==='board') showAccuse(); });
+['who','room','time'].forEach(group=>$('pick-'+group).addEventListener('change',e=>{
+  const v=e.target.value;
+  g.pick[group] = group==='time' ? +v : v;
+  $('nudge').hidden=true;
+  paintAccuse();
+}));
+$('accuse').addEventListener('click',accuse);
+$('back-board').addEventListener('click',()=>{ if(g.state==='accuse') showBoard(); });
+$('again').addEventListener('click',()=>{ settings.case=$('again').dataset.next; store(); FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

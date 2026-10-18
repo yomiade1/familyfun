@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Switch-Sides Debate</title>
+<meta name="description" content="Argue for a light, friendly motion like “Pineapple belongs on pizza”, then swap sides and argue the opposite. The audience listens, takes notes and votes. For ages 12 to 99. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   SWITCH-SIDES DEBATE
+   Each side keeps its team colour all game; what changes is
+   the stance badge beside it: for, then against.
+   ============================================================ */
+.crest .k-t1{fill:var(--t1)}
+.crest .k-t2{fill:var(--t2)}
+.crest .k-line{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+
+/* The running order along the top */
+.order{width:100%;max-width:440px;list-style:none;display:grid;gap:6px}
+.order li{
+  min-width:0;min-height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  padding:3px 4px;border-radius:var(--r1);background:var(--surface);border:1px solid var(--line);
+  font-size:.6875rem;font-weight:800;line-height:1.25;text-align:center;color:var(--ink-2);
+  border-bottom:3px solid var(--tc,var(--line));
+}
+.order .o-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order .o-st{font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.625rem}
+.order li.o-swap{border:0;background:none;font-size:1.125rem;color:var(--gold);padding:0}
+.order li[data-state="done"]{opacity:.55}
+.order li[data-state="now"]{background:var(--tc-soft,var(--surface));border-color:var(--tc,var(--ink));color:var(--ink);box-shadow:inset 0 0 0 1px var(--tc,var(--ink))}
+.order li.o-swap[data-state="now"]{background:none;box-shadow:none;border:0;transform:scale(1.4)}
+
+/* For and against */
+.stance{
+  display:inline-block;padding:2px 10px;border-radius:var(--rf);font-size:.8125rem;font-weight:800;
+  letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;vertical-align:.1em;
+}
+.stance[data-s="for"]{background:var(--good-soft);color:var(--good);box-shadow:inset 0 0 0 1.5px var(--good)}
+.stance[data-s="against"]{background:var(--hot-soft);color:var(--hot);box-shadow:inset 0 0 0 1.5px var(--hot)}
+.roles{display:flex;flex-direction:column;gap:var(--s2)}
+.role{
+  display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--tc);border-radius:var(--r2);
+  font-size:1.0625rem;font-weight:800;
+}
+.role .r-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.role .r-then{font-size:.8125rem;font-weight:700;color:var(--ink-2);white-space:nowrap}
+
+.step h2 .stance{font-size:.6em;vertical-align:.25em;padding:.15em .6em}
+.motion-q{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:1.0625rem;line-height:1.35}
+
+/* The motion card: big enough to read from across the room */
+#s-motion .paper{position:relative;justify-content:center;min-height:12rem;padding-top:var(--s5)}
+#s-motion .paper-title{font-size:1.875rem}
+#s-motion .paper::after{
+  content:"”";position:absolute;right:var(--s4);bottom:-.35em;font-family:var(--serif);font-size:6rem;line-height:1;
+  color:var(--card-line);pointer-events:none;
+}
+
+/* Claim, reason, example */
+.coach{display:flex;flex-direction:column;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+.coach > div{display:grid;grid-template-columns:5.5em 1fr;gap:var(--s3);padding:var(--s2) var(--s4);border-top:1px solid var(--line)}
+.coach > div:first-child{border-top:0}
+.coach b{font-weight:800;color:var(--navy)}
+.coach .c-d{font-size:.875rem;color:var(--ink-2);line-height:1.4}
+.coach .c-s{display:block;font-weight:700;font-style:italic;color:var(--ink)}
+
+/* The big swap */
+.swap-art{display:flex;flex-direction:column;align-items:center;gap:var(--s3);padding:var(--s5) var(--s4);text-align:center;
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3)}
+.swap-art svg{width:min(200px,50vw);height:auto;display:block}
+.swap-art .big{font-size:2.25rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.swap-art.go svg{animation:spin 900ms var(--ease) 1}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.swap-art .verse{text-align:left;max-width:34ch}
+
+/* Votes */
+#s-vote{max-width:1100px;width:100%;margin:0 auto}
+.votes{display:grid;gap:var(--s3)}
+.vblock{padding:var(--s3) var(--s4) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.vblock h3{font-size:1.0625rem;font-weight:800;line-height:1.3}
+.vblock p{font-size:.875rem;color:var(--ink-2)}
+.vblock .srows{margin-top:var(--s3)}
+#v-changed .dot{display:none}
+#s-results{max-width:820px;width:100%;margin:0 auto}
+.award{display:flex;flex-direction:column;gap:var(--s2)}
+.award h3{font-size:1.0625rem;font-weight:800}
+.award .a-line{font-weight:800;color:var(--ink-2)}
+.kind{padding:var(--s3) var(--s4);background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r2)}
+.kind .label{display:block;margin-bottom:2px}
+
+/* Choosing a motion */
+.mgroup{display:flex;flex-direction:column;gap:var(--s1)}
+.mgroup h3{margin-top:var(--s2)}
+.mpick{
+  text-align:left;padding:var(--s2) var(--s3);min-height:44px;border-radius:var(--r1);cursor:pointer;
+  background:var(--sunken);border:1px solid transparent;font-size:.9375rem;font-weight:700;line-height:1.3;
+}
+.mpick[aria-current="true"]{border-color:var(--navy);background:var(--surface)}
+@media (hover:hover){ .mpick:hover{border-color:var(--line-strong);background:var(--surface)} }
+.own-row{display:flex;gap:var(--s2)}
+.own-row .btn{flex:none}
+.deck textarea.input{min-height:110px;font-size:.9375rem}
+.deck-btns{display:flex;flex-wrap:wrap;gap:0 var(--s1);margin:var(--s1) 0 0 calc(-1 * var(--s3))}
+.seg.wrap4{grid-template-columns:repeat(4,1fr)}
+
+@media (max-width:380px){
+  .role{padding:var(--s2) var(--s3)}
+  .swap-art .big{font-size:2rem}
+  .coach > div{grid-template-columns:4.8em 1fr;padding:var(--s2) var(--s3)}
+}
+@media (min-width:700px) and (min-height:600px){
+  .order{max-width:800px;gap:var(--s2)}
+  .order li{font-size:clamp(.875rem,.8vmin + 8px,1.125rem);padding:var(--s1) var(--s2);min-height:48px}
+  .order .o-st{font-size:clamp(.75rem,.5vmin + 8px,.9375rem)}
+  .order li.o-swap{font-size:1.5rem}
+  .stance{font-size:clamp(.875rem,.6vmin + 9px,1.125rem);padding:3px 12px}
+  .role{font-size:clamp(1.125rem,1.2vmin + 8px,1.5rem);padding:var(--s3) var(--s5)}
+  .role .r-then{font-size:clamp(.875rem,.6vmin + 9px,1.0625rem)}
+  .motion-q{font-size:clamp(1.125rem,1.4vmin + 8px,1.5rem)}
+  .coach > div{padding:var(--s2) var(--s5)}
+  .coach .c-d{font-size:clamp(.875rem,.6vmin + 9px,1.0625rem)}
+  .coach .c-s{font-size:clamp(1rem,.7vmin + 10px,1.1875rem)}
+  .swap-art{padding:var(--s6)}
+  #s-motion .paper{min-height:min(46vh,30rem)}
+  #s-motion .paper-title{font-size:clamp(2.25rem,6.6vmin,4.5rem)}
+  #s-motion .paper::after{font-size:clamp(7rem,16vmin,12rem)}
+  .swap-art svg{width:clamp(180px,28vmin,300px)}
+  .swap-art .big{font-size:clamp(2.5rem,6vmin,4rem)}
+  .vblock h3,.award h3{font-size:1.25rem}
+  .vblock p{font-size:1rem}
+  .kind{font-size:1.125rem}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .order{max-width:1240px}
+  .votes{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #s-speech .side,#s-prep .side{gap:var(--s3)}
+}
+@media (prefers-reduced-motion: reduce){ .swap-art.go svg{animation:none} }
+
+/* Printing */
+.p-motion{font-family:var(--serif);font-size:15pt;font-weight:700;line-height:1.25}
+.p-two{display:grid;grid-template-columns:1fr 1fr;gap:6pt 16pt}
+.p-sec{margin-top:9pt;break-inside:avoid;page-break-inside:avoid}
+.p-sec h2{font-size:12.5pt;font-weight:800;margin-bottom:3pt}
+.p-sec h3{font-size:10.5pt;font-weight:800;margin-top:5pt}
+.p-sec p,.p-sec li{font-size:10pt}
+.p-name{display:flex;gap:16pt;font-size:11pt;font-weight:700;margin-bottom:4pt}
+.p-name span{flex:1;border-bottom:.75pt solid #999}
+.p-box{display:inline-block;margin-right:14pt;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-12-up.html">&larr; Ages 12 and up</a>
+
+      <header class="masthead">
+        <!-- Two speech bubbles trading places -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <path class="k-t1" d="M14 14h52a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H38l-12 11v-11H14a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8z"/>
+          <path class="k-t2" d="M154 44h-52a8 8 0 0 0-8 8v26a8 8 0 0 0 8 8h28l12 11v-11h12a8 8 0 0 0 8-8V52a8 8 0 0 0-8-8z"/>
+          <path d="M22 30h36M22 40h26M110 60h36M110 70h26" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+          <path class="k-line" stroke="var(--gold)" d="M82 20q14 0 18 14M96 28l4 7 6-5"/>
+          <path class="k-line" stroke="var(--gold)" d="M86 80q-14 0-18-14M72 72l-4-7-6 5"/>
+        </svg>
+        <h1>Switch-Sides Debate</h1>
+        <p class="lede">Argue for a light, friendly motion, then swap sides and argue the opposite. The audience listens closely and votes.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Reasoning</li><li>Listening</li><li>Seeing the other view</li><li>Speaking up</li>
+        </ul>
+        <blockquote class="opening">
+          “Wherefore, my beloved brethren, let every man be swift to hear, slow to speak, slow to wrath.”
+          <cite>James 1:19</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Debate in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Sides</legend>
+        <div class="nlist" id="tlist"></div>
+        <p class="hint">A side can be one person or a small team. Everyone else is the audience.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Motions</legend>
+        <div class="seg wrap4" id="groups"></div>
+        <p class="hint" id="group-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Speaking time</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="secs" id="t60" value="60"/><label for="t60">1 minute</label>
+          <input type="radio" name="secs" id="t120" value="120"/><label for="t120">2 minutes</label>
+          <input type="radio" name="secs" id="t180" value="180"/><label for="t180">3 minutes</label>
+        </div>
+        <p class="hint" id="secs-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-prep">
+          <span class="sw-text">
+            <span class="sw-t">One minute to prepare</span>
+            <span class="sw-d">A timer and a few tips before each round, to plan a claim, a reason and an example.</span>
+          </span>
+          <input type="checkbox" id="sw-prep" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-rebut">
+          <span class="sw-text">
+            <span class="sw-t">Quick answers at the end</span>
+            <span class="sw-d" id="rebut-d"></span>
+          </span>
+          <input type="checkbox" id="sw-rebut" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A tick in the last five seconds and a buzz when time is up.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>Two speakers or two small teams</li>
+          <li>An audience to listen and vote, even just one person</li>
+          <li>Paper and pens for notes</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start the debate</button>
+      <div class="menu-links">
+        <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+        <button class="btn btn-quiet" type="button" id="print-open" aria-keyshortcuts="P">Print<kbd class="kb" aria-hidden="true">P</kbd></button>
+      </div>
+    </div>
+
+    <section class="deck" aria-labelledby="own-title">
+      <div class="deck-head"><h2 class="label" id="own-title"><label for="own">Our own motions</label></h2></div>
+      <p>One per line. Keep them light and kind, like “Socks with sandals are a good idea.”</p>
+      <textarea class="input" id="own" rows="4" maxlength="3000" spellcheck="true" style="margin-top:var(--s2)"></textarea>
+      <div class="deck-btns">
+        <button class="btn btn-quiet" type="button" id="own-save">Save to a file</button>
+        <button class="btn btn-quiet" type="button" id="own-open">Open a file</button>
+      </div>
+      <p class="hint" id="own-msg" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Debate</h1>
+    <button class="btn btn-quiet" type="button" id="open-tips" aria-keyshortcuts="T">Tips<kbd class="kb" aria-hidden="true">T</kbd></button>
+  </div>
+
+  <ol class="order" id="order" aria-label="Running order"></ol>
+
+  <div class="panel">
+    <!-- The motion -->
+    <section class="step" id="s-motion" aria-labelledby="motion-text" hidden>
+      <div class="paper hero">
+        <div class="paper-top"><span>The motion</span><span class="num" id="motion-group"></span></div>
+        <p class="paper-title" id="motion-text"></p>
+      </div>
+      <div class="side">
+        <div class="roles" id="roles"></div>
+        <p class="lead">After the first round, you swap and argue the opposite!</p>
+        <button class="btn btn-primary big" type="button" id="motion-go"><span class="bl">Start preparing</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="motion-new" aria-keyshortcuts="D"><span class="bl">A different one</span><kbd class="kb" aria-hidden="true">D</kbd></button>
+          <button class="btn btn-secondary" type="button" id="motion-choose" aria-keyshortcuts="C"><span class="bl">Choose</span><kbd class="kb" aria-hidden="true">C</kbd></button>
+        </div>
+        <button class="btn btn-quiet" type="button" id="coin" aria-keyshortcuts="O" style="align-self:center"><span class="bl">Toss a coin for who argues for first</span><kbd class="kb" aria-hidden="true">O</kbd></button>
+      </div>
+    </section>
+
+    <!-- Getting ready -->
+    <section class="step fill" id="s-prep" aria-labelledby="prep-title" hidden>
+      <div class="stage hero" style="--tc:var(--navy)">
+        <div class="timer" id="prep-timer" data-low="false"></div>
+      </div>
+      <div class="side">
+        <p class="kicker" id="prep-kicker"></p>
+        <h2 id="prep-title"></h2>
+        <p class="motion-q" id="prep-motion"></p>
+        <div class="coach" id="prep-coach"></div>
+        <button class="btn btn-primary big" type="button" id="prep-go"><span class="bl">We’re ready</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary" type="button" id="prep-pause" aria-keyshortcuts="P"><span class="bl">Pause</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+      </div>
+    </section>
+
+    <!-- A speech -->
+    <section class="step fill" id="s-speech" aria-labelledby="sp-title" hidden>
+      <div class="stage hero">
+        <div class="timer" id="sp-timer" data-low="false"></div>
+      </div>
+      <div class="side">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="sp-kicker"></span></p>
+        <h2 id="sp-title"></h2>
+        <p class="motion-q" id="sp-motion"></p>
+        <p class="lead" id="sp-hint"></p>
+        <div class="tip"><span class="label">Audience</span><span id="sp-listen"></span></div>
+        <button class="btn btn-team big" type="button" id="sp-main"><span class="bl">Start the clock</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary" type="button" id="sp-pause" aria-keyshortcuts="P"><span class="bl">Pause</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+      </div>
+    </section>
+
+    <!-- Swap! -->
+    <section class="step" id="s-swap" aria-labelledby="swap-title" hidden>
+      <div class="swap-art hero" id="swap-art">
+        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <path fill="none" stroke="var(--t1)" stroke-width="11" stroke-linecap="round" d="M24 52a38 38 0 0 1 64-24"/>
+          <path fill="var(--t1)" d="M98 14 100 46 70 36Z"/>
+          <path fill="none" stroke="var(--t2)" stroke-width="11" stroke-linecap="round" d="M96 68a38 38 0 0 1-64 24"/>
+          <path fill="var(--t2)" d="M22 106 20 74 50 84Z"/>
+        </svg>
+        <p class="big" id="swap-title">Swap sides!</p>
+        <p class="verse">“He that is first in his own cause seemeth just; but his neighbour cometh and searcheth him.” <cite>Proverbs 18:17</cite></p>
+      </div>
+      <div class="side">
+        <div class="roles" id="swap-roles"></div>
+        <p class="lead">Argue the other side as well as you can, as if you really believed it. Use the best points you heard!</p>
+        <button class="btn btn-primary big" type="button" id="swap-go"><span class="bl">Get ready</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- The vote -->
+    <section class="step single" id="s-vote" aria-labelledby="vote-title" hidden>
+      <h2 class="center" id="vote-title">Audience, time to vote!</h2>
+      <p class="lead center">Count the hands for each. Speakers can vote too, just not for themselves.</p>
+      <div class="votes">
+        <div class="vblock">
+          <h3>Best argument</h3>
+          <p>Which side made the single best point of the whole debate?</p>
+          <div class="srows" id="v-best"></div>
+        </div>
+        <div class="vblock">
+          <h3>Best in the other side’s shoes</h3>
+          <p>After the swap, who argued the opposite view most convincingly?</p>
+          <div class="srows" id="v-shoes"></div>
+        </div>
+        <div class="vblock">
+          <h3>Did anyone change their mind?</h3>
+          <p>Hands up if you think differently about the motion now.</p>
+          <div class="srows" id="v-changed"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="button" id="vote-go"><span class="bl">Show the results</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- Results and a kind ending -->
+    <section class="step single" id="s-results" aria-labelledby="res-title" hidden>
+      <h2 class="center" id="res-title">The results</h2>
+      <p class="motion-q center" id="res-motion"></p>
+      <div class="award"><h3>Best argument</h3><div class="bars" id="r-best"></div><p class="a-line" id="r-best-line"></p></div>
+      <div class="award"><h3>Best in the other side’s shoes</h3><div class="bars" id="r-shoes"></div><p class="a-line" id="r-shoes-line"></p></div>
+      <p class="lead" id="r-changed"></p>
+      <div class="kind"><span class="label">A kind ending</span>Each speaker tells someone on the other side the best point they made. Then shake hands or high-five!</div>
+      <button class="btn btn-primary" type="button" id="res-go"><span class="bl">We’ve said something kind</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+  </div>
+</main>
+
+<!-- ================= TIPS ================= -->
+<div class="scrim" id="tips" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tips-title">
+    <h2 id="tips-title">Tips for speakers</h2>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div class="coach" id="tips-coach"></div>
+      <h3 class="label">For the audience</h3>
+      <ul class="tips" id="tips-listen"></ul>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Back to the debate</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CHOOSE A MOTION ================= -->
+<div class="scrim" id="choose" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="choose-title">
+    <h2 id="choose-title">Choose a motion</h2>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div>
+        <label class="label" for="own-one">Or write your own</label>
+        <div class="own-row">
+          <input class="input" id="own-one" type="text" maxlength="100" autocomplete="off" placeholder="Like “Every house needs a dog.”"/>
+          <button class="btn btn-secondary" type="button" id="own-use">Use it</button>
+        </div>
+      </div>
+      <div id="mlist"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" data-close>Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PRINT ================= -->
+<div class="scrim" id="printer" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="printer-title">
+    <h2 id="printer-title">Print</h2>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <div>
+        <label class="switch" for="sw-p-cards">
+          <span class="sw-text">
+            <span class="sw-t">Motion cards</span>
+            <span class="sw-d" id="p-cards-d"></span>
+          </span>
+          <input type="checkbox" id="sw-p-cards" role="switch" checked/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-p-speak">
+          <span class="sw-text">
+            <span class="sw-t">Speaker sheets</span>
+            <span class="sw-d">One for each side: claim, reason and example for both rounds.</span>
+          </span>
+          <input type="checkbox" id="sw-p-speak" role="switch" checked/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-p-listen">
+          <span class="sw-text">
+            <span class="sw-t">Listening sheet</span>
+            <span class="sw-d">For the audience: the best points, and how they’ll vote.</span>
+          </span>
+          <input type="checkbox" id="sw-p-listen" role="switch" checked/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="hint">No printer? Write motions on slips of paper and draw one from a bowl. The tips and timers are all on the screen.</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="printer-go">Print</button>
+      <button class="btn btn-secondary" type="button" data-close>Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title">Well argued, everyone!</h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“Let every man be swift to hear, slow to speak, slow to wrath.” <cite>James 1:19</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Debate again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Two sides: one person each, or two small teams. Everyone else is the audience.</li>
+          <li>The screen deals a <b>motion</b>, like “Pineapple belongs on pizza.” One side argues <b>for</b> it and the other <b>against</b>.</li>
+          <li>Take a minute to prepare: a claim, a reason and an example.</li>
+          <li>Each side speaks while the clock runs. The audience listens and notes the best point.</li>
+          <li><b>Swap sides!</b> Now each side argues the opposite, as well as it can.</li>
+          <li>The audience votes for the best argument, and for the best in the other side’s shoes. Did anyone change their mind?</li>
+        </ol>
+        <h3 class="label">Debate kindly</h3>
+        <ul class="tips">
+          <li>Argue with the idea, never the person. No eye-rolling!</li>
+          <li>Let each speaker finish. Write your answer down instead of interrupting.</li>
+          <li>End by telling the other side their best point.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">A strong argument</h3>
+        <ul class="tips">
+          <li><b>Claim:</b> what you think, in one sentence.</li>
+          <li><b>Reason:</b> why. One strong reason beats three weak ones.</li>
+          <li><b>Example:</b> something real that shows it’s true.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Younger ones can join a team and give the example, or be the timekeeper.</li>
+          <li>Give newer speakers 1 minute and confident ones 3.</li>
+          <li>Write your own motions on the menu, and save them to a file.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button: start the clock, then next speech.</li>
+          <li><b>P</b> pauses the clock and <b>T</b> shows tips. Motion: <b>D</b> a different one, <b>C</b> choose, <b>O</b> toss a coin.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Light motions only: opinions about pizza and pets, never
+   about people.
+   ============================================================ */
+const MOTIONS={
+  food:['Pineapple belongs on pizza.','Breakfast is the best meal of the day.','Pancakes are better than waffles.',
+    'Ice cream is better in a cone than in a bowl.','Sandwiches taste better cut into triangles.','Leftovers taste better the next day.',
+    'Everyone should learn to cook a meal by age 12.','Popcorn is the best snack for a movie night.','Hot chocolate is better than lemonade.'],
+  school:['Books are better than films.','Homework should be optional.','School should start an hour later.',
+    'Every student should learn a musical instrument.','Handwriting matters more than typing.','A field trip teaches more than a week in class.',
+    'Maths is the most useful subject.','Recess should be twice as long.','Everyone should start a second language in kindergarten.'],
+  home:['Every family should have a weekly games night.','Chores should earn pocket money.','Bedtime should be the same on weekends as on school nights.',
+    'Kids should plan and cook dinner once a week.','Board games are better than video games.','It’s better to be the oldest child than the youngest.',
+    'A tidy room is worth the effort.','Phones should sleep outside bedrooms at night.','Road trips are better than flying.'],
+  animals:['Cats make better pets than dogs.','Every child should have a pet.','A goldfish is the perfect first pet.',
+    'Penguins are the best birds.','It would be better to be a bird than a fish.','Farm animals are more fun than zoo animals.',
+    'Dogs should be allowed in restaurants.','Bugs are more amazing than big animals.','Every school should have a class pet.'],
+  whatif:['It would be better to fly than to be invisible.','Visiting the past would be better than visiting the future.',
+    'Talking to animals would be better than speaking every language.','A robot that does chores would make life better.',
+    'It would be better to be a giant than to be tiny.','A screen-free day every week would make us happier.',
+    'The countryside is a better place to live than the city.','A year living on the moon would be worth it.','Summer all year round would be wonderful.'],
+  canada:['Winter is the best season.','Snow days should be spent outside.','Maple syrup is better than honey.',
+    'Camping is better than staying in a hotel.','Every Canadian should learn to skate.','Fall is more beautiful than spring.',
+    'Tobogganing is the best winter activity.','The moose would make a better national animal than the beaver.','Canoeing is the best way to spend a summer day.']
+};
+const GROUPS={
+  any:    {name:'Any',hint:'Any motion, dealt at random.'},
+  food:   {name:'Food',hint:'Pizza, pancakes and popcorn.'},
+  school: {name:'School',hint:'Books, homework and recess.'},
+  home:   {name:'Home',hint:'Chores, bedtimes and games nights.'},
+  animals:{name:'Animals',hint:'Pets, penguins and bugs.'},
+  whatif: {name:'What if',hint:'Flying, time travel and talking to animals.'},
+  canada: {name:'Canada',hint:'Snow, skating and maple syrup.'},
+  ours:   {name:'Ours',hint:'Your own motions, written below.'}
+};
+const COACH=[
+  ['Claim','Say what you think in one clear sentence.','“We believe that…”'],
+  ['Reason','Say why. One strong reason beats three weak ones.','“One reason is…”'],
+  ['Example','Show it’s true with something real.','“For example…”'],
+  ['Answer','Answer the other side kindly.','“Some people say… but…”']
+];
+const LISTEN=['Write down the best point you hear.','Did they give a claim, a reason and an example?',
+  'What would you say back to that?','Which words were the most convincing?',
+  'Was there a point you agreed with, even if you disagree?','Listen for a reason, not just an opinion.'];
+const SECS=[60,120,180];
+const SIDE_DEFAULT=['Blue side','Gold side'];
+const MAX_OWN=40, OWN_LEN=100;
+const BUILT=Object.keys(MOTIONS).flatMap(k=>MOTIONS[k]);
+const groupOf=m=>Object.keys(MOTIONS).find(k=>MOTIONS[k].includes(m)) || 'ours';
+const quote=m=>`“${m}”`;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='switchDebate';
+const settings={names:['',''],group:'any',secs:120,prep:true,rebut:true,sound:true,own:[],seen:[]};
+let saved=null;
+const g={live:false,state:'',sides:[],motion:'',secs:120,prep:true,rebut:true,first:0,pos:0,
+  votes:{best:[0,0],shoes:[0,0],changed:0},spoke:false,done:false};
+
+const answerSecs=s=>s===60 ? 30 : 60;
+/* The whole debate as a list of screens, rebuilt from the options */
+function flowOf(o){
+  const a=o.first, b=1-o.first, f=[{t:'motion'}];
+  if(o.prep) f.push({t:'prep',round:1});
+  f.push({t:'speech',side:a,stance:'for',round:1},{t:'speech',side:b,stance:'against',round:1},{t:'swap'});
+  if(o.prep) f.push({t:'prep',round:2});
+  f.push({t:'speech',side:a,stance:'against',round:2},{t:'speech',side:b,stance:'for',round:2});
+  if(o.rebut) f.push({t:'speech',side:a,stance:'against',round:3},{t:'speech',side:b,stance:'for',round:3});
+  f.push({t:'vote'},{t:'results'});
+  return f;
+}
+const cleanOwn=list=>[...new Set((Array.isArray(list) ? list : []).filter(m=>typeof m==='string')
+  .map(m=>m.trim().replace(/\s+/g,' ').slice(0,OWN_LEN)).filter(Boolean))].slice(0,MAX_OWN);
+const vote=v=>Number.isInteger(v) && v>=0 && v<=999;
+function validGame(d){
+  return !!d && Array.isArray(d.sides) && d.sides.length===2 && d.sides.every(s=>s && typeof s.name==='string' && s.name.trim() && s.name.length<=16) &&
+    typeof d.motion==='string' && !!d.motion.trim() && d.motion.length<=OWN_LEN+20 && SECS.includes(d.secs) &&
+    typeof d.prep==='boolean' && typeof d.rebut==='boolean' && (d.first===0 || d.first===1) &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<flowOf(d).length &&
+    !!d.votes && Array.isArray(d.votes.best) && d.votes.best.length===2 && d.votes.best.every(vote) &&
+    Array.isArray(d.votes.shoes) && d.votes.shoes.length===2 && d.votes.shoes.every(vote) && vote(d.votes.changed);
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,2,16);
+  settings.group=FF.oneOf(settings.group,Object.keys(GROUPS),'any');
+  settings.secs=FF.oneOf(+settings.secs,SECS,120);
+  settings.prep=settings.prep!==false;
+  settings.rebut=settings.rebut!==false;
+  settings.sound=settings.sound!==false;
+  settings.own=cleanOwn(settings.own);
+  settings.seen=Array.isArray(settings.seen) ? settings.seen.filter(m=>typeof m==='string').slice(-150) : [];
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={sides:g.sides.map(s=>({name:s.name})),motion:g.motion,secs:g.secs,prep:g.prep,rebut:g.rebut,first:g.first,pos:g.pos,
+    votes:{best:g.votes.best.slice(),shoes:g.votes.shoes.slice(),changed:g.votes.changed}};
+  store();
+}
+
+/* ============================================================
+   MOTIONS
+   ============================================================ */
+function pool(group){
+  if(group==='ours' && settings.own.length) return settings.own.slice();
+  if(group==='any' || group==='ours') return BUILT.concat(settings.own);
+  return MOTIONS[group].slice();
+}
+function dealMotion(not){
+  const p=pool(settings.group).filter(m=>m!==not);
+  const r=FF.deal(p,settings.seen);
+  settings.seen=r.seen.filter(m=>m!==r.order[0]).concat(r.order[0]).slice(-150);
+  store();
+  return r.order[0];
+}
+const groupName=m=>{ const k=groupOf(m); return k==='ours' ? 'Our own' : GROUPS[k].name; };
+
+/* ============================================================
+   THE DEBATE
+   motion → (prep) → for, against → swap → (prep) → against,
+   for → (answers) → vote → results
+   ============================================================ */
+const prepTimer=FF.timer($('prep-timer'),{ticks:5,onEnd:prepEnd});
+const spTimer=FF.timer($('sp-timer'),{ticks:5,onEnd:speechEnd});
+const flow=()=>flowOf(g);
+const here=()=>flow()[g.pos];
+const speeches=()=>flow().filter(s=>s.t==='speech');
+const stanceWord=s=>s==='for' ? 'For' : 'Against';
+const stanceHTML=s=>`<span class="stance" data-s="${s}">${stanceWord(s)}</span>`;
+/* Which way each side argues in a round */
+const stanceIn=(side,round)=>(side===g.first)===(round===1) ? 'for' : 'against';
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  paintOrder();
+}
+FF.mainButton=()=>{
+  const id={motion:'motion-go',prep:'prep-go',speech:'sp-main',swap:'swap-go',vote:'vote-go',results:'res-go'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+function paintOrder(){
+  const box=$('order'), f=flow(), cur=g.pos;
+  const items=[];
+  let cols=[];
+  f.forEach((s,k)=>{
+    if(s.t==='swap'){ items.push(`<li class="o-swap" data-state="${k<cur?'done':k===cur?'now':'next'}" aria-label="Swap sides">⇄</li>`); cols.push('auto'); return; }
+    if(s.t!=='speech') return;
+    const st = k<cur ? 'done' : k===cur ? 'now' : 'next';
+    const what = s.round===3 ? 'Answer' : stanceWord(s.stance);
+    items.push(`<li data-team="${s.side}" data-state="${st}"${st==='now'?' aria-current="step"':''}><span class="o-name">${FF.esc(g.sides[s.side].name)}</span><span class="o-st">${what}</span></li>`);
+    cols.push('minmax(0,1fr)');
+  });
+  box.innerHTML=items.join('');
+  box.style.gridTemplateColumns=cols.join(' ');
+  box.hidden = ['vote','results'].includes(here().t);
+}
+function showStep(){
+  prepTimer.stop(); spTimer.stop();
+  const s=here();
+  ({motion:showMotion,prep:showPrep,speech:showSpeech,swap:showSwap,vote:showVote,results:showResults})[s.t](s);
+}
+function advance(){
+  if(g.pos>=flow().length-1) return;
+  g.pos++;
+  saveGame();
+  showStep();
+}
+
+/* ---------- the motion ---------- */
+function rolesHTML(round,then){
+  return [0,1].map(k=>`<div class="role" data-team="${k}"><span class="r-name">${FF.esc(g.sides[k].name)}</span>`+
+    stanceHTML(stanceIn(k,round))+(then ? `<span class="r-then">then ${stanceWord(stanceIn(k,2)).toLowerCase()}</span>` : '')+'</div>').join('');
+}
+function showMotion(){
+  paintMotion();
+  FF.setLabel($('coin'),'Toss a coin for who argues for first');
+  FF.setLabel($('motion-go'), g.prep ? 'Start preparing' : 'Start the first speech');
+  setState('motion',$('motion-go'));
+  FF.announce(`The motion: ${g.motion}`);
+}
+function paintMotion(){
+  $('motion-text').textContent=g.motion;
+  $('motion-group').textContent=groupName(g.motion);
+  $('roles').innerHTML=rolesHTML(1,true);
+}
+function newMotion(m){
+  if(g.state!=='motion') return;
+  g.motion=m || dealMotion(g.motion);
+  saveGame(); paintMotion();
+  FF.sfx('flip');
+  FF.announce(`New motion: ${g.motion}`);
+}
+function tossCoin(){
+  if(g.state!=='motion') return;
+  g.first=Math.random()<.5 ? 0 : 1;
+  saveGame(); paintMotion(); paintOrder();
+  FF.sfx('flip');
+  const face=Math.random()<.5 ? 'Heads' : 'Tails';
+  FF.announce(`${face}! ${g.sides[g.first].name} will argue for it first.`);
+  FF.setLabel($('coin'),`${face}! ${g.sides[g.first].name} will argue for it first`);
+}
+
+/* ---------- getting ready ---------- */
+function coachHTML(round){
+  return COACH.filter((c,k)=>k<3 || round!==1).map(([t,d,s])=>`<div><b>${t}</b><span class="c-d">${d}<span class="c-s">${s}</span></span></div>`).join('');
+}
+function showPrep(s){
+  $('prep-kicker').textContent = s.round===1 ? 'Get ready · Round 1' : 'Get ready · Round 2';
+  $('prep-title').textContent = s.round===1 ? 'Plan your argument' : 'Now plan the other side';
+  $('prep-motion').textContent=quote(g.motion);
+  $('prep-coach').innerHTML=coachHTML(s.round);
+  FF.setLabel($('prep-go'), s.round===1 ? 'We’re ready: first speech' : 'We’re ready: round 2');
+  FF.setLabel($('prep-pause'),'Pause');
+  $('prep-pause').hidden=false;
+  setState('prep',$('prep-go'));
+  prepTimer.start(60);
+  FF.announce(`${$('prep-title').textContent}. One minute.`);
+}
+function prepEnd(){
+  if(g.state!=='prep') return;
+  FF.sfx('bonus');
+  $('prep-title').textContent='Time’s up! Ready?';
+  $('prep-pause').hidden=true;
+  FF.announce('Preparation time is up.');
+}
+function pausePrep(){
+  if(g.state!=='prep' || $('prep-pause').hidden) return;
+  if(prepTimer.paused()){ prepTimer.resume(); FF.setLabel($('prep-pause'),'Pause'); }
+  else{ prepTimer.pause(); FF.setLabel($('prep-pause'),'Keep going'); }
+}
+
+/* ---------- a speech ---------- */
+function speechSecs(s){ return s.round===3 ? answerSecs(g.secs) : g.secs; }
+function showSpeech(s){
+  const list=speeches(), n=flow().slice(0,g.pos+1).filter(x=>x.t==='speech').length, side=g.sides[s.side];
+  $('s-speech').dataset.team=s.side;
+  $('sp-kicker').textContent=`Speech ${n} of ${list.length} · ${s.round===3 ? 'Quick answer' : 'Round '+s.round}`;
+  $('sp-title').innerHTML = s.round===3 ? `${FF.esc(side.name)}: answer back`
+    : `${FF.esc(side.name)}:${s.round===2 ? ' now' : ''} ${stanceHTML(s.stance)}`;
+  $('sp-motion').textContent=quote(g.motion);
+  $('sp-hint').textContent = s.round===1 ? 'Claim, reason, example. Speak clearly and look at your audience.'
+    : s.round===2 ? `You’re ${s.stance==='for'?'for':'against'} it now. Argue as if you really believe it!`
+    : `Answer the other side’s best point. You’re still ${s.stance==='for'?'for':'against'}. Try “Some people say… but…”`;
+  $('sp-listen').textContent=LISTEN[(n-1)%LISTEN.length];
+  g.spoke=false;
+  spTimer.show(speechSecs(s));
+  $('sp-timer').dataset.low='false';
+  $('sp-pause').hidden=true;
+  FF.setLabel($('sp-main'),'Start the clock');
+  setState('speech',$('sp-main'));
+  FF.announce(`${side.name}: ${s.round===3 ? 'answer back' : (s.round===2?'now ':'')+s.stance+' the motion'}. ${FF.plural(speechSecs(s),'second','seconds')}.`);
+}
+function nextLabel(){
+  const nxt=flow()[g.pos+1];
+  if(!nxt) return 'Next';
+  if(nxt.t==='swap') return 'Done: swap sides!';
+  if(nxt.t==='vote') return 'Done: time to vote';
+  return `Done: ${g.sides[nxt.side].name} next`;
+}
+function speechMain(){
+  if(g.state!=='speech') return;
+  if(!g.spoke){
+    g.spoke=true;
+    spTimer.start(speechSecs(here()));
+    FF.sfx('go');
+    $('sp-pause').hidden=false;
+    FF.setLabel($('sp-pause'),'Pause');
+    FF.setLabel($('sp-main'),nextLabel());
+    FF.announce('Clock started.');
+    return;
+  }
+  spTimer.stop();
+  FF.sfx('tap');
+  advance();
+}
+function speechEnd(){
+  if(g.state!=='speech') return;
+  FF.sfx('buzz'); FF.vibrate();
+  $('sp-pause').hidden=true;
+  $('sp-hint').textContent='Time’s up! Finish your sentence.';
+  FF.announce('Time’s up! Finish your sentence.');
+}
+function pauseSpeech(){
+  if(g.state!=='speech' || $('sp-pause').hidden) return;
+  if(spTimer.paused()){ spTimer.resume(); FF.setLabel($('sp-pause'),'Pause'); FF.announce('Clock running.'); }
+  else{ spTimer.pause(); FF.setLabel($('sp-pause'),'Keep going'); FF.announce('Clock paused.'); }
+}
+
+/* ---------- swap! ---------- */
+function showSwap(){
+  $('swap-roles').innerHTML=rolesHTML(2,false);
+  FF.setLabel($('swap-go'), g.prep ? 'Get ready' : 'Start round 2');
+  const art=$('swap-art');
+  art.classList.remove('go'); void art.offsetWidth; art.classList.add('go');
+  setState('swap',$('swap-go'));
+  FF.sfx('bonus');
+  FF.announce(`Swap sides! ${g.sides[0].name}: now ${stanceIn(0,2)}. ${g.sides[1].name}: now ${stanceIn(1,2)}.`);
+}
+
+/* ---------- the vote ---------- */
+const voteTeams=key=>g.sides.map((s,k)=>({name:s.name,get score(){ return g.votes[key][k]; },set score(v){ g.votes[key][k]=v; }}));
+function showVote(){
+  paintVotes();
+  setState('vote',$('v-best').querySelector('[data-d="1"]'));
+  FF.announce('Audience, time to vote.');
+}
+function paintVotes(){
+  FF.scoreRows($('v-best'),voteTeams('best'),saveVotes,['vote','votes']);
+  FF.scoreRows($('v-shoes'),voteTeams('shoes'),saveVotes,['vote','votes']);
+  const changed=[{name:'Hands up',get score(){ return g.votes.changed; },set score(v){ g.votes.changed=v; }}];
+  FF.scoreRows($('v-changed'),changed,saveVotes,['person','people']);
+}
+function saveVotes(){
+  const c=v=>Math.min(999,v);
+  g.votes.best=g.votes.best.map(c); g.votes.shoes=g.votes.shoes.map(c); g.votes.changed=c(g.votes.changed);
+  saveGame();
+}
+
+/* ---------- results ---------- */
+function awardLine(v){
+  if(!v[0] && !v[1]) return 'No votes this time.';
+  if(v[0]===v[1]) return `A tie, ${FF.plural(v[0],'vote','votes')} each!`;
+  const w=v[0]>v[1] ? 0 : 1;
+  return `${g.sides[w].name}, with ${FF.plural(v[w],'vote','votes')}.`;
+}
+function bars(box,v){
+  const max=Math.max(1,v[0],v[1]);
+  box.innerHTML=g.sides.map((s,k)=>`<div class="bar" data-team="${k}"><span class="b-name">${FF.esc(s.name)}</span><span class="b-track"><span class="b-fill"></span></span><span class="b-val">${v[k]}</span></div>`).join('');
+  [...box.children].forEach((row,k)=>requestAnimationFrame(()=>{ row.querySelector('.b-fill').style.width=(v[k]/max*100)+'%'; }));
+}
+function changedLine(){
+  const c=g.votes.changed;
+  return c ? `${FF.plural(c,'person','people')} changed their mind. That’s what careful listening can do!`
+    : 'Nobody changed their mind, and that’s fine. You understand the other side better now.';
+}
+function showResults(){
+  $('res-motion').textContent=quote(g.motion);
+  bars($('r-best'),g.votes.best); bars($('r-shoes'),g.votes.shoes);
+  $('r-best-line').textContent=awardLine(g.votes.best);
+  $('r-shoes-line').textContent=awardLine(g.votes.shoes);
+  $('r-changed').textContent=changedLine();
+  setState('results',$('res-go'));
+  FF.sfx('yes');
+  FF.announce(`Best argument: ${awardLine(g.votes.best)} Best in the other side’s shoes: ${awardLine(g.votes.shoes)} ${changedLine()}`);
+}
+
+/* ============================================================
+   PRINTING
+   ============================================================ */
+const lines=n=>`<div class="p-lines">${'<span></span>'.repeat(n)}</div>`;
+const VERSE='<p class="p-foot">James 1:19 · “Let every man be swift to hear, slow to speak, slow to wrath.”</p>';
+function cardsHTML(list){
+  let html='';
+  for(let i=0;i<list.length;i+=10){
+    html+=`<section class="p-page">${FF.printHead('Motion cards','Switch-Sides Debate · cut along the dashed lines')}<div class="p-grid" style="--cols:2;--card-h:46mm">`+
+      list.slice(i,i+10).map(m=>`<div class="p-card"><p class="p-motion">${FF.esc(m)}</p><p class="p-small" style="margin-top:6pt">${FF.esc(groupName(m))}</p></div>`).join('')+
+      '</div></section>';
+  }
+  return html;
+}
+function roundHTML(n){
+  return `<div class="p-sec"><h2>Round ${n}</h2><p><span class="p-box">☐ For</span><span class="p-box">☐ Against</span></p>`+
+    (n===2 ? `<h3>Their best point in round 1</h3>${lines(1)}` : '')+
+    `<h3>Claim: what we think</h3><p class="p-small">“We believe that…”</p>${lines(1)}`+
+    `<h3>Reason: why</h3><p class="p-small">“One reason is…”</p>${lines(2)}`+
+    `<h3>Example: something real</h3><p class="p-small">“For example…”</p>${lines(2)}`+
+    (n===2 ? `<h3>Our answer to their best point</h3><p class="p-small">“Some people say… but…”</p>${lines(1)}` : '')+'</div>';
+}
+function speakerHTML(name){
+  return `<section class="p-page">${FF.printHead('Speaker sheet','Switch-Sides Debate')}`+
+    `<div class="p-name">Side: <span>${FF.esc(name)}</span></div><div class="p-name">Motion: <span></span></div>`+
+    roundHTML(1)+roundHTML(2)+VERSE+'</section>';
+}
+function listenHTML(names){
+  const rows=[`${names[0]}: for`,`${names[1]}: against`,`${names[0]}: against`,`${names[1]}: for`]
+    .concat(settings.rebut ? [`${names[0]}: answer`,`${names[1]}: answer`] : []);
+  return `<section class="p-page">${FF.printHead('Listening sheet','Switch-Sides Debate')}`+
+    '<div class="p-name">Listener: <span></span></div><div class="p-name">Motion: <span></span></div>'+
+    '<div class="p-sec"><table class="p-table"><thead><tr><th style="width:24%">Speech</th><th>The best point I heard</th><th style="width:15%">Claim, reason, example?</th></tr></thead><tbody>'+
+    rows.map(r=>`<tr><td>${FF.esc(r)}</td><td style="height:22mm"></td><td></td></tr>`).join('')+'</tbody></table></div>'+
+    `<div class="p-sec"><h2>My votes</h2><p><b>Best argument:</b> <span class="p-box">☐ ${FF.esc(names[0])}</span><span class="p-box">☐ ${FF.esc(names[1])}</span></p>`+
+    `<p style="margin-top:4pt"><b>Best in the other side’s shoes:</b> <span class="p-box">☐ ${FF.esc(names[0])}</span><span class="p-box">☐ ${FF.esc(names[1])}</span></p></div>`+
+    `<div class="p-sec"><h2>Did I change my mind?</h2><p><span class="p-box">☐ Yes</span><span class="p-box">☐ No</span> Why?</p>${lines(2)}</div>`+
+    VERSE+'</section>';
+}
+function printNow(){
+  const names=[0,1].map(k=>String(settings.names[k]||'').trim()||SIDE_DEFAULT[k]);
+  let html='';
+  if($('sw-p-cards').checked) html+=cardsHTML(pool(settings.group));
+  if($('sw-p-speak').checked) html+=names.map(speakerHTML).join('');
+  if($('sw-p-listen').checked) html+=listenHTML(names);
+  if(!html) return;
+  FF.closeDialog($('printer'));
+  FF.print(html);
+}
+function openPrinter(){
+  const n=pool(settings.group).length;
+  $('p-cards-d').textContent=`${FF.plural(n,'card','cards')} for ${settings.group==='any' ? 'every motion' : GROUPS[settings.group].name+' motions'}, ten to a page.`;
+  FF.openDialog($('printer'),$('printer-go'));
+}
+
+/* ============================================================
+   KEEPSAKE FILES: our own motions
+   ============================================================ */
+function ownMsg(t){ $('own-msg').textContent=t; if(t) FF.announce(t); }
+function saveOwn(){
+  if(!settings.own.length){ ownMsg('Write some motions first, one per line.'); return; }
+  const ok=FF.download(`our-motions-${FF.today()}.json`,JSON.stringify({game:'Switch-Sides Debate',version:1,motions:settings.own},null,2));
+  ownMsg(ok ? `Saved ${FF.plural(settings.own.length,'motion','motions')}. Keep the file somewhere safe.` : 'Sorry, this browser couldn’t save the file.');
+}
+async function openOwn(){
+  const text=await FF.openFile();
+  if(text==null) return;
+  let list=null;
+  try{ list=JSON.parse(text).motions; }catch(e){ list=null; }
+  if(!Array.isArray(list) || !cleanOwn(list).length){ ownMsg('That file doesn’t have any motions from this game.'); return; }
+  const before=settings.own.length;
+  settings.own=cleanOwn(settings.own.concat(list));
+  store(); paintOwn(); paintGroups();
+  ownMsg(`Added ${FF.plural(settings.own.length-before,'new motion','new motions')}.`);
+}
+function paintOwn(){ $('own').value=settings.own.join('\n'); }
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function sideNames(){ return [0,1].map(k=>String(settings.names[k]||'').trim().slice(0,16)||SIDE_DEFAULT[k]); }
+function newGame(){
+  Object.assign(g,{sides:sideNames().map(name=>({name})),secs:settings.secs,prep:settings.prep,rebut:settings.rebut,
+    first:0,pos:0,votes:{best:[0,0],shoes:[0,0],changed:0},done:false});
+  g.motion=dealMotion('');
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{sides:saved.sides.map(s=>({name:s.name})),motion:saved.motion,secs:saved.secs,prep:saved.prep,rebut:saved.rebut,
+    first:saved.first,pos:saved.pos,votes:{best:saved.votes.best.slice(),shoes:saved.votes.shoes.slice(),changed:saved.votes.changed},done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  showStep();
+}
+function leaveGame(){
+  prepTimer.stop(); spTimer.stop();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  if(g.state!=='results') return;
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const rows=g.sides.map(s=>({name:s.name,score:0}));
+  rows.forEach((r,k)=>{ r.score=g.votes.best[k]+g.votes.shoes[k]; });
+  const res=FF.finalRows($('frows'),rows,['vote','votes']);
+  $('final-sub').textContent=`${quote(g.motion)} Best argument: ${awardLine(g.votes.best)} Best in the other side’s shoes: ${awardLine(g.votes.shoes)}`;
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`Well argued, everyone! ${$('final-sub').textContent}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied || !res.top ? [0,1] : res.winners));
+}
+
+/* ---------- dialogs ---------- */
+function openTips(){
+  if(!g.live) return;
+  if(g.state==='speech') pauseIfRunning(spTimer,'sp-pause');
+  if(g.state==='prep') pauseIfRunning(prepTimer,'prep-pause');
+  $('tips-coach').innerHTML=coachHTML(2);
+  $('tips-listen').innerHTML=LISTEN.map(t=>`<li>${t}</li>`).join('');
+  FF.openDialog($('tips'),$('tips').querySelector('[data-close]'));
+}
+function pauseIfRunning(t,btn){ if(t.running()){ t.pause(); FF.setLabel($(btn),'Keep going'); } }
+function openChoose(){
+  if(g.state!=='motion') return;
+  const groups=Object.keys(MOTIONS).map(k=>[GROUPS[k].name,MOTIONS[k]]);
+  if(settings.own.length) groups.unshift(['Our own',settings.own]);
+  $('mlist').innerHTML=groups.map(([name,list])=>`<div class="mgroup"><h3 class="label">${FF.esc(name)}</h3>`+
+    list.map(m=>`<button class="mpick" type="button"${m===g.motion?' aria-current="true"':''}>${FF.esc(m)}</button>`).join('')+'</div>').join('');
+  $('own-one').value='';
+  FF.openDialog($('choose'),$('mlist').querySelector('[aria-current="true"]') || $('own-one'));
+}
+function useOwn(){
+  const m=$('own-one').value.trim().replace(/\s+/g,' ').slice(0,OWN_LEN);
+  if(!m){ $('own-one').focus(); return; }
+  settings.own=cleanOwn(settings.own.concat(m)); store();
+  FF.closeDialog($('choose'));
+  newMotion(m);
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    motion: {enter:'motion-go',d:'motion-new',c:'motion-choose',o:'coin',t:'open-tips'},
+    prep:   {enter:'prep-go',p:'prep-pause',t:'open-tips'},
+    speech: {enter:'sp-main',p:'sp-pause',t:'open-tips'},
+    swap:   {enter:'swap-go',t:'open-tips'},
+    vote:   {enter:'vote-go'},
+    results:{enter:'res-go'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  menu(k,e){
+    if(k!=='p') return false;
+    e.preventDefault();
+    if(!e.repeat){ $('print-open').focus({preventScroll:true}); openPrinter(); }
+    return true;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('tlist'), names:()=>settings.names, max:2, min:2, maxLen:16, teams:true,
+  count:()=>2, setCount:()=>{}, placeholder:k=>SIDE_DEFAULT[k], onChange:store, next:()=>$('start-btn')
+});
+function paintGroups(){
+  $('groups').innerHTML=Object.keys(GROUPS).map(k=>`<input type="radio" name="group" id="g-${k}" value="${k}"${k===settings.group?' checked':''}/><label for="g-${k}">${GROUPS[k].name}</label>`).join('');
+  const n=pool(settings.group).length;
+  $('group-hint').textContent = settings.group==='ours' && !settings.own.length
+    ? 'Write your own motions below first. Until then, any motion.'
+    : `${GROUPS[settings.group].hint} ${FF.plural(n,'motion','motions')}.`;
+}
+function paintHints(){
+  const a=answerSecs(settings.secs);
+  $('secs-hint').textContent=`Each speech is ${FF.plural(settings.secs/60,'minute','minutes')}. A whole debate takes about ${Math.round((4*settings.secs+(settings.rebut?2*a:0)+(settings.prep?120:0))/60)+3} minutes.`;
+  $('rebut-d').textContent=`After round 2, each side gets ${a===30?'30 seconds':'1 minute'} to answer the other side’s best point.`;
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const f=flowOf(saved), s=f[saved.pos], list=f.filter(x=>x.t==='speech');
+  const at = s.t==='speech' ? `Speech ${list.indexOf(s)+1} of ${list.length}` : {motion:'Choosing the motion',prep:'Getting ready',swap:'Swapping sides',vote:'Voting',results:'The results'}[s.t];
+  $('resume-score').textContent=`${quote(saved.motion)} · ${at}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="secs"][value="${settings.secs}"]`).checked=true;
+  $('sw-prep').checked=settings.prep;
+  $('sw-rebut').checked=settings.rebut;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintGroups(); paintHints(); paintResume(); paintOwn();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  ownMsg('');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+$('groups').addEventListener('change',e=>{ if(e.target.name==='group'){ settings.group=e.target.value; store(); paintGroups(); $('g-'+settings.group).focus(); } });
+document.querySelectorAll('input[name="secs"]').forEach(r=>r.addEventListener('change',()=>{ settings.secs=+r.value; paintHints(); store(); }));
+$('sw-prep').addEventListener('change',e=>{ settings.prep=e.target.checked; paintHints(); store(); });
+$('sw-rebut').addEventListener('change',e=>{ settings.rebut=e.target.checked; paintHints(); store(); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('own').addEventListener('input',e=>{ settings.own=cleanOwn(e.target.value.split('\n')); store(); paintGroups(); });
+$('own').addEventListener('blur',paintOwn);
+$('own-save').addEventListener('click',saveOwn);
+$('own-open').addEventListener('click',openOwn);
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('print-open').addEventListener('click',openPrinter);
+$('printer-go').addEventListener('click',printNow);
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-tips').addEventListener('click',openTips);
+$('motion-go').addEventListener('click',()=>{ if(g.state==='motion') advance(); });
+$('motion-new').addEventListener('click',e=>{ newMotion(); FF.backToMain(e); });
+$('motion-choose').addEventListener('click',openChoose);
+$('coin').addEventListener('click',e=>{ tossCoin(); FF.backToMain(e); });
+$('mlist').addEventListener('click',e=>{ const b=e.target.closest('.mpick'); if(!b) return; FF.closeDialog($('choose')); newMotion(b.textContent); });
+$('own-use').addEventListener('click',useOwn);
+$('own-one').addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); useOwn(); } });
+$('prep-go').addEventListener('click',()=>{ if(g.state==='prep'){ prepTimer.stop(); advance(); } });
+$('prep-pause').addEventListener('click',e=>{ pausePrep(); FF.backToMain(e); });
+$('sp-main').addEventListener('click',speechMain);
+$('sp-pause').addEventListener('click',e=>{ pauseSpeech(); FF.backToMain(e); });
+$('swap-go').addEventListener('click',()=>{ if(g.state==='swap') advance(); });
+$('vote-go').addEventListener('click',()=>{ if(g.state==='vote') advance(); });
+$('res-go').addEventListener('click',finish);
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

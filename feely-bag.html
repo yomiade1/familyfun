@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Mystery Feely Bag</title>
+<meta name="description" content="Reach into the bag without peeking, say how it feels, and guess what it is before you pull it out. Then the grown-ups try it blindfolded. For ages 3 to 7. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   MYSTERY FEELY BAG
+   A picture for every describing word, so children who can't
+   read yet can tap the words they say. Objects are drawn in
+   their own colours; the words in the navy line style of the
+   other learning games.
+   ============================================================ */
+
+/* Picture parts for the describing words */
+.i-line{fill:var(--surface);stroke:var(--navy);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.i-thin{fill:none;stroke:var(--navy);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.i-solid{fill:var(--navy)}
+.i-rock{fill:#bdb5a8;stroke:var(--navy);stroke-width:4;stroke-linejoin:round}
+.i-gap{fill:none;stroke:var(--surface);stroke-width:3;stroke-linecap:round}
+
+/* What's in the bag: tiles to tick on the start screen */
+.objs{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:var(--s2)}
+.obj{position:relative;min-width:0}
+.obj-btn{
+  position:relative;width:100%;height:100%;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;
+  padding:var(--s2) var(--s1);border-radius:var(--r2);cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);
+  font-size:.8125rem;font-weight:700;line-height:1.15;color:var(--ink-2);text-align:center;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.obj-btn svg{width:46px;height:46px;flex:none;transition:opacity var(--dur) var(--ease)}
+.obj-btn span{overflow-wrap:normal;hyphens:auto;-webkit-hyphens:auto;max-width:100%}
+.obj-btn[aria-pressed="false"] svg{opacity:.55}
+.obj-btn[aria-pressed="true"]{background:var(--card);border-color:var(--navy);color:var(--ink)}
+.obj-btn .tick{
+  position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:var(--rf);
+  display:flex;align-items:center;justify-content:center;font-size:.75rem;line-height:1;
+  border:2px solid var(--line-strong);color:transparent;
+}
+.obj-btn[aria-pressed="true"] .tick{background:var(--navy);border-color:var(--navy);color:var(--surface)}
+.obj-x{
+  position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:var(--rf);cursor:pointer;
+  background:var(--sunken);border:0;font-size:1rem;font-weight:800;line-height:1;color:var(--ink-2);
+}
+@media (hover:hover){ .obj-btn:hover{border-color:var(--line-strong)} .obj-btn[aria-pressed="true"]:hover{border-color:var(--navy)} }
+.add-row{display:flex;gap:var(--s2);margin-top:var(--s3)}
+.add-row .btn{flex:none}
+.files{display:flex;flex-wrap:wrap;gap:0 var(--s1);margin:var(--s1) 0 0 calc(-1 * var(--s3))}
+.sub-field{margin-top:var(--s3)}
+
+/* A picture on a cream card, like the printed cards */
+.pic-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);
+  padding:var(--s4);text-align:center;
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r3);
+}
+.pic-card svg{display:block;width:min(230px,62vw);height:auto}
+.pic-card .pc-name{font-size:1.375rem;font-weight:800;color:var(--navy);line-height:1.2}
+.cover .scene{display:block;width:min(190px,52vw);height:auto}
+.who-name{font-size:2.25rem;font-weight:800;line-height:1.1;color:var(--tc-strong,var(--ink));text-wrap:balance}
+
+/* The describing words */
+.words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
+.wbtn{
+  position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:76px;padding:var(--s2) 2px;border-radius:var(--r2);cursor:pointer;
+  background:var(--surface);border:2px solid var(--line);
+  font-size:.9375rem;font-weight:800;line-height:1.1;color:var(--ink);
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.wbtn svg{width:40px;height:40px;flex:none}
+.wbtn:active{transform:scale(.96)}
+.wbtn[aria-pressed="true"]{background:var(--tc-soft,var(--card));border-color:var(--tc,var(--navy));box-shadow:inset 0 0 0 1px var(--tc,var(--navy))}
+@media (hover:hover){ .wbtn:hover{border-color:var(--line-strong)} .wbtn[aria-pressed="true"]:hover{border-color:var(--tc,var(--navy))} }
+.count-pill{
+  align-self:center;display:inline-flex;align-items:center;gap:var(--s2);padding:2px var(--s3);border-radius:var(--rf);
+  background:var(--surface);border:1px solid var(--line);font-size:.9375rem;font-weight:800;color:var(--ink-2);
+}
+.count-pill[data-on="true"]{border-color:var(--tc,var(--navy));color:var(--tc-strong,var(--ink))}
+.more{
+  display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);
+  background:var(--card);border:1.5px dashed var(--card-line);border-radius:var(--r2);
+  font-size:1.125rem;font-weight:800;line-height:1.3;
+}
+.more svg{width:44px;height:44px;flex:none}
+
+/* Which thing came out? */
+.objs.pick{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.objs.pick .obj-btn{min-height:76px;font-size:.75rem}
+.objs.pick .obj-btn svg{width:38px;height:38px}
+.objs.pick .obj-btn[aria-pressed="false"] svg{opacity:1}
+.answer{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.answer .btn{display:flex;align-items:center;justify-content:center;gap:var(--s2);min-height:72px;padding-left:var(--s2);padding-right:var(--s2);font-size:1.25rem;font-weight:800;white-space:nowrap}
+.answer .em{font-size:1.6em;line-height:1}
+.answer .kb{margin-left:var(--s1)}
+
+.stars{font-size:2rem;line-height:1;letter-spacing:.1em}
+.bar .b-name svg{width:24px;height:24px;vertical-align:-6px;margin-right:6px}
+.summary{display:flex;flex-direction:column;gap:var(--s2);font-size:1.0625rem;font-weight:700;line-height:1.4;text-align:center}
+
+@media (pointer:coarse){ .obj-x{width:36px;height:36px} }
+/* Phones: the thing that came out sits beside its name, so Yes and Not quite stay in view */
+@media (max-width:699px),(max-height:599px){
+  #reveal-card{flex-direction:row;gap:var(--s4);padding:var(--s3) var(--s4)}
+  #reveal-card svg{width:min(124px,34vw)}
+}
+@media (max-width:380px){
+  .words{gap:6px}
+  .wbtn{min-height:70px;font-size:.875rem}
+  .wbtn svg{width:34px;height:34px}
+  .who-name{font-size:2rem}
+  .answer .btn{font-size:1.0625rem;gap:var(--s1)}
+}
+@media (min-width:700px) and (min-height:600px){
+  .objs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+  .obj-btn{min-height:104px;font-size:.875rem}
+  .obj-btn svg{width:54px;height:54px}
+  .objs.pick{grid-template-columns:repeat(auto-fill,minmax(clamp(72px,9vmin,104px),1fr))}
+  .objs.pick .obj-btn{min-height:clamp(84px,10vmin,112px);font-size:clamp(.8125rem,.6vmin + 8px,1rem)}
+  .objs.pick .obj-btn svg{width:clamp(40px,5.5vmin,60px);height:clamp(40px,5.5vmin,60px)}
+  .pic-card{padding:var(--s6);gap:var(--s3)}
+  .pic-card svg{width:clamp(220px,36vmin,400px)}
+  .pic-card .pc-name{font-size:clamp(1.5rem,3.4vmin,2.5rem)}
+  .cover .scene{width:clamp(200px,36vmin,380px)}
+  .who-name{font-size:clamp(2.5rem,6vmin,4.25rem)}
+  .words{gap:var(--s3)}
+  .wbtn{min-height:clamp(88px,14vmin,150px);font-size:clamp(1rem,1.4vmin + 6px,1.5rem);gap:var(--s1)}
+  .wbtn svg{width:clamp(44px,8.5vmin,92px);height:clamp(44px,8.5vmin,92px)}
+  .answer .btn{min-height:clamp(72px,10vmin,96px);font-size:clamp(1.25rem,1.6vmin + 10px,1.75rem)}
+  .count-pill{font-size:clamp(1rem,1vmin + 8px,1.25rem);padding:var(--s1) var(--s4)}
+  .more{font-size:clamp(1.125rem,1.6vmin + 6px,1.625rem);padding:var(--s3) var(--s4)}
+  .more svg{width:clamp(44px,6vmin,64px);height:clamp(44px,6vmin,64px)}
+  .stars{font-size:clamp(2.25rem,5vmin,3.5rem)}
+  .bar .b-name svg{width:32px;height:32px;vertical-align:-9px}
+  .summary{font-size:clamp(1.125rem,2vmin,1.5rem)}
+  #s-words{max-width:860px;width:100%;margin:0 auto}
+}
+/* Landscape: the words take the left side; the pictures stay a sensible size */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  #s-feel{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
+  .pic-card svg{width:clamp(220px,min(34vw,52vh),440px)}
+}
+@media print{
+  /* The page may be in dark mode; paper is always light */
+  #print-area .i-line{fill:#fff;stroke:#1f3a5f}
+  #print-area .i-thin{stroke:#1f3a5f}
+  #print-area .i-solid{fill:#1f3a5f}
+  #print-area .i-rock{stroke:#1f3a5f}
+  #print-area .i-gap{stroke:#fff}
+}
+.p-pic{width:12mm;height:12mm;display:block}
+.p-word svg{width:24mm;height:24mm;display:block;margin:0 auto 3mm}
+.p-word b{font-size:20pt;font-weight:800}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-3-7.html">&larr; Ages 3 to 7</a>
+
+      <header class="masthead">
+        <!-- A hand reaching into a spotty pillowcase -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <ellipse cx="84" cy="35" rx="27" ry="6" fill="#24426b"/>
+          <g transform="rotate(26 99 28)">
+            <rect x="90" y="12" width="18" height="40" rx="9" fill="#efc29a" stroke="#a8724c" stroke-width="2"/>
+            <rect x="86.5" y="6" width="25" height="13" rx="4" fill="#e5484d" stroke="#a8323a" stroke-width="2"/>
+          </g>
+          <path d="M57 35C47 52 38 74 44 88 58 98 110 98 124 88 130 74 121 52 111 35Z" fill="#5b8fd0" stroke="#2f5d94" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M57 35Q84 43 111 35L114.6 43Q84 52 53.4 43Z" fill="#f2c230" stroke="#2f5d94" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M64 52c-3 8-6 16-6 26M104 52c3 8 6 16 6 26M84 54v10" fill="none" stroke="#3f74b8" stroke-width="2.5" stroke-linecap="round"/>
+          <g fill="#a9c6ec"><circle cx="72" cy="66" r="3.2"/><circle cx="96" cy="66" r="3.2"/><circle cx="84" cy="78" r="3.2"/><circle cx="64" cy="86" r="3.2"/><circle cx="104" cy="86" r="3.2"/></g>
+          <text x="20" y="62" font-size="32" font-weight="800" fill="#e5484d" font-family="Nunito, system-ui, sans-serif" transform="rotate(-14 20 62)">?</text>
+          <text x="134" y="80" font-size="26" font-weight="800" fill="#8e5bd0" font-family="Nunito, system-ui, sans-serif" transform="rotate(12 134 80)">?</text>
+        </svg>
+        <h1>Mystery Feely Bag</h1>
+        <p class="lede">Reach into the bag without peeking. Say how it feels, then guess what it is before you pull it out!</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Describing words</li><li>The senses</li><li>Using clues</li>
+        </ul>
+        <blockquote class="opening">
+          “I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works; and that my soul knoweth right well.”
+          <cite>Psalm 139:14</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Game in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Players</legend>
+        <div class="nlist two" id="plist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-player">+ Add a player</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Turns each</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="each" id="e1" value="1"/><label for="e1">1</label>
+          <input type="radio" name="each" id="e2" value="2"/><label for="e2">2</label>
+          <input type="radio" name="each" id="e3" value="3"/><label for="e3">3</label>
+        </div>
+        <p class="hint" id="each-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>What’s in the bag?</legend>
+        <div class="objs" id="objs" role="group" aria-label="Things in the bag"></div>
+        <div class="add-row">
+          <label class="sr-only" for="own">Something else in the bag</label>
+          <input class="input" id="own" type="text" maxlength="20" placeholder="Add something else" autocomplete="off" spellcheck="false" enterkeyhint="done"/>
+          <button class="btn btn-secondary" type="button" id="own-add">Add</button>
+        </div>
+        <p class="hint" id="bag-hint" role="status"></p>
+        <div class="files">
+          <button class="btn btn-quiet" type="button" id="bag-save">Save the list</button>
+          <button class="btn btn-quiet" type="button" id="bag-open">Open a list</button>
+          <button class="btn btn-quiet" type="button" id="bag-print">Print a checklist</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Grown-ups’ round</legend>
+        <label class="switch" for="sw-adults">
+          <span class="sw-text">
+            <span class="sw-t">Blindfold round for grown-ups</span>
+            <span class="sw-d">At the end, the children choose something and the grown-ups guess it wearing a blindfold.</span>
+          </span>
+          <input type="checkbox" id="sw-adults" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <div class="sub-field" id="adults-field">
+          <div class="nlist" id="alist"></div>
+          <button class="btn btn-quiet add" type="button" id="add-adult">+ Add a grown-up</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read aloud</span>
+            <span class="sw-d">Every step is spoken, and each describing word is said when you tap it.</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A pop for each word and a cheer for a right guess.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>A pillowcase or a cloth bag</li>
+          <li>About ten safe things from around the house</li>
+          <li id="need-blindfold">A scarf or sleep mask for a blindfold</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start feeling</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Feely Bag</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- Whose turn: reach in, no peeking -->
+    <section class="step" id="s-turn" aria-labelledby="turn-title" hidden>
+      <div class="cover hero" id="turn-cover">
+        <div id="turn-pic" aria-hidden="true"></div>
+        <p class="who-name" id="turn-name"></p>
+      </div>
+      <div class="side">
+        <p class="kicker" id="turn-num"></p>
+        <h2 class="center" id="turn-title"></h2>
+        <p class="lead center" id="turn-lead"></p>
+        <p class="tip" id="turn-tip" hidden></p>
+        <button class="btn btn-primary big" type="button" id="turn-go"><span class="bl">I’m holding it</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary say-btn" type="button" id="say-turn" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+      </div>
+    </section>
+
+    <!-- How does it feel? -->
+    <section class="step" id="s-feel" aria-labelledby="feel-title" hidden>
+      <div class="top center">
+        <h2 id="feel-title"></h2>
+        <p class="lead" id="feel-lead"></p>
+      </div>
+      <div class="words hero" id="words" role="group" aria-label="Describing words"></div>
+      <div class="side">
+        <p class="count-pill" id="feel-count" data-on="false"></p>
+        <p class="more" id="more" aria-live="polite" hidden></p>
+        <button class="btn btn-secondary" type="button" id="say-more" aria-keyshortcuts="M"><span class="bl">Say more</span><kbd class="kb" aria-hidden="true">M</kbd></button>
+        <button class="btn btn-primary" type="button" id="feel-go"><span class="bl">Make your guess!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Guess out loud before pulling it out -->
+    <section class="step" id="s-guess" aria-labelledby="guess-title" hidden>
+      <div class="pic-card hero" id="guess-pic" aria-hidden="true"></div>
+      <div class="side">
+        <h2 class="center" id="guess-title"></h2>
+        <p class="lead center" id="guess-said"></p>
+        <p class="lead center" id="guess-lead"></p>
+        <button class="btn btn-primary big" type="button" id="guess-go"><span class="bl">Pull it out!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary say-btn" type="button" id="say-guess" aria-keyshortcuts="R"><span class="bl">Say it again</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+      </div>
+    </section>
+
+    <!-- Out it comes. Were you right? -->
+    <section class="step" id="s-reveal" aria-labelledby="reveal-title" hidden>
+      <div class="pic-card hero" id="reveal-card">
+        <div id="reveal-pic" aria-hidden="true"></div>
+        <p class="pc-name" id="reveal-name"></p>
+      </div>
+      <div class="side">
+        <h2 class="center" id="reveal-title"></h2>
+        <div id="reveal-which">
+          <p class="lead center" id="reveal-lead">What came out? Tap it.</p>
+          <div class="objs pick" id="pick" role="group" aria-label="What came out" style="margin-top:var(--s3)"></div>
+        </div>
+        <div class="answer">
+          <button class="btn btn-good" type="button" id="yes" aria-keyshortcuts="Y"><span class="em" aria-hidden="true">👍</span><span class="bl">Yes!</span><kbd class="kb" aria-hidden="true">Y</kbd></button>
+          <button class="btn btn-secondary" type="button" id="no" aria-keyshortcuts="N"><span class="em" aria-hidden="true">🤔</span><span class="bl">Not quite</span><kbd class="kb" aria-hidden="true">N</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stars -->
+    <section class="step" id="s-result" aria-labelledby="result-title" hidden>
+      <div class="cover hero" id="result-cover">
+        <p class="plus" id="result-plus" aria-hidden="true"></p>
+        <p class="stars" id="result-stars" aria-hidden="true"></p>
+        <h2 id="result-title"></h2>
+        <p class="lead" id="result-text"></p>
+      </div>
+      <div class="side">
+        <p class="hint center" id="result-why"></p>
+        <button class="btn btn-primary big" type="button" id="result-go"><span class="bl">Next</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- The words we used -->
+    <section class="step single" id="s-words" aria-labelledby="words-title" hidden>
+      <h2 class="center" id="words-title">Words we used</h2>
+      <div class="bars" id="bars"></div>
+      <div class="summary" id="summary"></div>
+      <div class="row">
+        <button class="btn btn-secondary say-btn" type="button" id="say-words" aria-keyshortcuts="R"><span class="bl">Read aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        <button class="btn btn-primary" type="button" id="finish"><span class="bl">See the stars</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Stars</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a count.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish the game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works.” <cite>Psalm 139:14</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>A grown-up secretly puts about ten safe things into a pillowcase, and ticks them on the start screen.</li>
+          <li>On your turn, reach into the bag and hold one thing. <b>No peeking!</b></li>
+          <li>Feel it all over and say how it feels: soft, bumpy, cold… Tap each word as you say it. Stuck? Tap <b>Say more</b> for a question.</li>
+          <li>Say your guess out loud, then pull it out. Were you right?</li>
+          <li>You get a star for describing and another for a right guess.</li>
+        </ol>
+        <h3 class="label">Grown-ups’ round</h3>
+        <ul class="tips">
+          <li>The children choose something and put it in the grown-up’s hands. The grown-up wears a blindfold.</li>
+          <li>Grown-ups must say <b>three things</b> before they guess. The children tap the words they hear.</li>
+          <li>If a grown-up guesses wrong, every child gets a star!</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Safe things for the bag</h3>
+        <ul class="tips">
+          <li>A grown-up checks every object first.</li>
+          <li>Nothing sharp, hot, breakable or very heavy, and nothing small enough to fit in a mouth: no coins, marbles, buttons or batteries.</li>
+          <li>Choose a mix: soft and hard, smooth and bumpy, heavy and light.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Little ones can say one word. Bigger ones can try for three, or even five!</li>
+          <li>Older children can fill the bag, or tap the words for younger ones.</li>
+          <li>For a challenge, describe it without saying what it’s used for.</li>
+          <li>No printer for the checklist? Write the words on scraps of paper, or use the words on the screen.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button on each screen.</li>
+          <li><b>R</b> says it again and <b>M</b> asks a question. <b>Y</b> and <b>N</b> answer “Were you right?”</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+/* A puffy outline: n bumps around a circle, for cotton and fluffy things */
+function puff(cx,cy,r,n,b){
+  let d='';
+  for(let k=0;k<=n;k++){
+    const a=k/n*Math.PI*2-Math.PI/2, x=(cx+r*Math.cos(a)).toFixed(1), y=(cy+r*Math.sin(a)).toFixed(1);
+    d+=k ? `A${b} ${b} 0 0 1 ${x} ${y}` : `M${x} ${y}`;
+  }
+  return d+'Z';
+}
+/* Safe household things, drawn in their own colours. a: the word before the name. */
+const OBJECTS=[
+  {id:'spoon',name:'spoon',svg:'<path d="M30 35 51 56" stroke="#5d6470" stroke-width="8" stroke-linecap="round"/><path d="M30 35 51 56" stroke="#cdd2da" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="22" cy="24" rx="11" ry="16" transform="rotate(-45 22 24)" fill="#cdd2da" stroke="#5d6470" stroke-width="2.5"/><ellipse cx="19" cy="21" rx="3.5" ry="7.5" transform="rotate(-45 19 21)" fill="#f4f6f9"/>'},
+  {id:'sock',name:'sock',svg:'<path d="M21 5H41V32L52 40C58 44 55 55 46 54 44 54 42 53 40 52L27 46C22 44 21 40 21 36Z" fill="#e5484d"/><path d="M21 5H41V12H21ZM21 18H41V22H21ZM21 27H41V31H21Z" fill="#fff"/><path d="M21 5H41V32L52 40C58 44 55 55 46 54 44 54 42 53 40 52L27 46C22 44 21 40 21 36Z" fill="none" stroke="#9e2a2e" stroke-width="2.5" stroke-linejoin="round"/>'},
+  {id:'orange',name:'orange',a:'an',svg:'<circle cx="32" cy="37" r="21" fill="#f1843a" stroke="#a9541c" stroke-width="2.5"/><path d="M20 31c2-5 6-8 10-9" stroke="#f9b27a" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#cf6a22"><circle cx="25" cy="40" r="1.4"/><circle cx="38" cy="45" r="1.4"/><circle cx="31" cy="50" r="1.4"/><circle cx="43" cy="33" r="1.4"/></g><path d="M32 16c0-4 1-7 4-9" stroke="#6b4a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M34 14c4-6 12-7 16-4-3 5-10 7-16 4Z" fill="#4fb35b" stroke="#2f7a3a" stroke-width="2" stroke-linejoin="round"/>'},
+  {id:'toothbrush',name:'toothbrush',svg:'<g transform="rotate(-35 32 32)"><rect x="4" y="34" width="42" height="8" rx="4" fill="#3d8fd6" stroke="#22598f" stroke-width="2.5"/><rect x="42.5" y="19" width="16" height="15" rx="2.5" fill="#fff" stroke="#6f9ec4" stroke-width="2"/><path d="M47 21v11M50.5 21v11M54 21v11" stroke="#9cc4e0" stroke-width="1.6"/><rect x="41" y="33" width="19" height="9" rx="3" fill="#3d8fd6" stroke="#22598f" stroke-width="2.5"/></g>'},
+  {id:'sponge',name:'sponge',svg:'<rect x="9" y="24" width="46" height="26" rx="4" fill="#f2c230" stroke="#a9861a" stroke-width="2.5"/><g fill="#d4a21c"><ellipse cx="18" cy="33" rx="2.6" ry="2"/><ellipse cx="30" cy="39" rx="3" ry="2.2"/><ellipse cx="44" cy="32" rx="2.2" ry="1.8"/><ellipse cx="21" cy="44" rx="2" ry="1.6"/><ellipse cx="46" cy="43" rx="2.8" ry="2"/><ellipse cx="36" cy="30" rx="1.6" ry="1.3"/></g><rect x="9" y="15" width="46" height="11" rx="3" fill="#4fb35b" stroke="#2f7a3a" stroke-width="2.5"/>'},
+  {id:'block',name:'wooden block',svg:'<path d="M32 8 54 19 32 30 10 19Z" fill="#ecc489"/><path d="M10 19 32 30V56L10 45Z" fill="#d6a15c"/><path d="M54 19 32 30V56L54 45Z" fill="#b9813f"/><path d="M14 29c5 2 9 4 14 7M14 38c5 2 9 4 14 7M36 36c5-2 10-5 14-7" stroke="#a8743a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M32 8 54 19V45L32 56 10 45V19ZM10 19 32 30 54 19M32 30V56" fill="none" stroke="#7d5128" stroke-width="2.5" stroke-linejoin="round"/>'},
+  {id:'ribbon',name:'ribbon',svg:'<path d="M29 35 20 56 26 53 29 58 33 37Z" fill="#e0609a" stroke="#a83b6e" stroke-width="2.5" stroke-linejoin="round"/><path d="M35 35 44 56 38 53 35 58 31 37Z" fill="#e0609a" stroke="#a83b6e" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 31C22 17 7 17 8 30 9 42 22 41 32 33Z" fill="#f07fb2" stroke="#a83b6e" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 31C42 17 57 17 56 30 55 42 42 41 32 33Z" fill="#f07fb2" stroke="#a83b6e" stroke-width="2.5" stroke-linejoin="round"/><rect x="27" y="26" width="10" height="12" rx="3.5" fill="#e0609a" stroke="#a83b6e" stroke-width="2.5"/>'},
+  {id:'cotton',name:'cotton ball',svg:`<path d="${puff(32,34,16,9,6.5)}" fill="#fff" stroke="#a9a196" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 34c3-4 8-4 11 0M30 42c3-3 7-3 9 0" stroke="#d3ccc1" stroke-width="2" fill="none" stroke-linecap="round"/>`},
+  {id:'key',name:'key',svg:'<path d="M31 28H57V36H53V43H47V36H43V41H37V36H31Z" fill="#e1b43c" stroke="#94701a" stroke-width="2.5" stroke-linejoin="round"/><path d="M7 32a12 12 0 1 0 24 0 12 12 0 1 0-24 0Zm7 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z" fill="#e1b43c" fill-rule="evenodd" stroke="#94701a" stroke-width="2.5"/>'},
+  {id:'pinecone',name:'pine cone',svg:'<path d="M32 13c0-4 1-7 4-9" stroke="#6b4a2a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="16" ry="23" fill="#8b5a2b" stroke="#5a3818" stroke-width="2.5"/><g fill="none" stroke="#c48a4c" stroke-width="2.5" stroke-linecap="round"><path d="M22 21q5 5 10 0q5 5 10 0"/><path d="M18 29q4.7 5 9.3 0q4.7 5 9.3 0q4.7 5 9.4 0"/><path d="M17 38q5 5 10 0q5 5 10 0q5 5 10 0"/><path d="M18 47q4.7 5 9.3 0q4.7 5 9.3 0q4.7 5 9.4 0"/><path d="M24 55q4 4 8 0q4 4 8 0"/></g>'},
+  {id:'teddy',name:'teddy bear',svg:'<g fill="#b07a45" stroke="#6e4522" stroke-width="2.5"><circle cx="19" cy="13" r="6"/><circle cx="45" cy="13" r="6"/><circle cx="16" cy="43" r="5.5"/><circle cx="48" cy="43" r="5.5"/><circle cx="23" cy="57" r="5"/><circle cx="41" cy="57" r="5"/><ellipse cx="32" cy="46" rx="14" ry="13"/><circle cx="32" cy="24" r="13"/></g><circle cx="19" cy="13" r="2.5" fill="#d9a873"/><circle cx="45" cy="13" r="2.5" fill="#d9a873"/><ellipse cx="32" cy="48" rx="8" ry="7" fill="#d9a873"/><ellipse cx="32" cy="28" rx="6.5" ry="5" fill="#e3c095"/><circle cx="26.5" cy="21" r="2" fill="#2b1d12"/><circle cx="37.5" cy="21" r="2" fill="#2b1d12"/><ellipse cx="32" cy="26.5" rx="2.4" ry="1.7" fill="#2b1d12"/>'},
+  {id:'apple',name:'apple',a:'an',svg:'<path d="M32 19c-6-4-20-4-22 10-2 13 8 28 16 28 3 0 4-2 6-2s3 2 6 2c8 0 18-15 16-28-2-14-16-14-22-10Z" fill="#e5484d" stroke="#9e2a2e" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 29c1-4 4-6 7-6" stroke="#f59a9d" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 19c0-5 1-9 4-12" stroke="#6b4a2a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M35 13c3-5 10-6 14-3-3 5-9 6-14 3Z" fill="#4fb35b" stroke="#2f7a3a" stroke-width="2" stroke-linejoin="round"/>'},
+  {id:'banana',name:'banana',svg:'<path d="M9 20C9 42 24 55 45 53 51 52 55 50 57 47L55 42C36 48 18 38 16 18Z" fill="#f2c230" stroke="#a9861a" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 27c4 12 15 20 30 21" stroke="#d4a21c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 19 11 12" stroke="#6b4a2a" stroke-width="5" stroke-linecap="round"/><path d="M56 45 60 47" stroke="#4a3a20" stroke-width="4" stroke-linecap="round"/>'},
+  {id:'ball',name:'ball',svg:'<circle cx="32" cy="32" r="22" fill="#d4e04a" stroke="#8a9420" stroke-width="2.5"/><path d="M15 17c8 7 10 23 1 31M49 16c-8 7-10 24-1 32" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>'},
+  {id:'mitten',name:'mitten',svg:'<path d="M20 49V24c0-10 6-16 14-16s14 6 14 16v8l5-6c3-3 8 0 6 4L48 46v3Z" fill="#3d8fd6" stroke="#22598f" stroke-width="2.5" stroke-linejoin="round"/><path d="M27 22h0M35 17h0M41 26h0M29 34h0M38 38h0" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><rect x="17" y="47" width="34" height="11" rx="3" fill="#f4f6f9" stroke="#22598f" stroke-width="2.5"/>'},
+  {id:'duck',name:'rubber duck',svg:'<path d="M8 36c4 2 8 1 12-1 8-3 22-4 30 0 6 3 7 10 4 15-4 6-14 8-24 8-14 0-24-8-22-22Z" fill="#f2c230" stroke="#a9861a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="22" r="12" fill="#f2c230" stroke="#a9861a" stroke-width="2.5"/><path d="M50 22c4-1 9 0 10 3-2 3-7 4-11 3" fill="#f1843a" stroke="#b35c1c" stroke-width="2.2" stroke-linejoin="round"/><circle cx="43" cy="19" r="2" fill="#2b1d12"/><path d="M22 41c6 4 14 4 20 0" stroke="#d4a21c" stroke-width="2.5" fill="none" stroke-linecap="round"/>'},
+  {id:'paper',name:'scrunched paper',a:'some',svg:'<path d="M12 20 24 10 34 15 46 9 55 22 50 33 56 45 44 55 32 50 20 56 9 44 14 33Z" fill="#f4f1ea" stroke="#8a8478" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 10 27 24 14 33M27 24 40 28 46 9M40 28 50 33M40 28 38 41 44 55M38 41 26 40 20 56M26 40 27 24M26 40 9 44M38 41 56 45" stroke="#b5ae9f" stroke-width="1.6" fill="none" stroke-linejoin="round"/>'},
+  {id:'book',name:'book',svg:'<path d="M12 14a6 6 0 0 1 6-6h32v40H18a6 6 0 0 0-6 6Z" fill="#8e5bd0" stroke="#583492" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 48h32v8H18a4 4 0 0 1 0-8Z" fill="#fff" stroke="#583492" stroke-width="2.5" stroke-linejoin="round"/><rect x="22" y="16" width="22" height="9" rx="2" fill="#f2c230"/><path d="M12 14V54" stroke="#583492" stroke-width="2.5"/>'}
+];
+const OBJ={};
+OBJECTS.forEach(o=>{ OBJ[o.id]=o; });
+const STARTER=['spoon','sock','orange','toothbrush','sponge','block','ribbon','cotton','key','pinecone'];
+
+/* The describing words, each with a picture */
+const WORDS=[
+  {id:'soft',   svg:'<path class="i-line" d="M17 46a10 10 0 0 1-1.5-19.9A14 14 0 0 1 42 21a11 11 0 0 1 8.5 16A9 9 0 0 1 47 46Z"/>'},
+  {id:'hard',   svg:'<path class="i-rock" d="M8 48 14 27 29 15 46 19 57 35 50 49Z"/><path class="i-thin" d="M29 15 32 32 14 27M32 32 50 49M32 32 57 35"/>'},
+  {id:'smooth', svg:'<ellipse class="i-line" cx="32" cy="36" rx="24" ry="15"/><path class="i-thin" d="M17 32c4-6 11-8 18-8"/>'},
+  {id:'bumpy',  svg:'<rect class="i-line" x="7" y="30" width="50" height="22" rx="3"/><circle class="i-line" cx="17" cy="27" r="6"/><circle class="i-line" cx="32" cy="27" r="6"/><circle class="i-line" cx="47" cy="27" r="6"/>'},
+  {id:'rough',  svg:'<path class="i-line" d="M7 52V30l5-7 5 7 5-7 5 7 5-7 5 7 5-7 5 7 5-7 5 7v22Z"/><g class="i-solid"><circle cx="16" cy="38" r="2"/><circle cx="26" cy="44" r="2"/><circle cx="36" cy="37" r="2"/><circle cx="46" cy="44" r="2"/><circle cx="21" cy="47" r="1.6"/><circle cx="41" cy="47" r="1.6"/></g>'},
+  {id:'squishy',svg:'<path class="i-line" d="M8 46c0-9 10-14 24-14s24 5 24 14c0 5-11 8-24 8S8 51 8 46Z"/><path class="i-thin" d="M32 7v17M25 17l7 7 7-7M5 40l4 3M59 40l-4 3"/>'},
+  {id:'cold',   svg:'<path class="i-thin" d="M32 7v50M10.3 19.5l43.4 25M10.3 44.5l43.4-25M26 9l6 6 6-6M26 55l6-6 6 6M9 27l8-2-2-8M55 37l-8 2 2 8M9 37l8 2-2 8M55 27l-8-2 2-8"/>'},
+  {id:'warm',   svg:'<circle class="i-line" cx="32" cy="32" r="11"/><path class="i-thin" d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/>'},
+  {id:'heavy',  svg:'<path class="i-thin" d="M24 26v-5a8 8 0 0 1 16 0v5" style="stroke-width:5"/><path class="i-line" d="M12 55 18 26h28l6 29Z"/><path class="i-thin" d="M6 60h52"/>'},
+  {id:'light',  svg:'<path class="i-line" d="M52 8C30 12 15 28 13 51c20-3 35-19 39-43Z"/><path class="i-thin" d="M9 56 42 20"/>'},
+  {id:'round',  svg:'<circle class="i-line" cx="32" cy="32" r="21"/>'},
+  {id:'long',   svg:'<rect class="i-line" x="3" y="27" width="58" height="10" rx="5" transform="rotate(-32 32 32)"/>'},
+  {id:'flat',   svg:'<path class="i-line" d="M6 38 18 29H58L46 38Z"/><path class="i-line" d="M6 38H46V44H6Z"/><path class="i-line" d="M46 38 58 29V35L46 44Z"/>'},
+  {id:'fluffy', svg:`<path class="i-line" d="${puff(32,32,19,11,6.6)}"/><path class="i-thin" d="M23 25l3 4M33 22l1 5M41 28l-3 3M26 38l4 1M37 37l1 5" style="stroke-width:2.5"/>`},
+  {id:'crinkly',svg:'<path class="i-line" d="M12 20 24 10 34 15 46 9 55 22 50 33 56 45 44 55 32 50 20 56 9 44 14 33Z"/><path class="i-thin" d="M24 10 27 24 14 33M27 24 40 28 46 9M40 28 38 41 44 55M38 41 26 40 20 56M26 40 27 24" style="stroke-width:2"/>'},
+  {id:'bendy',  svg:'<path class="i-thin" d="M14 56c0-22 8-32 30-32h10" style="stroke-width:12"/><path class="i-gap" d="M14 56c0-22 8-32 30-32h10" style="stroke-width:5"/>'}
+];
+const WORD={};
+WORDS.forEach(w=>{ WORD[w.id]=w; });
+
+/* "Say more": a question to help them find more words */
+const Q_SIZE='<rect class="i-line" x="5" y="18" width="32" height="32" rx="4"/><rect class="i-line" x="43" y="34" width="16" height="16" rx="3"/>';
+const Q_SHAKE='<path class="i-solid" d="M8 26h9l11-9v30l-11-9H8Z"/><path class="i-thin" d="M36 24a12 12 0 0 1 0 16M43 18a20 20 0 0 1 0 28M50 12a28 28 0 0 1 0 40"/>';
+const Q_HOME='<path class="i-line" d="M10 30 32 11 54 30V54H10Z"/><rect class="i-line" x="26" y="36" width="12" height="18"/>';
+const Q_CORNERS='<circle class="i-line" cx="19" cy="32" r="13"/><rect class="i-line" x="36" y="19" width="24" height="26" rx="2"/>';
+const QUESTIONS=[
+  {q:'Is it big or small?',svg:Q_SIZE},
+  {q:'Is it soft or hard?',svg:WORD.soft.svg},
+  {q:'Does it bend?',svg:WORD.bendy.svg},
+  {q:'Is it heavy or light?',svg:WORD.heavy.svg},
+  {q:'Is it round, or does it have corners?',svg:Q_CORNERS},
+  {q:'Is it smooth or bumpy?',svg:WORD.bumpy.svg},
+  {q:'Can you squeeze it?',svg:WORD.squishy.svg},
+  {q:'Does it feel cold or warm?',svg:WORD.cold.svg},
+  {q:'Give it a little shake. Does it make a sound?',svg:Q_SHAKE},
+  {q:'Where might we find it at home?',svg:Q_HOME}
+];
+
+/* Scenes for the big screens */
+const SCENE_BLINDFOLD='<svg class="scene" viewBox="0 0 120 100" focusable="false"><circle cx="60" cy="56" r="32" fill="#f0c49f" stroke="#a8724c" stroke-width="2.5"/><path d="M28 52c0-22 14-34 32-34s32 12 32 34c-6-9-18-14-32-14S34 43 28 52Z" fill="#6b4a2a"/><path d="M90 50l17-9-3 12 3 12-17-9Z" fill="#8e5bd0" stroke="#583492" stroke-width="2.5" stroke-linejoin="round"/><path d="M27 45Q60 41 93 45V59Q60 55 27 59Z" fill="#8e5bd0" stroke="#583492" stroke-width="2.5" stroke-linejoin="round"/><circle cx="41" cy="68" r="4.5" fill="#f19f9f" opacity=".7"/><circle cx="79" cy="68" r="4.5" fill="#f19f9f" opacity=".7"/><path d="M48 71q12 9 24 0" stroke="#7a4a2a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+const SPARKLE=(x,y,s,c)=>`<path d="M${x} ${y-s}C${x+s*.15} ${y-s*.15} ${x+s*.15} ${y-s*.15} ${x+s} ${y}C${x+s*.15} ${y+s*.15} ${x+s*.15} ${y+s*.15} ${x} ${y+s}C${x-s*.15} ${y+s*.15} ${x-s*.15} ${y+s*.15} ${x-s} ${y}C${x-s*.15} ${y-s*.15} ${x-s*.15} ${y-s*.15} ${x} ${y-s}Z" fill="${c}"/>`;
+let SCENE_BAG='', SCENE_THINK='', SCENE_OPEN='';
+function makeScenes(){
+  const bag=$('crest').innerHTML.replace(/<text[^]*?<\/text>/g,'');
+  SCENE_BAG=`<svg class="scene" viewBox="0 0 168 100" focusable="false">${$('crest').innerHTML}</svg>`;
+  SCENE_THINK=`<svg viewBox="0 0 168 110" focusable="false"><g transform="translate(-22 10)">${bag}</g>`+
+    '<path d="M118 6h38a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10h-20l-12 10 2-10h-8a10 10 0 0 1-10-10V16a10 10 0 0 1 10-10Z" fill="#fff" stroke="#2f5d94" stroke-width="2.5" stroke-linejoin="round"/>'+
+    '<text x="137" y="44" text-anchor="middle" font-size="36" font-weight="800" fill="#e5484d" font-family="Nunito, system-ui, sans-serif">?</text></svg>';
+  SCENE_OPEN=`<svg viewBox="0 0 168 110" focusable="false"><g transform="translate(0 10)">${bag}</g>`+
+    SPARKLE(36,26,9,'#f2c230')+SPARKLE(140,22,11,'#f2c230')+SPARKLE(150,58,6,'#e5484d')+SPARKLE(20,64,6,'#8e5bd0')+'</svg>';
+}
+const svg=(inner,label)=>`<svg viewBox="0 0 64 64" focusable="false"${label?` role="img" aria-label="${FF.esc(label)}"`:' aria-hidden="true"'}>${inner}</svg>`;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='feelyBag';
+const MAX_PLAYERS=6, MAX_ADULTS=3, MAX_OWN=20, OWN_LEN=20, EACH=[1,2,3], NEED=3;
+const settings={names:[],players:2,each:1,bag:STARTER.slice(),own:[],adultsOn:true,adultNames:[],adults:1,speak:true,sound:true};
+let saved=null;
+const g={live:false,state:'',players:[],adults:[],each:1,turns:0,pos:0,bag:[],left:[],words:{},right:0,kidTurns:0,adultTurns:0,
+  cur:{words:[],obj:'',q:-1,res:null},done:false};
+
+/* A thing in the bag: a starter id, or "x:" and a name the family typed */
+const isOwn=k=>typeof k==='string' && k.slice(0,2)==='x:' && k.trim().length>2 && k.length<=2+OWN_LEN;
+const validKey=k=>!!OBJ[k] || isOwn(k);
+const objName=k=>OBJ[k] ? OBJ[k].name : k.slice(2);
+function objSvg(k){
+  if(OBJ[k]) return OBJ[k].svg;
+  const ch=FF.esc((Array.from(k.slice(2).trim())[0]||'?').toUpperCase());
+  return '<rect x="8" y="8" width="48" height="48" rx="13" fill="#f2c230" stroke="#a9861a" stroke-width="2.5"/>'+
+    `<text x="32" y="44" text-anchor="middle" font-size="32" font-weight="800" fill="#4a3a10" font-family="Nunito, system-ui, sans-serif">${ch}</text>`;
+}
+/* "the sock", "the keys": "the" suits anything the family typed, one or many */
+const theName=k=>/^(the|my|our|a|an|some)\s/i.test(objName(k)) ? objName(k) : 'the '+objName(k);
+const cleanOwn=s=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,OWN_LEN);
+
+function validPeople(a,min,max){
+  return Array.isArray(a) && a.length>=min && a.length<=max &&
+    a.every(p=>p && typeof p.name==='string' && p.name.length<=16 && Number.isInteger(p.score) && p.score>=0);
+}
+function validGame(d){
+  return !!d && validPeople(d.players,1,MAX_PLAYERS) && validPeople(d.adults,0,MAX_ADULTS) &&
+    EACH.includes(d.each) && d.turns===d.players.length*d.each &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<=d.turns+d.adults.length &&
+    Array.isArray(d.bag) && d.bag.length<=OBJECTS.length+MAX_OWN && d.bag.every(validKey) &&
+    Array.isArray(d.left) && d.left.every(k=>d.bag.includes(k)) &&
+    !!d.words && typeof d.words==='object' && Object.keys(d.words).every(w=>!!WORD[w] && Number.isInteger(d.words[w]) && d.words[w]>=0) &&
+    Number.isInteger(d.right) && d.right>=0 && Number.isInteger(d.kidTurns) && d.kidTurns>=0 && d.kidTurns<=d.turns &&
+    Number.isInteger(d.adultTurns) && d.adultTurns>=0 && d.adultTurns<=d.adults.length;
+}
+function cleanBag(bag,own){
+  return [...new Set((Array.isArray(bag)?bag:[]).filter(k=>OBJ[k] || (isOwn(k) && own.includes(k.slice(2)))))];
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,MAX_PLAYERS,14);
+  settings.players=FF.int(settings.players,1,MAX_PLAYERS,2);
+  settings.each=FF.oneOf(+settings.each,EACH,1);
+  settings.own=[...new Set((Array.isArray(settings.own)?settings.own:[]).map(cleanOwn).filter(Boolean))].slice(0,MAX_OWN);
+  settings.bag=cleanBag(settings.bag,settings.own);
+  settings.adultsOn=settings.adultsOn!==false;
+  settings.adultNames=FF.names(settings.adultNames,MAX_ADULTS,14);
+  settings.adults=FF.int(settings.adults,1,MAX_ADULTS,1);
+  settings.speak=settings.speak!==false;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={players:g.players.map(p=>({name:p.name,score:p.score})),adults:g.adults.map(p=>({name:p.name,score:p.score})),
+    each:g.each,turns:g.turns,pos:g.pos,bag:g.bag.slice(),left:g.left.slice(),words:Object.assign({},g.words),right:g.right,
+    kidTurns:g.kidTurns,adultTurns:g.adultTurns};
+  store();
+}
+
+/* ============================================================
+   TURNS
+   turn → feel → guess → reveal → result, then the next turn.
+   Children first, then the grown-ups' blindfold round.
+   ============================================================ */
+const total=()=>g.turns+g.adults.length;
+const isAdult=()=>g.pos>=g.turns;
+const kid=()=>g.pos%g.players.length;
+const who=()=>isAdult() ? g.adults[g.pos-g.turns] : g.players[kid()];
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('open-scores').disabled = !['turn','result','words'].includes(name);
+  paintBoard();
+}
+function paintBoard(){
+  const a = g.state==='words' ? -1 : g.state==='result' ? g.cur.res.k : isAdult() ? -1 : kid();
+  FF.chips($('board'),g.players,a,['star','stars']);
+}
+FF.mainButton=()=>{
+  const id={turn:'turn-go',feel:'feel-go',guess:'guess-go',reveal:'yes',result:'result-go',words:'finish'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+/* Colour the screens for whoever is playing; grown-ups get plain screens */
+function tint(){
+  const t = isAdult() ? null : String(kid()%6);
+  ['s-turn','s-feel','s-guess','s-reveal','s-result'].forEach(id=>{
+    if(t==null) delete $(id).dataset.team; else $(id).dataset.team=t;
+  });
+}
+const speak=(text,o)=>{ if(settings.speak) FF.say(text,o); };
+
+function showTurn(){
+  FF.stopSpeech();
+  const p=who(), adult=isAdult();
+  g.cur={words:[],obj:'',q:-1,res:null};
+  tint();
+  let tip='';
+  if(!adult && g.bag.length && !g.left.length){
+    g.left=g.bag.slice();
+    tip='The bag is empty! Put everything back in and give it a shake.';
+  }
+  $('turn-pic').innerHTML = adult ? SCENE_BLINDFOLD : SCENE_BAG;
+  $('turn-name').textContent=p.name;
+  if(adult){
+    const k=g.pos-g.turns;
+    $('turn-num').textContent = g.adults.length>1 ? `Grown-ups’ round · ${k+1} of ${g.adults.length}` : 'Grown-ups’ round';
+    $('turn-title').textContent=`${p.name}, put on the blindfold!`;
+    $('turn-lead').textContent=`Children, choose something safe and put it in ${p.name}’s hands.`;
+    FF.setLabel($('turn-go'),'Blindfold on');
+    if(!k) FF.sfx('bonus');
+  }else{
+    $('turn-num').textContent=`Turn ${g.pos+1} of ${g.turns}`;
+    $('turn-title').textContent='Reach into the bag and hold one thing.';
+    $('turn-lead').textContent='No peeking!';
+    FF.setLabel($('turn-go'),'I’m holding it');
+  }
+  $('turn-tip').textContent=tip;
+  $('turn-tip').hidden=!tip;
+  $('say-turn').hidden=!FF.canSpeak;
+  setState('turn',$('turn-go'));
+  speak(turnText());
+  FF.announce(turnText());
+}
+function turnText(){
+  const p=who();
+  if(isAdult()) return `Grown-ups’ round! ${p.name}, put on the blindfold. Children, choose something safe and put it in ${p.name}’s hands.`;
+  return `${p.name}, it’s your turn! ${$('turn-tip').hidden ? '' : $('turn-tip').textContent+' '}Reach into the bag and hold one thing. No peeking!`;
+}
+
+function paintWords(){
+  const box=$('words');
+  if(!box.children.length){
+    box.innerHTML=WORDS.map(w=>`<button class="wbtn" type="button" data-w="${w.id}" aria-pressed="false">${svg(w.svg)}<span>${w.id}</span></button>`).join('');
+  }
+  [...box.children].forEach(b=>b.setAttribute('aria-pressed',String(g.cur.words.includes(b.dataset.w))));
+}
+function showFeel(){
+  if(g.state!=='turn') return;
+  FF.stopSpeech();
+  const p=who(), adult=isAdult();
+  $('feel-title').textContent = adult ? `${p.name}, how does it feel?` : 'How does it feel?';
+  $('feel-lead').textContent = adult ? `Say three things. Children, tap each word ${p.name} says.` : 'Tap each word as you say it.';
+  $('more').hidden=true;
+  paintWords(); paintCount();
+  setState('feel',$('words').firstElementChild);
+  speak(adult ? `${p.name}, how does it feel? Say at least three things before you guess. Children, tap each word you hear.`
+              : 'How does it feel? Tap each word as you say it.');
+}
+function paintCount(){
+  const n=g.cur.words.length, need=isAdult() ? Math.max(0,NEED-n) : 0;
+  $('feel-count').textContent = n ? `${FF.plural(n,'word','words')} so far` : 'No words yet';
+  $('feel-count').dataset.on=String(n>0);
+  $('feel-go').disabled = need>0;
+  FF.setLabel($('feel-go'), need ? `${FF.plural(need,'more word','more words')} first` : 'Make your guess!');
+}
+function toggleWord(id){
+  if(g.state!=='feel' || !WORD[id]) return;
+  const k=g.cur.words.indexOf(id);
+  if(k<0){ g.cur.words.push(id); FF.sfx('tap'); speak(id,{rate:.9}); }
+  else g.cur.words.splice(k,1);
+  paintWords(); paintCount();
+}
+function sayMore(){
+  if(g.state!=='feel') return;
+  g.cur.q=(g.cur.q+1)%QUESTIONS.length;
+  const q=QUESTIONS[g.cur.q];
+  $('more').innerHTML=svg(q.svg)+'<span></span>';
+  $('more').querySelector('span').textContent=q.q;
+  $('more').hidden=false;
+  if(FF.canSpeak) FF.say(q.q);
+}
+
+function feltLine(){
+  const w=g.cur.words;
+  return w.length ? `It feels ${FF.listNames(w)}.` : '';
+}
+function showGuess(){
+  if(g.state!=='feel' || $('feel-go').disabled) return;
+  FF.stopSpeech();
+  const p=who(), adult=isAdult();
+  $('guess-pic').innerHTML=SCENE_THINK;
+  $('guess-title').textContent = adult ? `${p.name}, make your guess!` : 'Make your guess!';
+  $('guess-said').textContent = feltLine() || 'Feel it all over. What could it be?';
+  $('guess-lead').textContent = 'What do you think it is? Say it out loud.';
+  FF.setLabel($('guess-go'), adult ? 'Take off the blindfold' : 'Pull it out!');
+  $('say-guess').hidden=!FF.canSpeak;
+  setState('guess',$('guess-go'));
+  speak(guessText());
+}
+function guessText(){
+  const p=who();
+  return `${isAdult() ? p.name+', make' : 'Make'} your guess! ${feltLine()} What do you think it is? Say it out loud.`;
+}
+
+function showReveal(){
+  if(g.state!=='guess') return;
+  FF.stopSpeech();
+  const p=who(), adult=isAdult();
+  /* Children pull from what's left; grown-ups might be holding anything */
+  const list = adult ? g.bag : g.left;
+  $('reveal-which').hidden=!list.length;
+  $('reveal-lead').textContent = adult ? 'Was it one of these? Tap it.' : 'What came out? Tap it.';
+  $('pick').innerHTML=list.map(k=>`<div class="obj"><button class="obj-btn" type="button" data-k="${FF.esc(k)}" aria-pressed="false">${svg(objSvg(k))}<span></span></button></div>`).join('');
+  [...$('pick').querySelectorAll('.obj-btn')].forEach((b,i)=>{ b.querySelector('span').textContent=objName(list[i]); });
+  $('reveal-title').textContent = adult ? `Was ${p.name} right?` : 'Pull it out! Were you right?';
+  paintReveal();
+  setState('reveal',$('yes'));
+  speak(adult ? `Take off the blindfold! Was ${p.name} right?` : 'Pull it out! Were you right?');
+}
+function paintReveal(){
+  const k=g.cur.obj;
+  $('reveal-pic').innerHTML = k ? svg(objSvg(k)) : SCENE_OPEN;
+  $('reveal-name').textContent = k ? FF.cap(objName(k)) : '';
+  $('reveal-name').hidden=!k;
+  $('pick').querySelectorAll('.obj-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));
+}
+function pick(k){
+  if(g.state!=='reveal') return;
+  g.cur.obj = g.cur.obj===k ? '' : k;
+  paintReveal();
+  if(g.cur.obj){ FF.sfx('tap'); speak(FF.cap(theName(k))+'!'); }
+}
+
+/* Stars: one for describing and one for a right guess. A grown-up who
+   guesses wrong gives every child a star instead. */
+function answer(right){
+  if(g.state!=='reveal') return;
+  FF.stopSpeech();
+  const adult=isAdult(), p=who(), name=p.name;
+  g.cur.words.forEach(w=>{ g.words[w]=(g.words[w]||0)+1; });
+  if(!adult && g.cur.obj){ const i=g.left.indexOf(g.cur.obj); if(i>=0) g.left.splice(i,1); }
+  let stars;
+  if(adult){
+    if(right) p.score++; else g.players.forEach(c=>{ c.score++; });
+    stars=1;
+  }else{
+    stars = right ? 2 : 1;
+    p.score+=stars;
+    if(right) g.right++;
+  }
+  g.cur.res={right,adult,name,stars,k:adult ? -1 : kid()};
+  if(adult) g.adultTurns++; else g.kidTurns++;
+  g.pos++;
+  saveGame();
+  showResult();
+  FF.sfx(right || adult ? 'yes' : 'bonus');
+}
+function showResult(){
+  const r=g.cur.res, k=g.cur.obj, felt=g.cur.words;
+  const it = k ? `It was ${theName(k)}!` : '';
+  const said = felt.length ? `You said it feels ${FF.listNames(felt)}.` : '';
+  let title, text, why;
+  if(r.adult){
+    title = r.right ? `${r.name} guessed it!` : `You tricked ${r.name}!`;
+    text = r.right ? `${it} A star for ${r.name}.` : `${it} A star for every child!`;
+    why = r.right ? 'Grown-ups get a star for a right guess.' : 'When a grown-up guesses wrong, every child gets a star.';
+  }else{
+    title = r.right ? `Yes! ${r.name} guessed it!` : `Good try, ${r.name}!`;
+    text = `${it} ${said}`;
+    why = r.right ? 'A star for describing, and a star for a right guess.' : 'A star for describing. Now you know how it feels!';
+  }
+  $('result-plus').textContent=`+${r.stars}`;
+  $('result-stars').textContent='⭐'.repeat(r.stars);
+  $('result-title').textContent=title;
+  $('result-text').textContent=text.trim();
+  $('result-text').hidden=!text.trim();
+  $('result-why').textContent=why;
+  FF.setLabel($('result-go'),nextLabel());
+  setState('result',$('result-go'));
+  speak(`${title} ${text}`);
+  FF.announce(`${title} ${text}`);
+}
+function nextLabel(){
+  if(g.pos>=total()) return 'See the words we used';
+  if(g.pos===g.turns) return 'On to the grown-ups’ round!';
+  return `Next: ${who().name}’s turn`;
+}
+function nextTurn(){
+  if(g.state!=='result') return;
+  if(g.pos>=total()) showWords(); else showTurn();
+}
+
+/* ---------- the words we used ---------- */
+function showWords(){
+  FF.stopSpeech();
+  const list=WORDS.map(w=>({id:w.id,svg:w.svg,n:g.words[w.id]||0})).filter(w=>w.n>0).sort((a,b)=>b.n-a.n).slice(0,8);
+  const box=$('bars');
+  box.innerHTML='';
+  const max=list.length ? list[0].n : 1;
+  list.forEach(w=>{
+    const row=document.createElement('div');
+    row.className='bar';
+    row.innerHTML=`<span class="b-name">${svg(w.svg)}<span>${w.id}</span></span><span class="b-track"><span class="b-fill" style="background:var(--navy)"></span></span><span class="b-val">${w.n}</span>`;
+    box.appendChild(row);
+    requestAnimationFrame(()=>{ row.querySelector('.b-fill').style.width=(w.n/max*100)+'%'; });
+  });
+  const lines=wordLines();
+  $('summary').innerHTML='';
+  lines.forEach(t=>{ const p=document.createElement('p'); p.textContent=t; $('summary').appendChild(p); });
+  $('say-words').hidden=!FF.canSpeak;
+  $('say-words').dataset.text=lines.join(' ');
+  setState('words',$('finish'));
+  speak(lines.join(' '));
+}
+function wordLines(){
+  const used=WORDS.filter(w=>g.words[w.id]>0);
+  if(!used.length) return ['No words tapped this time. Next time, tap a word each time you say one!'];
+  const out=[`You used ${FF.plural(used.length,'different describing word','different describing words')}!`];
+  const top=Math.max(...used.map(w=>g.words[w.id]));
+  const fav=used.filter(w=>g.words[w.id]===top).map(w=>`“${w.id}”`);
+  if(top>1) out.push(fav.length>1 ? `The favourites were ${FF.listNames(fav)}, said ${top} times each.` : `The favourite was ${fav[0]}: you said it ${top} times.`);
+  const not=WORDS.filter(w=>!g.words[w.id]).map(w=>w.id);
+  if(not.length && not.length<WORDS.length) out.push(`Next time, can you find something ${not.slice(0,2).join(' or ')}?`);
+  return out;
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const n=settings.players;
+  const players=FF.teamsFrom(settings.names,n,k=>`Player ${k+1}`);
+  const adults=settings.adultsOn ? FF.teamsFrom(settings.adultNames,settings.adults,k=>settings.adults>1 ? `Grown-up ${k+1}` : 'Grown-up') : [];
+  const bag=settings.bag.filter(validKey);
+  Object.assign(g,{players,adults,each:settings.each,turns:n*settings.each,pos:0,bag,left:bag.slice(),words:{},right:0,kidTurns:0,adultTurns:0,done:false});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{players:saved.players.map(p=>({name:p.name,score:p.score})),adults:saved.adults.map(p=>({name:p.name,score:p.score})),
+    each:saved.each,turns:saved.turns,pos:saved.pos,bag:saved.bag.slice(),left:saved.left.slice(),words:Object.assign({},saved.words),
+    right:saved.right,kidTurns:saved.kidTurns,adultTurns:saved.adultTurns,done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(g.pos>=total()) showWords(); else showTurn();
+}
+function leaveGame(){
+  FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  FF.stopSpeech();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const res=FF.finalRows($('frows'),g.players,['star','stars']);
+  let sub = g.kidTurns ? `${FF.plural(g.right,'right guess','right guesses')} in ${FF.plural(g.kidTurns,'turn','turns')}.` : 'Every feel is good practice!';
+  if(g.players.length>1 && !res.allTied && res.top>0) sub+=` ${FF.listNames(res.winners.map(k=>g.players[k].name))} got the most stars.`;
+  if(g.adultTurns){
+    const got=g.adults.filter(a=>a.score>0).length;
+    sub+=` Grown-ups guessed ${got} of ${g.adultTurns} blindfolded.`;
+  }
+  $('final-title').textContent='Great feeling, everyone!';
+  $('final-sub').textContent=sub;
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${sub}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied ? g.players.map((p,k)=>k) : res.winners));
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || $('open-scores').disabled) return;
+  FF.scoreRows($('srows'),g.players,()=>{ saveGame(); paintBoard(); },['star','stars']);
+  $('scores-sub').textContent = g.pos>=total() ? 'All done!' : isAdult() ? 'Grown-ups’ round' : `Turn ${g.pos+1} of ${g.turns}`;
+  $('scores-end').hidden = g.state==='words';
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    turn:  {enter:'turn-go', r:'say-turn'},
+    feel:  {enter:'feel-go', m:'say-more'},
+    guess: {enter:'guess-go', r:'say-guess'},
+    reveal:{y:'yes', n:'no'},
+    result:{enter:'result-go'},
+    words: {enter:'finish', r:'say-words'}
+  },
+  state:()=>g.state,
+  live:()=>g.live
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const players=FF.nameList({
+  box:$('plist'), add:$('add-player'), names:()=>settings.names, max:MAX_PLAYERS, min:1, maxLen:14, teams:true,
+  count:()=>settings.players, setCount:n=>{ settings.players=n; paintHints(); },
+  placeholder:k=>`Player ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+const adults=FF.nameList({
+  box:$('alist'), add:$('add-adult'), names:()=>settings.adultNames, max:MAX_ADULTS, min:1, maxLen:14,
+  count:()=>settings.adults, setCount:n=>{ settings.adults=n; },
+  placeholder:k=>`Grown-up ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintObjs(){
+  const keys=OBJECTS.map(o=>o.id).concat(settings.own.map(n=>'x:'+n));
+  $('objs').innerHTML=keys.map(k=>`<div class="obj"><button class="obj-btn" type="button" data-k="${FF.esc(k)}" aria-pressed="${settings.bag.includes(k)}">`+
+    `<span class="tick" aria-hidden="true">✓</span>${svg(objSvg(k))}<span class="nm"></span></button>`+
+    (isOwn(k) ? `<button class="obj-x" type="button" data-k="${FF.esc(k)}" aria-label="Remove ${FF.esc(objName(k))}">&times;</button>` : '')+'</div>').join('');
+  $('objs').querySelectorAll('.obj-btn').forEach((b,i)=>{ b.querySelector('.nm').textContent=objName(keys[i]); });
+  paintHints();
+}
+function toggleObj(k){
+  const i=settings.bag.indexOf(k);
+  if(i<0) settings.bag.push(k); else settings.bag.splice(i,1);
+  $('objs').querySelector(`.obj-btn[data-k="${CSS.escape(k)}"]`).setAttribute('aria-pressed',String(i<0));
+  store(); paintHints();
+}
+function addOwn(){
+  const n=cleanOwn($('own').value);
+  if(!n){ $('own').focus(); return; }
+  const same=settings.own.find(o=>o.toLowerCase()===n.toLowerCase());
+  if(!same){
+    if(settings.own.length>=MAX_OWN){ bagNote('That’s plenty! Remove one before adding more.'); return; }
+    settings.own.push(n);
+  }
+  const k='x:'+(same||n);
+  if(!settings.bag.includes(k)) settings.bag.push(k);
+  $('own').value='';
+  store(); paintObjs();
+  $('own').focus();
+  FF.announce(`Added ${same||n}.`);
+}
+function removeOwn(k){
+  const n=k.slice(2);
+  settings.own=settings.own.filter(o=>o!==n);
+  settings.bag=settings.bag.filter(b=>b!==k);
+  store(); paintObjs();
+  $('own').focus();
+  FF.announce(`Removed ${n}.`);
+}
+let bagMsg='';
+function bagNote(msg){ bagMsg=msg; paintHints(); }
+function paintHints(){
+  const turns=settings.players*settings.each, n=settings.bag.length;
+  $('each-hint').textContent=`${FF.plural(turns,'turn','turns')} in all${settings.adultsOn ? ', then the grown-ups’ round' : ''}.`;
+  let hint;
+  if(!n) hint='Nothing ticked? That’s fine. Tick the things you put in, and you can tap what comes out.';
+  else hint=`${FF.plural(n,'thing','things')} in the bag.`+(n<turns ? ' When it’s empty, everything goes back in.' : '')+' Nothing sharp, and nothing small enough to fit in a mouth.';
+  $('bag-hint').textContent = bagMsg ? `${bagMsg} ${hint}` : hint;
+  bagMsg='';
+}
+function paintAdults(){
+  $('sw-adults').checked=settings.adultsOn;
+  $('adults-field').hidden=!settings.adultsOn;
+  $('need-blindfold').hidden=!settings.adultsOn;
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const at = saved.pos>=saved.turns+saved.adults.length ? 'All done' : saved.pos>=saved.turns ? 'Grown-ups’ round' : `Turn ${saved.pos+1} of ${saved.turns}`;
+  $('resume-score').textContent=saved.players.map(p=>`${p.name} ${p.score}`).join(' · ')+` · ${at}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="each"][value="${settings.each}"]`).checked=true;
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-sound').checked=settings.sound;
+  players.paint(); adults.paint(); paintObjs(); paintAdults(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+/* ---------- keepsakes: the list on paper, or in a file ---------- */
+function saveList(){
+  const data={game:'Mystery Feely Bag',saved:FF.today(),bag:settings.bag.map(objName),own:settings.own};
+  if(FF.download(`feely-bag-${FF.today()}.json`,JSON.stringify(data,null,2))) bagNote('Saved.');
+  else bagNote('Sorry, this browser couldn’t save the file.');
+}
+async function openList(){
+  const text=await FF.openFile();
+  if(text==null) return;
+  let d=null;
+  try{ d=JSON.parse(text); }catch(e){}
+  if(!d || !Array.isArray(d.bag) || !Array.isArray(d.own)){ bagNote('That file isn’t a feely bag list.'); return; }
+  const own=[...new Set(d.own.map(cleanOwn).filter(Boolean))].slice(0,MAX_OWN);
+  const byName=n=>{ const o=OBJECTS.find(x=>x.name===n); return o ? o.id : own.includes(n) ? 'x:'+n : ''; };
+  settings.own=own;
+  settings.bag=[...new Set(d.bag.map(n=>byName(cleanOwn(n))).filter(Boolean))];
+  store(); paintObjs();
+  bagNote(`Opened a list with ${FF.plural(settings.bag.length,'thing','things')}.`);
+}
+function printList(){
+  const keys=settings.bag.length ? settings.bag : [];
+  const blank=keys.length ? 3 : 10;
+  const row=k=>`<tr style="height:13mm"><td style="width:16mm">${k ? svg(objSvg(k)).replace('<svg','<svg class="p-pic"') : ''}</td><td><b>${k ? FF.esc(FF.cap(objName(k))) : ''}</b></td><td></td><td></td><td></td></tr>`;
+  const sheet1=`<section class="p-page">${FF.printHead('Our mystery feely bag','Family Fun · Mystery Feely Bag')}`+
+    '<p class="p-note">Tick each thing as it comes out of the bag. Write who felt it, the words they used, and whether they guessed it.</p>'+
+    '<table class="p-table" style="table-layout:fixed"><thead><tr><th style="width:16mm"></th><th style="width:36mm">Thing</th><th style="width:36mm">Who felt it?</th><th>Words they said</th><th style="width:17mm">Right?</th></tr></thead><tbody>'+
+    keys.map(row).join('')+Array.from({length:blank},()=>row('')).join('')+'</tbody></table>'+
+    '<p class="p-foot">Nothing sharp, hot or breakable, and nothing small enough to fit in a mouth.</p></section>';
+  const sheet2=`<section class="p-page">${FF.printHead('Describing words','Cut them out, and hold one up as you say it')}`+
+    '<div class="p-grid" style="--cols:4;--card-h:54mm">'+WORDS.map(w=>`<div class="p-card p-word">${svg(w.svg)}<b>${w.id}</b></div>`).join('')+'</div></section>';
+  FF.print(sheet1+sheet2);
+}
+
+document.querySelectorAll('input[name="each"]').forEach(r=>r.addEventListener('change',()=>{ settings.each=+r.value; paintHints(); store(); }));
+$('objs').addEventListener('click',e=>{
+  const x=e.target.closest('.obj-x');
+  if(x){ removeOwn(x.dataset.k); return; }
+  const b=e.target.closest('.obj-btn');
+  if(b){ toggleObj(b.dataset.k); FF.sfx('tap'); }
+});
+$('own').addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); addOwn(); } });
+$('own-add').addEventListener('click',addOwn);
+$('bag-save').addEventListener('click',saveList);
+$('bag-open').addEventListener('click',openList);
+$('bag-print').addEventListener('click',printList);
+$('sw-adults').addEventListener('change',e=>{ settings.adultsOn=e.target.checked; paintAdults(); paintHints(); store(); });
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('Soft, bumpy, cold!',{rate:.9}); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('turn-go').addEventListener('click',showFeel);
+$('say-turn').addEventListener('click',e=>{ FF.say(turnText()); FF.backToMain(e); });
+$('words').addEventListener('click',e=>{ const b=e.target.closest('.wbtn'); if(b){ toggleWord(b.dataset.w); if(!$('feel-go').disabled) FF.backToMain(e); } });
+$('say-more').addEventListener('click',e=>{ sayMore(); FF.backToMain(e); });
+$('feel-go').addEventListener('click',showGuess);
+$('guess-go').addEventListener('click',showReveal);
+$('say-guess').addEventListener('click',e=>{ FF.say(guessText()); FF.backToMain(e); });
+$('pick').addEventListener('click',e=>{ const b=e.target.closest('.obj-btn'); if(b){ pick(b.dataset.k); FF.backToMain(e); } });
+$('yes').addEventListener('click',()=>answer(true));
+$('no').addEventListener('click',()=>answer(false));
+$('result-go').addEventListener('click',nextTurn);
+$('say-words').addEventListener('click',function(e){ FF.readAloud(this,this.dataset.text); FF.backToMain(e); });
+$('finish').addEventListener('click',()=>{ if(g.state==='words') finish(); });
+$('scores-end').addEventListener('click',()=>{ FF.closeDialog($('scores')); g.pos=total(); saveGame(); showWords(); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+makeScenes();
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

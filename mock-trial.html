@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Mock Trial</title>
+<meta name="description" content="Put a storybook villain on trial. Teens and grown-ups play the judge and lawyers, younger children are witnesses and jury, and the screen keeps the running order, the timer and the judge’s script. For ages 12 and up, with the whole family. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   MOCK TRIAL
+   The running order of a real trial, one step per screen: the
+   judge's script on cream card, the speaker's timer beside it,
+   and a secret ballot for the jury.
+   ============================================================ */
+.crest .k-ink{fill:var(--navy)}
+.crest .k-gold{fill:var(--gold)}
+.crest .k-cord{fill:none;stroke:var(--navy);stroke-width:1.6}
+.crest .k-head{fill:#8a5a2e}
+.crest .k-band{fill:#c9a36a}
+.crest .k-handle{fill:#b07a45}
+
+/* Cases on the menu */
+.cases{display:flex;flex-direction:column;gap:var(--s2)}
+.cases input{position:absolute;opacity:0;pointer-events:none}
+.case{
+  display:flex;align-items:center;gap:var(--s3);min-height:64px;padding:var(--s2) var(--s4) var(--s2) var(--s2);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);cursor:pointer;
+  transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.pic{
+  flex:none;width:44px;height:44px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;
+  background:var(--sunken);font-size:1.625rem;line-height:1;
+}
+.case .c-body{flex:1;min-width:0}
+.case .c-t{display:block;font-weight:800;line-height:1.3}
+.case .c-d{display:block;font-size:.8125rem;font-weight:600;line-height:1.35;color:var(--ink-2)}
+.cases input:checked + .case{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cases input:focus-visible + .case{outline:2px solid var(--focus);outline-offset:2px}
+@media (hover:hover){ .case:hover{border-color:var(--line-strong)} }
+
+/* Who's playing: a name and an age for each person */
+.prow .age{flex:none;width:auto;padding:var(--s3) var(--s2) var(--s3) var(--s3);font-size:.9375rem;font-weight:700;cursor:pointer}
+
+/* Who plays who */
+.case-head{display:flex;align-items:center;gap:var(--s4)}
+.case-head .pic{width:64px;height:64px;font-size:2.25rem}
+.case-head .kicker{justify-content:flex-start}
+.charge{font-size:1rem;color:var(--ink-2);line-height:1.45}
+.rlist{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2)}
+.rrow{
+  display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s4);
+  background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--rc,var(--line-strong));border-radius:var(--r2);
+}
+.rrow .r-who{flex:1;min-width:0}
+.r-name{display:block;font-weight:800;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-age{display:block;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
+.r-sel{flex:0 1 auto;width:auto;max-width:62%;padding:var(--s2) var(--s2) var(--s2) var(--s3);font-size:.9375rem;font-weight:700;cursor:pointer}
+[data-role="judge"]{--rc:var(--gold)}
+[data-role="pros"]{--rc:var(--t4)}
+[data-role="def"]{--rc:var(--t1)}
+[data-role="accused"]{--rc:var(--t5)}
+[data-role="bailiff"]{--rc:var(--t6)}
+[data-role="wit"]{--rc:var(--t3)}
+.roles-go{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.roles-go .btn-primary{grid-column:1 / -1}
+.note{
+  font-size:.9375rem;font-weight:700;line-height:1.45;padding:var(--s3) var(--s4);border-radius:var(--r2);
+  background:var(--surface);border:1px solid var(--line);
+}
+.note ul{margin:var(--s1) 0 0;padding-left:1.1em;font-weight:600;color:var(--ink-2)}
+
+/* A step of the trial */
+.script{overflow-y:auto;min-height:0}
+.lines{display:flex;flex-direction:column;gap:var(--s3)}
+.line{font-size:1.0625rem;font-weight:600;line-height:1.5}
+.line .who{
+  display:block;font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);
+}
+.line .who .nm{text-transform:none;letter-spacing:0;font-size:.875rem;color:var(--ink-2)}
+.line[data-who="judge"] .who{color:var(--navy)}
+.stmt{
+  display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3) var(--s4);
+  background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r2);
+}
+.stmt-who{display:flex;align-items:center;gap:var(--s2);font-weight:800;line-height:1.25}
+.stmt-who .pic{width:36px;height:36px;font-size:1.25rem}
+.stmt-text{font-family:var(--serif);font-size:1.125rem;line-height:1.55}
+.ideas{padding:var(--s3) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.ideas .label{display:block;margin-bottom:var(--s1)}
+.ideas ul{padding-left:1.1em;display:flex;flex-direction:column;gap:2px;font-size:.9375rem;font-weight:600;line-height:1.45;color:var(--ink-2)}
+.ideas li b{color:var(--ink)}
+/* The speaker's timer: a small ring with its button beside it */
+.clockrow{display:flex;align-items:center;gap:var(--s4)}
+.clock-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s2)}
+.clock-side .btn{width:100%}
+/* Phones: Next stays in reach at the bottom while the judge reads */
+.phnav{
+  position:sticky;bottom:0;z-index:2;display:flex;gap:var(--s2);
+  margin:0 calc(-1 * var(--s4));padding:var(--s3) var(--s4) var(--s3);
+  background:var(--bg);border-top:1px solid var(--line);
+}
+.upnow{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);list-style:none}
+.upnow li{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 12px 3px 10px;border-radius:var(--rf);
+  background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--rc,var(--line-strong));
+  font-size:.875rem;font-weight:700;line-height:1.3;
+}
+.upnow .rt{color:var(--ink-2);font-weight:700}
+#s-phase .stage{flex:none;width:96px;align-self:center}
+#s-phase .clock{font-size:1.5rem}
+.phnav #ph-back{flex:none;width:auto;padding-left:var(--s4);padding-right:var(--s4)}
+.phnav #ph-next{flex:1}
+.panel .paper-top .say-btn{margin:-6px -10px -6px auto;min-height:36px;padding:4px 10px;font-size:.875rem;letter-spacing:0;text-transform:none}
+.timeup{font-weight:800;color:var(--hot);line-height:1.3}
+.timeup:empty{display:none}
+.progress{width:100%;max-width:440px;height:6px;border-radius:var(--rf);background:var(--sunken);overflow:hidden}
+.progress span{display:block;height:100%;width:0;background:var(--gold);border-radius:var(--rf);transition:width 300ms var(--ease)}
+
+/* The jury votes */
+.ballot{display:flex;flex-direction:column;gap:var(--s3)}
+.ballot-n{text-align:center;font-weight:800;color:var(--ink-2)}
+.vote-btns{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.panel .vote{min-height:120px;border-radius:var(--r3);font-size:1.5rem;font-weight:800;color:var(--on-team);border:0}
+.vote.guilty{background:var(--hot)}
+.vote.notg{background:var(--good)}
+.passcard{
+  display:flex;flex-direction:column;align-items:center;gap:var(--s3);padding:var(--s5) var(--s4);text-align:center;
+  background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--r3);
+}
+.passcard .big{font-size:1.375rem;font-weight:800;line-height:1.3}
+.tally{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.tcount{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s4) var(--s2);border-radius:var(--r3);background:var(--tc-soft);border:1px solid var(--tc)}
+.tcount .label{margin:0;color:var(--tc-strong)}
+.stepper{display:flex;align-items:center;justify-content:center;gap:var(--s3)}
+.stepper output{min-width:2ch;text-align:center;font-size:2.75rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.tg{--tc:var(--hot);--tc-soft:var(--hot-soft);--tc-strong:var(--hot)}
+.tn{--tc:var(--good);--tc-soft:var(--good-soft);--tc-strong:var(--good)}
+
+/* The verdict */
+.verdict{gap:var(--s3)}
+.verdict-word{font-size:2.5rem;font-weight:800;line-height:1.1;color:var(--tc-strong)}
+.vd-pic{font-size:3rem;line-height:1}
+.verdict .vote-count{font-size:1.0625rem;font-weight:700;color:var(--ink-2)}
+.sents{display:flex;flex-direction:column;gap:var(--s2)}
+.sents input{position:absolute;opacity:0;pointer-events:none}
+.sent{
+  display:block;padding:var(--s3) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);
+  cursor:pointer;font-weight:700;line-height:1.4;
+}
+.sents input:checked + .sent{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--hot-soft)}
+.sents input:focus-visible + .sent{outline:2px solid var(--focus);outline-offset:2px}
+.final-text{font-size:1.0625rem;line-height:1.55}
+#frows li.tg,#frows li.tn{background:var(--tc-soft)}
+#frows li .dot{background:var(--tc)}
+
+/* Paper */
+.pt-role{font-size:16pt;font-weight:800;line-height:1.2}
+.pt-name{margin:4pt 0 6pt;font-size:11pt}
+.pt-name span{display:inline-block;min-width:130pt;border-bottom:.75pt solid #777}
+.p-card.pt-card{align-items:flex-start;justify-content:flex-start;text-align:left;font-size:10.5pt;line-height:1.4;gap:4pt}
+.pt-says{font-family:Georgia,serif;font-size:11pt;line-height:1.45;padding-left:8pt;border-left:2pt solid #999}
+.pt-wit{break-inside:avoid;page-break-inside:avoid;border:1pt dashed #888;padding:10pt 12pt;margin-bottom:10pt}
+.pt-wit h2{font-size:14pt;margin-bottom:4pt}
+.pt-wit .pt-says{font-size:12.5pt;margin:6pt 0}
+.pt-q{display:grid;grid-template-columns:1fr 1fr;gap:10pt;font-size:10pt}
+.pt-q b{display:block;font-size:9pt;letter-spacing:.05em;text-transform:uppercase}
+.pt-q ul{padding-left:12pt}
+.pt-step{break-inside:avoid;page-break-inside:avoid;margin-bottom:8pt}
+.pt-step h2{font-size:12pt;margin-bottom:2pt}
+.pt-step p{font-size:10.5pt;margin-bottom:2pt}
+.pt-step .pw{font-size:8.5pt;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#555}
+
+@media (max-width:380px){
+  .panel .vote{min-height:100px;font-size:1.25rem}
+  .r-sel{max-width:56%}
+}
+@media (min-width:700px) and (min-height:600px){
+  .charge{font-size:1.125rem}
+  .r-name{font-size:1.0625rem}
+  .r-sel{font-size:1rem}
+  .line{font-size:clamp(1.125rem,1.2vmin + 9px,1.4375rem)}
+  .line .who{font-size:clamp(.8125rem,.5vmin + 8px,1rem)}
+  .line .who .nm{font-size:clamp(.9375rem,.6vmin + 9px,1.125rem)}
+  .stmt-text{font-size:clamp(1.1875rem,1.4vmin + 9px,1.5625rem)}
+  .stmt-who{font-size:clamp(1.0625rem,.8vmin + 9px,1.3125rem)}
+  .stmt-who .pic{width:44px;height:44px;font-size:1.5rem}
+  .ideas{padding:var(--s3) var(--s5)}
+  .ideas ul{font-size:clamp(1rem,.6vmin + 9px,1.1875rem)}
+  .upnow li{font-size:clamp(.9375rem,.6vmin + 9px,1.125rem);padding:4px 14px 4px 12px}
+  #s-phase .stage{width:clamp(120px,17vmin,200px)}
+  #s-phase .clock{font-size:calc(clamp(120px,17vmin,200px) * .26)}
+  .phnav{margin:0 calc(-1 * var(--s5));padding:var(--s3) var(--s5)}
+  .progress{max-width:800px;height:8px}
+  .panel .vote{min-height:clamp(140px,22vmin,220px);font-size:clamp(1.75rem,3.6vmin,2.5rem)}
+  .ballot-n,.passcard .big{font-size:clamp(1.25rem,2vmin,1.625rem)}
+  .stepper output{font-size:clamp(3rem,7vmin,4.5rem)}
+  .verdict-word{font-size:clamp(3rem,8vmin,5.5rem)}
+  .vd-pic{font-size:clamp(4rem,10vmin,7rem)}
+  .verdict .vote-count{font-size:clamp(1.125rem,1.4vmin + 6px,1.375rem)}
+  .sent{font-size:clamp(1rem,.8vmin + 8px,1.1875rem)}
+  #s-roles,#s-vote{max-width:820px;width:100%;margin:0 auto}
+  .roles-go{grid-template-columns:auto auto minmax(0,1fr)}
+  .roles-go .btn-primary{grid-column:auto}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .progress{max-width:1240px}
+  #s-phase{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);
+    grid-template-rows:minmax(0,1fr) auto auto auto auto minmax(0,1fr);row-gap:var(--s4)}
+  #s-phase > .hero{align-self:center;max-height:100%}
+  #s-phase > .top{grid-row:2;margin:0}
+  #s-phase > .ideas{grid-row:3}
+  #s-phase > .clockrow{grid-row:4}
+  #s-phase > .phnav{grid-row:5;position:static;margin:0;padding:0;border:0;background:none}
+  #s-roles .rlist{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-12-up.html">&larr; Ages 12 and up</a>
+
+      <header class="masthead">
+        <!-- The scales of justice, tipping, and a gavel -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-ink" x="64" y="86" width="40" height="8" rx="3"/>
+          <rect class="k-ink" x="81.5" y="20" width="5" height="68" rx="2"/>
+          <circle class="k-gold" cx="84" cy="16" r="5"/>
+          <g transform="rotate(-7 84 26)">
+            <rect class="k-ink" x="38" y="24" width="92" height="4.5" rx="2.25"/>
+          </g>
+          <path class="k-cord" d="M40.6 31.6 28 60M40.6 31.6 53 60M127.4 21 115 49.5M127.4 21 140 49.5"/>
+          <path class="k-gold" d="M24 60H57Q53 71 40.5 71Q28 71 24 60Z"/>
+          <path class="k-gold" d="M111 49.5H144Q140 60.5 127.5 60.5Q115 60.5 111 49.5Z"/>
+          <g transform="rotate(-35 140 82)">
+            <rect class="k-handle" x="137" y="76" width="34" height="6" rx="3"/>
+            <rect class="k-head" x="124" y="68" width="16" height="22" rx="3"/>
+            <rect class="k-band" x="124" y="72" width="16" height="3"/>
+            <rect class="k-band" x="124" y="83" width="16" height="3"/>
+          </g>
+        </svg>
+        <h1>Mock Trial</h1>
+        <p class="lede">Put a storybook villain on trial! Teens and grown-ups are the judge and lawyers, younger ones are witnesses and jury, and the screen runs the courtroom.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Argument</li><li>Public speaking</li><li>Fairness</li><li>Listening</li>
+        </ul>
+        <blockquote class="opening">
+          “He that is first in his own cause seemeth just; but his neighbour cometh and searcheth him.”
+          <cite>Proverbs 18:17</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Trial in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Choose a case</legend>
+        <div class="cases" id="cases"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Who’s playing?</legend>
+        <div class="nlist" id="plist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-person">+ Add a person</button>
+        <p class="hint">Type everyone’s name and age group. You’ll get suggested roles next, and you can swap them.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Speaking time</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="pace" id="pc1" value="1"/><label for="pc1">1 minute</label>
+          <input type="radio" name="pace" id="pc2" value="2"/><label for="pc2">2 minutes</label>
+          <input type="radio" name="pace" id="pc3" value="3"/><label for="pc3">3 minutes</label>
+        </div>
+        <p class="hint" id="pace-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Witnesses</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="wit" id="wt-two" value="two"/><label for="wt-two">One for each side</label>
+          <input type="radio" name="wit" id="wt-all" value="all"/><label for="wt-all">All four</label>
+        </div>
+        <p class="hint" id="wit-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>The jury votes</legend>
+        <div class="seg" style="--n:2">
+          <input type="radio" name="vote" id="vt-secret" value="secret"/><label for="vt-secret">In secret</label>
+          <input type="radio" name="vote" id="vt-hands" value="hands"/><label for="vt-hands">By show of hands</label>
+        </div>
+        <p class="hint" id="vote-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-stand">
+          <span class="sw-text">
+            <span class="sw-t">The accused takes the stand</span>
+            <span class="sw-d">The accused tells their side of the story and answers questions from both lawyers.</span>
+          </span>
+          <input type="checkbox" id="sw-stand" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A gavel for “All rise”, a chime to start each speech and a buzzer when time’s up.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>A chair for the witness stand, and a seat for the judge</li>
+          <li>A wooden spoon for the judge’s gavel</li>
+          <li>Paper and pencils for the lawyers’ notes</li>
+          <li>A housecoat for the judge’s robe, if you like</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Choose the roles</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Mock Trial</h1>
+    <button class="btn btn-quiet" type="button" id="open-roles" aria-keyshortcuts="O">Roles<kbd class="kb" aria-hidden="true">O</kbd></button>
+  </div>
+  <div class="progress" id="progress" role="progressbar" aria-label="How far through the trial" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+
+  <div class="panel">
+    <!-- Who plays who -->
+    <section class="step single" id="s-roles" aria-labelledby="roles-title" hidden>
+      <div class="case-head">
+        <span class="pic" id="rc-pic" aria-hidden="true"></span>
+        <div>
+          <p class="kicker" id="rc-story"></p>
+          <h2 id="roles-title"></h2>
+          <p class="charge" id="rc-charge"></p>
+        </div>
+      </div>
+      <h3 class="label sub-label">Who plays who?</h3>
+      <div class="rlist" id="rlist"></div>
+      <div class="note" id="roles-note" hidden></div>
+      <div class="roles-go">
+        <button class="btn btn-secondary" type="button" id="suggest" aria-keyshortcuts="S"><span class="bl">Suggest again</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+        <button class="btn btn-secondary" type="button" id="open-print" aria-keyshortcuts="P"><span class="bl">Print</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        <button class="btn btn-primary" type="button" id="to-trial"><span class="bl">Open the court</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- One step of the running order -->
+    <section class="step" id="s-phase" aria-labelledby="ph-title" hidden>
+      <div class="top">
+        <p class="kicker" id="ph-step"></p>
+        <h2 id="ph-title"></h2>
+        <ul class="upnow" id="ph-up" aria-label="Up now"></ul>
+      </div>
+      <div class="clockrow" id="ph-clock">
+        <div class="stage" id="ph-stage"><div class="timer" id="timer" data-low="false"></div></div>
+        <div class="clock-side">
+          <p class="timeup" id="ph-timeup" aria-live="polite"></p>
+          <button class="btn btn-secondary" type="button" id="ph-timer" aria-keyshortcuts="T"><span class="bl">Start the timer</span><kbd class="kb" aria-hidden="true">T</kbd></button>
+        </div>
+      </div>
+      <article class="paper hero script" id="ph-card">
+        <div class="paper-top"><span id="ph-cardtop">The judge’s script</span>
+          <button class="btn btn-quiet say-btn" type="button" id="ph-say" aria-keyshortcuts="R"><span class="bl">Read it aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button></div>
+        <div class="lines" id="ph-lines"></div>
+        <div class="stmt" id="ph-stmt" hidden>
+          <p class="stmt-who"><span class="pic" id="ph-spic" aria-hidden="true"></span><span id="ph-swho"></span></p>
+          <p class="stmt-text" id="ph-stext"></p>
+        </div>
+      </article>
+      <div class="ideas" id="ph-ideas" hidden></div>
+      <div class="phnav">
+        <button class="btn btn-secondary" type="button" id="ph-back" aria-keyshortcuts="B"><span class="bl">Back</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+        <button class="btn btn-primary" type="button" id="ph-next"><span class="bl">Next</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- The jury votes -->
+    <section class="step single" id="s-vote" aria-labelledby="vote-title" hidden>
+      <p class="kicker">The verdict</p>
+      <h2 class="center" id="vote-title">Jury, it’s time to vote</h2>
+      <p class="lead center" id="vote-lead"></p>
+      <div id="vote-secret">
+        <div class="ballot" id="ballot">
+          <p class="ballot-n" id="ballot-n" tabindex="-1"></p>
+          <div class="vote-btns">
+            <button class="btn vote guilty" type="button" id="v-guilty" aria-keyshortcuts="G"><span class="bl">Guilty</span><kbd class="kb" aria-hidden="true">G</kbd></button>
+            <button class="btn vote notg" type="button" id="v-not" aria-keyshortcuts="N"><span class="bl">Not guilty</span><kbd class="kb" aria-hidden="true">N</kbd></button>
+          </div>
+        </div>
+        <div class="passcard" id="passcard" hidden>
+          <p class="big" id="pass-text"></p>
+          <button class="btn btn-secondary" type="button" id="v-ready"><span class="bl">I’m the next juror</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        </div>
+      </div>
+      <div id="vote-hands">
+        <div class="tally">
+          <div class="tcount tg">
+            <span class="label" id="lab-g">Guilty</span>
+            <div class="stepper">
+              <button class="icon-btn" type="button" id="g-less" aria-label="One fewer guilty">−</button>
+              <output id="g-n" aria-labelledby="lab-g" aria-live="polite">0</output>
+              <button class="icon-btn" type="button" id="g-more" aria-label="One more guilty">+</button>
+            </div>
+          </div>
+          <div class="tcount tn">
+            <span class="label" id="lab-n">Not guilty</span>
+            <div class="stepper">
+              <button class="icon-btn" type="button" id="n-less" aria-label="One fewer not guilty">−</button>
+              <output id="n-n" aria-labelledby="lab-n" aria-live="polite">0</output>
+              <button class="icon-btn" type="button" id="n-more" aria-label="One more not guilty">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="button" id="to-verdict"><span class="bl">Read the verdict</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- The verdict, and a kind sentence -->
+    <section class="step" id="s-verdict" aria-labelledby="vd-word" hidden>
+      <div class="cover hero verdict" id="vd-card">
+        <span class="vd-pic" id="vd-pic" aria-hidden="true"></span>
+        <p class="kicker">The jury finds the accused</p>
+        <p class="verdict-word" id="vd-word"></p>
+        <p class="vote-count" id="vd-count"></p>
+      </div>
+      <div class="side">
+        <div class="paper"><div class="lines" id="vd-lines"></div></div>
+        <fieldset id="sent-field">
+          <legend>The judge chooses a sentence</legend>
+          <div class="sents" id="sents"></div>
+        </fieldset>
+        <button class="btn btn-primary" type="button" id="vd-done"><span class="bl">Close the court</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= ROLES ================= -->
+<div class="scrim" id="roles" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="roles-dlg-title">
+    <h2 id="roles-dlg-title">Who plays who</h2>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <ul class="upnow" id="roles-dlg-list" style="flex-direction:column;align-items:flex-start"></ul>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Back to the trial</button>
+      <button class="btn btn-secondary" type="button" id="roles-print">Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PRINT ================= -->
+<div class="scrim" id="printdlg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="print-title" aria-describedby="print-sub">
+    <h2 id="print-title">Print for the courtroom</h2>
+    <p class="sub" id="print-sub">No printer? Everything shows on screen as the trial goes, so witnesses can read their statements from there.</p>
+    <div class="scroll" style="margin-top:var(--s4);gap:var(--s2)">
+      <button class="btn btn-secondary" type="button" id="pr-cards">Role cards, one for each person</button>
+      <button class="btn btn-secondary" type="button" id="pr-wits">Witness statements</button>
+      <button class="btn btn-secondary" type="button" id="pr-script">The judge’s script</button>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="print-close" data-close>Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <p class="final-text" id="final-text"></p>
+      <ol class="frows" id="frows" aria-label="The jury’s votes"></ol>
+      <p class="verse">“He that is first in his own cause seemeth just; but his neighbour cometh and searcheth him.” <cite>Proverbs 18:17</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Another trial</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Choose a storybook case, and type everyone’s name and age group.</li>
+          <li>You’ll get suggested roles: teens and grown-ups as the judge and lawyers, little ones as witnesses and jury. Swap any you like.</li>
+          <li>The judge follows the script on screen, one step at a time. The timer keeps speeches short.</li>
+          <li>Each side calls its witnesses. A lawyer asks their own witness questions, then the other lawyer <b>cross-examines</b>: asks questions too.</li>
+          <li>After the closing arguments, the jury talks it over and votes. Guilty? The judge chooses a kind (and funny) sentence.</li>
+        </ol>
+        <h3 class="label">A fair trial</h3>
+        <ul class="tips">
+          <li><b>Innocent until proven guilty.</b> The prosecution has to show the accused did it. The defence doesn’t have to prove anything.</li>
+          <li><b>If the jury isn’t sure, the verdict is not guilty.</b> A tied vote means not guilty too.</li>
+          <li><b>Let everyone speak.</b> No interrupting: the judge makes sure every lawyer and witness gets a turn.</li>
+          <li><b>Listen to both sides</b> before you make up your mind.</li>
+          <li>Argue about the story, not the person. Be kind to whoever plays the accused!</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">Courtroom words</h3>
+        <ul class="tips">
+          <li><b>“Objection!”</b> A lawyer says this when a question is unfair. The judge says <b>“Sustained”</b> (agreed: ask something else) or <b>“Overruled”</b> (carry on).</li>
+          <li><b>Verdict:</b> the jury’s decision. <b>Sentence:</b> what happens if the accused is found guilty.</li>
+          <li>In a real Canadian criminal trial, the jury has 12 people and they must all agree. In this game, most votes win.</li>
+        </ul>
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Witness statements are short, so a 6-year-old can read one or say it with a grown-up whispering. <b>Read it aloud</b> lets them hear it first.</li>
+          <li>Small family? Lawyers read out any witness nobody is playing, and witnesses join the jury once they’ve spoken. In a very small family, the lawyers vote too: try to forget which side you argued!</li>
+          <li>Short on time? Choose one witness for each side and 1-minute speeches.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> moves to the next step. <b>T</b> starts or pauses the timer, <b>B</b> goes back, <b>R</b> reads aloud and <b>O</b> shows the roles.</li>
+          <li>Voting: <b>G</b> for guilty, <b>N</b> for not guilty.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Each case: the charge, the story so far, the evidence, points
+   for each side, four witnesses (two or three called by the
+   prosecution, side 'p', and one or two by the defence, 'd'),
+   the accused's own side, and three kind sentences.
+   ask: questions from the side that calls the witness;
+   cross: cross-examination questions from the other side.
+   ============================================================ */
+const CASES=[
+{id:'wolf',e:'🐺',title:'The Big Bad Wolf',from:'The Three Little Pigs',accused:'the Big Bad Wolf',client:'the Three Little Pigs',
+  charge:'blowing down two houses: the straw house and the stick house',
+  summary:'Three little pigs each built a house: one of straw, one of sticks and one of bricks. A wolf came to each door and said, “Little pig, little pig, let me come in!” When the pigs said no, he huffed and he puffed, and the straw house and the stick house fell down. He couldn’t blow down the brick house, so he climbed down its chimney, landed with a splash in a pot of soup, and ran off into the woods.',
+  evidence:['A pile of straw that used to be a house','A bundle of broken sticks','Grey wolf hairs, found at both houses','The weather report for that day: “Very windy, with gusts up to 60 km/h”','The brick house, still standing'],
+  pros:['He said, “I’ll huff and I’ll puff and I’ll blow your house in!” He meant it.','Both houses fell down right after he huffed and puffed.','Wolf hairs were found at both houses.','A polite visitor doesn’t climb down someone’s chimney.'],
+  def:['It was a very windy day. Maybe the wind did it.','Straw and sticks aren’t good building materials. Those houses weren’t safe.','He couldn’t blow down the brick house, so can huffing really knock a house over?','He was lost in a storm and only wanted shelter.'],
+  witnesses:[
+    {e:'🐷',name:'the First Little Pig',side:'p',
+      says:'I built my house out of straw. It was cosy. The wolf knocked on my door. He said, “Little pig, little pig, let me come in!” I said, “Not by the hair of my chinny chin chin!” Then he huffed and he puffed, and my house fell down! I ran all the way to my brother’s house.',
+      ask:['What did the wolf say at your door?','What happened after he huffed and puffed?'],
+      cross:['Was it windy that day?','Did anybody check that your straw house was safe?']},
+    {e:'🐷',name:'the Second Little Pig',side:'p',
+      says:'I built my house out of sticks. My brother came running in, all out of breath. Then the wolf came. He huffed and he puffed, and my house fell down too! We ran to our big brother’s house. It was made of bricks. The wolf could not blow it down.',
+      ask:['Did you see the wolf blow your house down?','How did you feel when your house fell?'],
+      cross:['Were the sticks nailed together, or just leaning on each other?','The brick house didn’t fall. Why not?']},
+    {e:'🌾',name:'Farmer Hayes, who sold the straw',side:'d',
+      says:'I sell straw. Straw is good for beds, and for cows to lie on. The first little pig bought ten bales to build a house. I said, “Are you sure? Straw is not very strong.” He said, “It will be fine!” It was not fine.',
+      ask:['Is straw a good thing to build a house with?','What did you tell the first little pig?'],
+      cross:['You sold him the straw anyway. Why?','Have you ever seen a straw house blow down by itself?']},
+    {e:'🦉',name:'Mrs. Owl, who lives next door',side:'d',
+      says:'I live in the big oak tree. That day it was very, very windy. My whole nest was shaking! I saw Mr. Wolf walking by. Then I heard a big WHOOSH. I did not see who knocked the houses down. My eyes were shut, because the wind was blowing in them.',
+      ask:['What was the weather like that day?','Did you see the wolf knock down a house?'],
+      cross:['Did you see Mr. Wolf near the houses?','Your eyes were shut. So how do you know it was the wind?']}
+  ],
+  stand:{says:'I am a hard-working wolf. That day I got lost in a storm. I was cold and tired, so I knocked on doors to ask for shelter. Yes, I huffed and I puffed. I was out of breath from walking! It’s not my fault those houses were made of straw and sticks.',
+    ask:['Why did you knock on the pigs’ doors?','Were you trying to blow the houses down?'],
+    cross:['Then why did you say, “I’ll blow your house in”?','Why did you climb down the third pig’s chimney?']},
+  sentences:['Rebuild both houses with bricks, with the Third Little Pig in charge.','Blow up 100 balloons for the pigs’ next party, and use all that huffing for good.','Take lessons in knocking politely and waiting for an answer.']},
+
+{id:'goldilocks',e:'👧',title:'Goldilocks',from:'Goldilocks and the Three Bears',accused:'Goldilocks',client:'the Three Bears',
+  charge:'going into the Three Bears’ house without being invited, and eating Baby Bear’s porridge',
+  summary:'The Three Bears made porridge for breakfast, and went for a walk while it cooled. While they were out, Goldilocks went into their house. She tasted all three bowls and ate up all of Baby Bear’s porridge. She sat in all three chairs, and Baby Bear’s broke. Then she fell asleep in Baby Bear’s bed. When the bears came home and found her, she jumped out of the window and ran away.',
+  evidence:['Baby Bear’s porridge bowl, licked clean','A small wooden chair, broken','A long golden hair, found on Baby Bear’s pillow','The front door of the bears’ cottage, which has no lock'],
+  pros:['She went into a house that wasn’t hers, without being invited.','She ate all of Baby Bear’s porridge, and broke his chair.','She ran away without saying sorry.','Being hungry doesn’t make it all right to take other people’s food.'],
+  def:['She was lost, hungry and tired.','She says she knocked first, and the door was open.','She didn’t mean to break the chair.','She is very sorry.'],
+  witnesses:[
+    {e:'🐻',name:'Papa Bear',side:'p',
+      says:'My porridge was too hot, so we went for a walk. When we came home, somebody had been eating my porridge! Somebody had been sitting in my chair! The door was open. I did not invite anybody in.',
+      ask:['Did you invite anybody into your house?','What did you find when you came home?'],
+      cross:['Why didn’t you lock your door?','If someone knocked while you were out, how would you know?']},
+    {e:'🐻',name:'Baby Bear',side:'p',
+      says:'Somebody ate my porridge, and they ate it ALL up! Somebody broke my little chair. And there she was, asleep in my bed! Then she jumped out of the window and ran away. She didn’t even say sorry.',
+      ask:['Was there any porridge left in your bowl?','Who did you find in your bed?'],
+      cross:['Did she look scared when she woke up?','Did she try to hurt anybody?']},
+    {e:'🐻',name:'Mama Bear',side:'p',
+      says:'My porridge was too cold. Somebody had tasted it, but they did not finish it. Somebody sat in my chair too. Whoever came in must have been very tired and very hungry. I would have given her some porridge if she had asked.',
+      ask:['Did anybody ask if they could come in?','What happened to your porridge and your chair?'],
+      cross:['You said she must have been tired and hungry. Do you feel a little sorry for her?','Would you have shared your porridge if she had asked?']},
+    {e:'🪓',name:'the Woodcutter',side:'d',
+      says:'I was chopping wood in the forest. I saw a little girl with golden hair. She was lost! She had been picking flowers, and she could not find the path home. She looked hungry and tired. I showed her the way, but she went the wrong way.',
+      ask:['How did the girl look when you saw her?','Was she lost?'],
+      cross:['Did you see her go into the bears’ house?','Did she tell you she was hungry?']}
+  ],
+  stand:{says:'I was lost in the woods, and I was so hungry. I saw a little house. I knocked, but nobody answered, and the door was open. I only meant to taste the porridge, but the little bowl was just right! I sat on the little chair and it broke. I was so tired. I ran away because three bears were staring at me! I’m sorry.',
+    ask:['Did you knock before you went in?','Did you mean to break the chair?'],
+    cross:['Why didn’t you wait outside for the owners to come home?','Why did you eat ALL of the porridge?']},
+  sentences:['Cook a fresh pot of porridge for the Three Bears, and wash up all the bowls.','Help mend Baby Bear’s chair, and write him a sorry card.','Learn the way home through the woods, and always knock and wait.']},
+
+{id:'jack',e:'👦',title:'Jack',from:'Jack and the Beanstalk',accused:'Jack',client:'the Giant’s family',
+  charge:'taking a hen that lays golden eggs and a singing golden harp from the Giant’s castle',
+  summary:'Jack and his mother were poor. Jack swapped their cow for some magic beans, and overnight the beans grew into a beanstalk up to the clouds. At the top, Jack found a giant’s castle. Mrs. Giant gave him breakfast and hid him from her husband. Jack climbed up more than once, and came home with a bag of gold, a hen that lays golden eggs and a golden harp that sings. The harp called, “Master! Master!” and the Giant chased Jack down the beanstalk, so Jack chopped it down. Now the Giant’s family says Jack is a thief.',
+  evidence:['A golden egg','The golden harp, which still shouts “Master!” if you touch it','An axe, and a very long chopped-down beanstalk','A note: “One cow, swapped for magic beans. No refunds.”'],
+  pros:['Jack went into the castle more than once, and nobody said he could take anything.','The hen and the harp belong to the Giant’s family.','Mrs. Giant was kind to Jack, and he took their things anyway.','The harp shouted for help. It didn’t want to go.'],
+  def:['The Giant roared that he would eat Jack. Jack was running for his life.','In some tellings of the story, the Giant took these treasures from Jack’s father long ago.','Jack and his mother were poor and hungry.','The hen says she’s happier at Jack’s farm.'],
+  witnesses:[
+    {e:'👩‍🍳',name:'Mrs. Giant',side:'p',
+      says:'A little boy came to my kitchen door. He was hungry, so I gave him breakfast. I am a kind giant! When my husband came home, I hid the boy in the oven. Then our hen was gone. Then our harp! That boy took our things, after I fed him.',
+      ask:['Were you kind to Jack?','Did you say Jack could take the hen or the harp?'],
+      cross:['Why did you hide Jack from your husband?','What did your husband say he would do to Jack?']},
+    {e:'🎶',name:'the Golden Harp',side:'p',
+      says:'I am a golden harp. I sing beautiful songs. I was on the table, singing my master to sleep. A boy grabbed me and ran! I shouted, “Master! Master!” as loud as I could. I did not want to go.',
+      ask:['Did you want to go with Jack?','What did you shout?'],
+      cross:['Does the Giant ever say thank you for your songs?','Did Jack drop you, or was he careful with you?']},
+    {e:'🐔',name:'the Hen',side:'d',
+      says:'Bawk! I lay golden eggs. At the castle, I lived in a little cage. Now I live on Jack’s farm. I have a big yard and lots of corn. Jack says good morning to me every day. I like it here. Bawk bawk!',
+      ask:['Where are you happier: at the castle, or on Jack’s farm?','How does Jack treat you?'],
+      cross:['Did anybody ask you if you wanted to leave the castle?','Who did you belong to before Jack took you?']},
+    {e:'👩',name:'Jack’s Mother',side:'d',
+      says:'We were very poor. Jack swapped our cow for some beans, and I was so cross that I threw them out of the window. The next morning, a beanstalk was growing up to the sky! Jack is a good boy. Now we have food on the table.',
+      ask:['Why did your family need help?','What kind of boy is Jack?'],
+      cross:['Did you ask Jack where the gold and the hen came from?','Would you be happy if somebody took your things?']}
+  ],
+  stand:{says:'We were poor and hungry, so I climbed the beanstalk to see what was at the top. The Giant roared, “Fee-fi-fo-fum!” He wanted to eat me! I had to run. I did take the hen and the harp. But some people say the Giant took them from my father long ago.',
+    ask:['What did the Giant say when he came home?','Why did you take the hen and the harp?'],
+    cross:['Did you ask anybody before you took them?','Why did you go back up the beanstalk again and again?']},
+  sentences:['Give the harp back, and visit the castle every Saturday to help with the dusting.','Share one golden egg a month with the Giant’s family.','Plant a new beanstalk, and invite the Giants down for tea.']},
+
+{id:'troll',e:'👹',title:'The Troll under the Bridge',from:'The Three Billy Goats Gruff',accused:'the Troll',client:'the Billy Goats Gruff',
+  charge:'scaring travellers on the bridge by threatening to gobble them up',
+  summary:'Three billy goats, all called Gruff, wanted to cross a bridge to eat the green grass on the hillside. Under the bridge lived a troll. Each time a goat went trip, trap over the bridge, the troll roared, “Who’s that tripping over my bridge?” and said he would gobble them up. The two smaller goats told him to wait for their bigger brother. The biggest billy goat Gruff butted the troll off the bridge, splash, into the river.',
+  evidence:['A sign on the bridge: “TROLL’S BRIDGE. KEEP OFF.”','Hoof prints, in three sizes','A very soggy troll hat, found in the river','A map showing the bridge is the only way to the hillside'],
+  pros:['He roared at all three goats and said he would gobble them up.','He jumped out and blocked the way. Travellers should be able to cross safely.','The little goats were frightened.','The bridge is the only way to the hillside.'],
+  def:['He never hurt anybody. He’s the one who ended up in the river!','The bridge is his home, and goats trip-trap over his roof all day.','There’s a sign saying KEEP OFF.','“Gobble you up” is just how trolls talk.'],
+  witnesses:[
+    {e:'🐐',name:'Little Billy Goat Gruff',side:'p',
+      says:'I wanted to eat the green grass on the hill. I went trip, trap over the bridge. A troll jumped out! He said, “I’m coming to gobble you up!” I was so scared. I said, “Wait for my big brother. He’s much bigger!”',
+      ask:['What did the troll say to you?','How did you feel?'],
+      cross:['Did the troll touch you or hurt you?','Did you see the sign that said KEEP OFF?']},
+    {e:'🐐',name:'Middle Billy Goat Gruff',side:'p',
+      says:'I went over the bridge after my little brother. Trip, trap, trip, trap! The troll roared at me too. He said he would gobble me up. I told him to wait for our biggest brother. I did not like being shouted at.',
+      ask:['Did the troll roar at you too?','Is there another way to get to the hillside?'],
+      cross:['Why did you tell the troll to wait for your brother? Did you want a fight?','Were you being noisy on the bridge?']},
+    {e:'🐐',name:'Big Billy Goat Gruff',side:'p',
+      says:'I am the biggest billy goat Gruff. I went TRIP, TRAP over the bridge. The troll jumped out and roared that he would gobble me up. So I put my head down and butted him, splash, into the river. Nobody is going to gobble up my little brothers.',
+      ask:['Why did you push the troll into the river?','Did the troll scare your brothers?'],
+      cross:['Did the troll hurt you before you butted him?','Who got hurt that day: the goats, or the troll?']},
+    {e:'🐟',name:'Old Trout, from the river',side:'d',
+      says:'I have lived in the river under that bridge for years. Mr. Troll is grumpy, but I have never seen him eat anybody. He mostly eats moss and mushrooms. That day, a big goat knocked him into my river. Splash! He got a terrible cold.',
+      ask:['Have you ever seen the troll eat anybody?','What happened to the troll that day?'],
+      cross:['Does the troll roar at everybody who crosses the bridge?','Have you ever been scared of him?']}
+  ],
+  stand:{says:'That is my bridge, and I live under it. All day long it goes trip, trap, trip, trap over my roof! I only wanted some peace and quiet. I said I would gobble them up, but that’s just how trolls talk. I have never gobbled anybody. And then that big goat knocked me into the river!',
+    ask:['Have you ever really gobbled anybody up?','What happened to you in the end?'],
+    cross:['Why did you say you would gobble up the goats?','How do you think the little goat felt when you roared at him?']},
+  sentences:['Put up a new sign: “Please cross quietly. Have a lovely day!”','Learn to say “Good morning!” instead of “I’m coming to gobble you up!”','Help the goats look after the hillside every Saturday.']},
+
+{id:'knave',e:'🃏',title:'The Knave of Hearts',from:'Alice’s Adventures in Wonderland',accused:'the Knave of Hearts',client:'the Queen of Hearts',
+  charge:'stealing the jam tarts that the Queen of Hearts made',
+  summary:'An old rhyme says: “The Queen of Hearts, she made some tarts, all on a summer day: the Knave of Hearts, he stole those tarts, and took them quite away!” In Wonderland, the Knave was put on trial for it. The Queen wanted the sentence first and the verdict afterwards, and Alice said that was nonsense. Now it’s your turn to hear both sides, in the right order.',
+  evidence:['A dish of jam tarts, sitting on the table in the courtroom','A trail of pastry crumbs from the kitchen window','A poem that nobody has signed','The Knave’s hat, found under the kitchen window'],
+  pros:['The Knave was seen by the kitchen window.','His hat was found right under the window.','Everybody knows he loves jam tarts.','There’s a trail of crumbs.'],
+  def:['The tarts are on the table right here. Were they really taken away?','The Hatter says the Knave was at his tea party.','Nobody actually saw him take the tarts.','The poem isn’t signed, so it proves nothing.'],
+  witnesses:[
+    {e:'👑',name:'the Queen of Hearts',side:'p',
+      says:'I made the tarts myself, all on a summer day. Lovely jam tarts! I left them on the window sill to cool. When I came back, they were gone, and the Knave was standing right there. Off with his… oh dear, I’m not allowed to say that in court.',
+      ask:['Where did you leave the tarts?','Who did you see by the window?'],
+      cross:['Did you see the Knave take the tarts, or just stand there?','Are those your tarts on the table right now?']},
+    {e:'🍳',name:'the Cook',side:'p',
+      says:'I work in the Queen’s kitchen. The tarts were made of pastry and jam. And pepper, mostly. I saw the Knave walk past the window. Then I sneezed. When I opened my eyes, the tarts were gone!',
+      ask:['Who walked past the window?','What happened to the tarts?'],
+      cross:['Were your eyes open when the tarts went missing?','Why do your tarts have pepper in them?']},
+    {e:'🎩',name:'the Hatter',side:'d',
+      says:'The Knave was at my tea party all afternoon! Well, most of the afternoon. It is always six o’clock at my table, so it is hard to say. He had three cups of tea and no tarts at all.',
+      ask:['Where was the Knave that afternoon?','Did he eat any tarts at your party?'],
+      cross:['If it’s always six o’clock, how do you know when he came?','Could he have slipped away for a few minutes?']},
+    {e:'👱',name:'Alice',side:'d',
+      says:'I don’t know who took the tarts. But I know this: the Queen wanted to give the sentence first and hear the verdict afterwards! That is nonsense. A court must listen to both sides before it decides. And nobody saw him take them.',
+      ask:['Did anybody see the Knave take the tarts?','Why must a court listen to both sides?'],
+      cross:['Do you know where the Knave was that afternoon?','You only just got to Wonderland. How much do you really know?']}
+  ],
+  stand:{says:'I am the Knave of Hearts. I did walk past the kitchen window. And yes, I do love jam tarts. But I did not take them! I was at the Hatter’s tea party. And look: the tarts are right there on the table!',
+    ask:['Where were you that afternoon?','Did you take the tarts?'],
+    cross:['Why was your hat under the kitchen window?','If you love jam tarts so much, weren’t you tempted?']},
+  sentences:['Bake the Queen a fresh batch of tarts, with no pepper.','Help the gardeners paint all the white roses red.','Pour the tea at the Hatter’s party for a whole week.']}
+];
+
+const AGES=[{id:'big',word:'12 and up'},{id:'kid',word:'8 to 11'},{id:'little',word:'Under 8'}];
+const AGE_IDS=AGES.map(a=>a.id);
+const ageWord=id=>AGES.find(a=>a.id===id).word;
+const MAX_PEOPLE=16, MIN_PEOPLE=2;
+const PACES=[1,2,3];
+const JURY_MIN={1:3,2:5,3:8};
+const WITS={two:'One witness for each side, for a shorter trial.',all:'All four witnesses, for a full trial.'};
+const VOTES={secret:'Pass the phone along the jury. Each juror taps their vote, and nobody sees it.',hands:'Hands up! The judge counts the hands and types in the numbers.'};
+const ROLE={
+  judge:  {title:'Judge',
+    does:'You’re in charge of the courtroom. Read the judge’s script, keep things fair, and make sure everyone gets a turn. Tap your gavel (gently!) for quiet. If a lawyer says “Objection!”, you decide: “Sustained” (you agree) or “Overruled” (carry on).'},
+  pros:   {title:'Prosecution lawyer',
+    does:'You speak for {client}. Show the jury that {accused} did it. Give an opening statement, question your witnesses, cross-examine the other side’s witnesses, and give a closing argument.'},
+  def:    {title:'Defence lawyer',
+    does:'You speak for {accused}. Show the jury why they can’t be sure {accused} did it. Give an opening statement, question your witnesses, cross-examine the other side’s witnesses, and give a closing argument.'},
+  accused:{title:'The accused',
+    does:'You are {accused}. Sit with your defence lawyer. When the judge asks how you plead, say “Not guilty!”'},
+  bailiff:{title:'Bailiff',
+    does:'You keep order. At the start, say: “All rise! The Fairy Tale Court is now in session.” Then ask each witness: “Do you promise to tell the truth, the whole truth and nothing but the truth?”'},
+  jury:   {title:'Jury',
+    does:'Listen carefully to both sides, and don’t decide until the end! Then talk it over with the other jurors and vote: guilty or not guilty. Remember: innocent until proven guilty.'},
+  wit:    {title:'Witness',
+    does:'You are {witness}. When you’re called, promise to tell the truth, then answer the lawyers’ questions. Here is what you saw:'}
+};
+const SINGLE=['judge','accused','bailiff'];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='mockTrial';
+const settings={case:'wolf',names:[],ages:[],n:6,pace:2,wit:'all',vote:'secret',stand:true,sound:true};
+let saved=null;
+const g={live:false,state:'',c:null,people:[],roles:[],phases:[],at:0,votes:{g:0,n:0},cast:0,
+  pace:2,wit:'all',vote:'secret',stand:true,sentence:0,done:false};
+
+const byId=id=>CASES.find(c=>c.id===id);
+/* The witnesses in this trial: all four, or the first for each side */
+function witsIn(c,wit){
+  const all=c.witnesses.map((w,i)=>i);
+  return wit==='all' ? all : ['p','d'].map(s=>all.find(i=>c.witnesses[i].side===s));
+}
+const roleKeys=(c,wit)=>['judge','pros','def','accused'].concat(witsIn(c,wit).map(i=>'w'+i),['bailiff','jury']);
+function validGame(d){
+  const c=d && typeof d.id==='string' && byId(d.id);
+  if(!c || !PACES.includes(d.pace) || !WITS[d.wit] || !VOTES[d.vote] || typeof d.stand!=='boolean') return false;
+  const keys=roleKeys(c,d.wit);
+  return Array.isArray(d.people) && d.people.length>=MIN_PEOPLE && d.people.length<=MAX_PEOPLE &&
+    d.people.every(p=>p && typeof p.name==='string' && p.name.length<=16 && AGE_IDS.includes(p.age)) &&
+    Array.isArray(d.roles) && d.roles.length===d.people.length && d.roles.every(r=>keys.includes(r)) &&
+    ['roles','phase','vote'].includes(d.step) && Number.isInteger(d.at) && d.at>=0 && d.at<phasesOf(c,d.wit,d.stand).length &&
+    !!d.votes && [d.votes.g,d.votes.n,d.cast].every(v=>Number.isInteger(v) && v>=0 && v<=99);
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.case=FF.oneOf(settings.case,CASES.map(c=>c.id),'wolf');
+  settings.names=FF.names(settings.names,MAX_PEOPLE,16);
+  const dflt=['big','big','kid','kid','little','little'];
+  settings.ages=Array.from({length:MAX_PEOPLE},(_,k)=>FF.oneOf((settings.ages||[])[k],AGE_IDS,dflt[k]||'kid'));
+  settings.n=FF.int(settings.n,MIN_PEOPLE,MAX_PEOPLE,6);
+  settings.pace=FF.oneOf(+settings.pace,PACES,2);
+  settings.wit=FF.oneOf(settings.wit,Object.keys(WITS),'all');
+  settings.vote=FF.oneOf(settings.vote,Object.keys(VOTES),'secret');
+  settings.stand=settings.stand!==false;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  saved={id:g.c.id,people:g.people.map(p=>({name:p.name,age:p.age})),roles:g.roles.slice(),
+    step:g.state==='voted' ? 'vote' : g.state==='verdict' ? 'vote' : g.state,at:g.at,
+    votes:{g:g.votes.g,n:g.votes.n},cast:g.cast,pace:g.pace,wit:g.wit,vote:g.vote,stand:g.stand};
+  store();
+}
+FF.SFX.gavel=()=>{ FF.tone(150,.09,{type:'square',gain:.06}); FF.tone(140,.12,{type:'square',gain:.06,at:.2}); };
+
+/* ============================================================
+   ROLES
+   Teens and grown-ups first for judge and lawyers; younger ones
+   as witnesses, bailiff and jury.
+   ============================================================ */
+const kindOf=r=>r[0]==='w' && r!=='w' ? 'wit' : r;
+const witOf=r=>g.c.witnesses[+r.slice(1)];
+/* "the First Little Pig" in a sentence; "First Little Pig" when you speak to them */
+const third=w=>w.name.replace(/,.*$/,'');
+const addr=name=>name.replace(/^the /i,'');
+function suggest(people,c,wit){
+  const roles=people.map(()=>'jury'), free=people.map((p,i)=>i);
+  const take=(role,prefs)=>{
+    let k=-1;
+    for(const a of prefs){ k=free.findIndex(i=>people[i].age===a); if(k>=0) break; }
+    if(k<0) return false;
+    roles[free[k]]=role; free.splice(k,1);
+    return true;
+  };
+  const ANY_BIG=['big','kid','little'];
+  take('judge',ANY_BIG); take('pros',ANY_BIG); take('def',ANY_BIG);
+  take('accused',['kid','big']);      // a little one has more fun as a witness
+  witsIn(c,wit).forEach(i=>take('w'+i,['little','kid','big']));
+  if(free.length>=2) take('bailiff',['kid','little','big']);
+  /* A big family: a second lawyer on each side, while plenty are left for the jury */
+  if(free.filter(i=>people[i].age==='big').length>=2 && free.length>=6){ take('pros',['big']); take('def',['big']); }
+  return roles;
+}
+const namesOf=role=>g.people.filter((p,i)=>g.roles[i]===role).map(p=>p.name);
+const nameOr=(role,dflt)=>FF.listNames(namesOf(role))||dflt;
+/* The jury: everyone given that role. A small family adds the witnesses and
+   bailiff, then the lawyers, so at least three people vote where possible. */
+function jurors(){
+  const pick=set=>g.people.filter((p,i)=>set.includes(kindOf(g.roles[i])));
+  for(const set of [['jury'],['jury','wit','bailiff'],['jury','wit','bailiff','pros','def']]){
+    const j=pick(set);
+    if(j.length>=3) return j;
+  }
+  const j=g.people.filter((p,i)=>g.roles[i]!=='judge' && g.roles[i]!=='accused');
+  return j.length ? j : g.people.slice();
+}
+function roleTitle(r){
+  if(kindOf(r)==='wit') return `Witness: ${addr(third(witOf(r)))}`;
+  if(r==='accused') return `The accused: ${g.c.accused}`;
+  return ROLE[r].title;
+}
+function fill(text,extra){
+  return text.replace(/\{client\}/g,g.c.client).replace(/\{accused\}/g,g.c.accused).replace(/\{witness\}/g,extra||'');
+}
+function showRoles(){
+  timer.stop(); FF.stopSpeech();
+  const c=g.c;
+  $('rc-pic').textContent=c.e;
+  $('rc-story').textContent=`From ${c.from}`;
+  $('roles-title').textContent=c.title;
+  $('rc-charge').textContent=`Charged with ${c.charge}.`;
+  paintRoles();
+  setState('roles',$('to-trial'));
+  saveGame();
+}
+function paintRoles(){
+  const keys=roleKeys(g.c,g.wit), opt=r=>`<option value="${r}">${FF.esc(kindOf(r)==='wit' ? addr(third(witOf(r))) : ROLE[r].title)}</option>`;
+  const opts=keys.filter(r=>kindOf(r)!=='wit').map(opt).join('')+
+    `<optgroup label="Witnesses">${keys.filter(r=>kindOf(r)==='wit').map(opt).join('')}</optgroup>`;
+  $('rlist').innerHTML=g.people.map((p,i)=>`<div class="rrow" data-role="${kindOf(g.roles[i])}"><span class="r-who"><span class="r-name">${FF.esc(p.name)}</span>`+
+    `<span class="r-age">${ageWord(p.age)}${kindOf(g.roles[i])==='wit'?' · witness':''}</span></span><label class="sr-only" for="rs-${i}">${FF.esc(p.name)}’s role</label>`+
+    `<select class="input r-sel" id="rs-${i}" data-i="${i}">${opts}</select></div>`).join('');
+  g.people.forEach((p,i)=>{ $('rs-'+i).value=g.roles[i]; });
+  paintRolesNote();
+}
+/* What nobody is playing, and how the trial copes */
+function paintRolesNote(){
+  const out=[], has=r=>g.roles.includes(r);
+  if(!has('judge')) out.push('Nobody is the judge yet. Every trial needs one!');
+  if(!has('pros') || !has('def')) out.push('Each side needs a lawyer. Someone could play two parts.');
+  const unplayed=witsIn(g.c,g.wit).filter(i=>!has('w'+i)).map(i=>g.c.witnesses[i]);
+  unplayed.forEach(w=>out.push(`Nobody is ${third(w)}: the ${w.side==='p'?'prosecution':'defence'} lawyer reads that statement out.`));
+  if(!has('accused')) out.push(`Nobody is ${g.c.accused}: the defence lawyer speaks for them.`);
+  if(!has('bailiff')) out.push('No bailiff: the judge says “All rise!”');
+  if(g.roles.filter(r=>r==='jury').length<3) out.push(`The jury: ${FF.listNames(jurors().map(p=>p.name))||'everyone'}.`);
+  const box=$('roles-note');
+  box.hidden=!out.length;
+  box.innerHTML=out.length ? `Good to know<ul>${out.map(t=>`<li>${FF.esc(t)}</li>`).join('')}</ul>` : '';
+}
+/* Picking a part someone else has: the two of you swap */
+function changeRole(i,role){
+  const was=g.roles[i];
+  if(SINGLE.includes(role) || kindOf(role)==='wit'){
+    const j=g.roles.findIndex((r,k)=>k!==i && r===role);
+    if(j>=0) g.roles[j]=was;
+  }
+  g.roles[i]=role;
+  paintRoles();
+  $('rs-'+i).focus();
+  FF.announce(`${g.people[i].name} is now ${roleTitle(role)}.`);
+  saveGame();
+}
+
+/* ============================================================
+   THE TRIAL
+   The running order: the story, all rise, opening statements,
+   each side's witnesses (questions, then cross-examination),
+   the accused (if they take the stand), closing arguments and
+   the jury's discussion. Then the vote and the verdict.
+   ============================================================ */
+function phasesOf(c,wit,stand){
+  const ws=witsIn(c,wit);
+  const out=[{k:'story'},{k:'rise'},{k:'open',side:'p'},{k:'open',side:'d'}];
+  ['p','d'].forEach(side=>ws.filter(i=>c.witnesses[i].side===side).forEach(i=>out.push({k:'wit',w:i,part:'q'},{k:'wit',w:i,part:'x'})));
+  if(stand) out.push({k:'stand',part:'q'},{k:'stand',part:'x'});
+  out.push({k:'close',side:'p'},{k:'close',side:'d'},{k:'jury'});
+  return out;
+}
+const SIDE={p:{role:'pros',word:'prosecution',call:'Prosecution'},d:{role:'def',word:'defence',call:'Defence'}};
+const other=s=>s==='p' ? 'd' : 'p';
+const lawyer=s=>nameOr(SIDE[s].role,SIDE[s].call);
+const judgeName=()=>{ const n=namesOf('judge'); return n.length ? `Judge ${n[0]}` : 'the judge'; };
+const capA=()=>FF.cap(g.c.accused);
+/* The screen for one step: title, who's up, the judge's lines, a statement and ideas */
+function phaseInfo(ph){
+  const c=g.c, mins=g.pace, P=lawyer('p'), D=lawyer('d');
+  if(ph.k==='story') return {title:'The case',short:'The case',up:['judge'],
+    lines:[['judge',`Before we begin, here is the story so far. Today’s case comes from ${c.from}.`]],
+    stmt:{e:c.e,who:`The case against ${c.accused}`,text:c.summary},
+    ideas:[{label:'The evidence',items:c.evidence.map((t,i)=>`<b>Exhibit ${'ABCDE'[i]}:</b> ${FF.esc(t)}`)}]};
+  if(ph.k==='rise') return {title:'All rise!',short:'All rise',up:['bailiff','judge','accused'],
+    lines:[['bailiff',`All rise! The Fairy Tale Court is now in session, ${judgeName()} presiding.`],
+      ['judge',`Please be seated. Today we hear the case against ${c.accused}, brought by ${c.client}. ${addr(c.accused)}, you are charged with ${c.charge}. How do you plead?`],
+      ['accused','“Not guilty, Your Honour!”'],
+      ['judge','Members of the jury: the accused is innocent until proven guilty. Listen carefully to both sides before you decide.']]};
+  if(ph.k==='open'){
+    const s=ph.side;
+    return {title:`Opening statement: ${SIDE[s].word}`,short:`${SIDE[s].call} opens`,up:[SIDE[s].role],secs:mins*60,
+      lines:[['judge', s==='p' ? `${P}, you may make your opening statement. Tell the jury what you will show them.` : `Thank you. ${D}, your opening statement, please.`]],
+      ideas:[{label:`Ideas for the ${SIDE[s].word}`,items:(s==='p'?c.pros:c.def).map(FF.esc)}]};
+  }
+  if(ph.k==='wit' || ph.k==='stand'){
+    const isW=ph.k==='wit', w=isW ? c.witnesses[ph.w] : null, side=isW ? w.side : 'd', role=isW ? 'w'+ph.w : 'accused';
+    const who=isW ? third(w) : c.accused, to=addr(who), data=isW ? w : c.stand;
+    const stmt={e:isW ? w.e : c.e,who:`${FF.cap(who)} says`,text:data.says};
+    if(ph.part==='q'){
+      const first=isW && phasesOf(c,g.wit,g.stand).filter(x=>x.k==='wit' && x.part==='q' && c.witnesses[x.w].side===side)[0].w===ph.w;
+      return {title:isW ? `${SIDE[side].call} witness: ${w.name}` : 'The accused takes the stand',short:isW ? 'The next witness' : 'The accused speaks',
+        up:[role,SIDE[side].role],secs:mins*60,
+        lines:[['judge', isW ? `${lawyer(side)}, please call your ${first?'first':'next'} witness.` : `${D}, will the accused speak?`],
+          [SIDE[side].role, isW ? `“I call ${who}!”` : '“Yes, Your Honour. The defence calls the accused!”'],
+          ['bailiff',`${to}, do you promise to tell the truth, the whole truth and nothing but the truth?`],
+          [role,'“I do.”'],
+          ['judge',`${lawyer(side)}, you may ask your questions.`]],
+        stmt,ideas:[{label:`Questions for the ${SIDE[side].word} to ask`,items:data.ask.map(FF.esc)}]};
+    }
+    const o=other(side);
+    return {title:`Cross-examining ${who}`,short:'Cross-examination',up:[role,SIDE[o].role],secs:mins*60,
+      lines:[['judge',`Thank you. ${lawyer(o)}, you may cross-examine ${isW ? 'the witness' : 'the accused'}.`],
+        ['judge',`When the questions are done: “Thank you, ${to}. You may step down.”`]],
+      stmt,ideas:[{label:`Questions for the ${SIDE[o].word} to ask`,items:data.cross.map(FF.esc)}]};
+  }
+  if(ph.k==='close'){
+    const s=ph.side;
+    return {title:`Closing argument: ${SIDE[s].word}`,short:`${SIDE[s].call} closes`,up:[SIDE[s].role],secs:mins*60,
+      lines:[['judge', s==='p' ? `${P}, your closing argument, please. Tell the jury why they should find ${c.accused} guilty.` :
+        `${D}, your closing argument. Tell the jury why they can’t be sure.`]],
+      ideas:[{label: s==='p' ? 'Remind the jury of the best evidence' : 'Remind the jury: if they aren’t sure, it’s not guilty',
+        items:(s==='p'?c.pros:c.def).map(FF.esc)}]};
+  }
+  return {title:'The jury talks it over',short:'The jury talks',up:['jury'],secs:JURY_MIN[g.pace]*60,
+    lines:[['judge','Members of the jury, it’s time to talk it over. The accused is innocent until proven guilty. If you aren’t sure, the verdict must be not guilty.'],
+      ['judge','Let everyone on the jury speak, and listen to each other. Then we’ll vote.']]};
+}
+function speaker(r){
+  if(r==='jury') return {label:'The jury',names:FF.listNames(jurors().map(p=>p.name))};
+  const n=namesOf(r);
+  if(kindOf(r)==='wit'){
+    const w=witOf(r);
+    return {label:addr(third(w)),names:n.length ? n[0] : `read by ${lawyer(w.side)}`};
+  }
+  if(r==='accused') return {label:addr(capA()),names:n.length ? n[0] : `the defence speaks for them`};
+  return {label:ROLE[r].title,names:FF.listNames(n)};
+}
+function lineHTML([r,text]){
+  const s=speaker(r);
+  return `<p class="line" data-who="${kindOf(r)}"><span class="who">${FF.esc(s.label)}${s.names?` <span class="nm">· ${FF.esc(s.names)}</span>`:''}</span>${FF.esc(text)}</p>`;
+}
+function ideasHTML(list){
+  return list.map(x=>`<div><span class="label">${FF.esc(x.label)}</span><ul>${x.items.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');
+}
+
+const timer=FF.timer($('timer'),{ticks:3,onEnd:timeUp});
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  paintProgress();
+}
+function paintProgress(){
+  const total=g.phases.length+2;
+  const at = g.state==='roles' ? 0 : g.state==='phase' ? g.at+1 : g.state==='verdict' ? total : total-1;
+  const pc=Math.round(at/total*100);
+  $('progress').firstElementChild.style.width=pc+'%';
+  $('progress').setAttribute('aria-valuenow',pc);
+}
+FF.mainButton=()=>{
+  const id={roles:'to-trial',phase:'ph-next',vote:'to-verdict',voted:'v-ready',verdict:'vd-done'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+function showPhase(){
+  timer.stop(); FF.stopSpeech();
+  const ph=g.phases[g.at], info=phaseInfo(ph);
+  $('ph-step').textContent=`Step ${g.at+1} of ${g.phases.length}`;
+  $('ph-title').textContent=info.title;
+  $('ph-up').innerHTML=info.up.map(r=>{ const s=speaker(r); return `<li data-role="${kindOf(r)}"><span class="rt">${FF.esc(s.label)}:</span> ${FF.esc(s.names||'nobody yet')}</li>`; }).join('');
+  $('ph-lines').innerHTML=info.lines.map(lineHTML).join('');
+  $('ph-stmt').hidden=!info.stmt;
+  if(info.stmt){ $('ph-spic').textContent=info.stmt.e; $('ph-swho').textContent=info.stmt.who; $('ph-stext').textContent=info.stmt.text; }
+  $('ph-ideas').hidden=!info.ideas;
+  $('ph-ideas').innerHTML=info.ideas ? ideasHTML(info.ideas) : '';
+  $('ph-cardtop').textContent = ph.k==='story' ? 'Read this to everyone' : 'The judge’s script';
+  $('ph-stage').hidden=!info.secs;
+  $('ph-timer').hidden=!info.secs;
+  $('ph-timeup').hidden=!info.secs;
+  $('ph-timeup').textContent='';
+  if(info.secs) timer.show(info.secs);
+  g.secs=info.secs||0;
+  paintTimerBtn();
+  const next=g.phases[g.at+1];
+  FF.setLabel($('ph-next'), next ? `Next: ${phaseInfo(next).short}` : 'Time to vote');
+  $('ph-say').hidden=!FF.canSpeak;
+  $('ph-card').scrollTop=0;
+  setState('phase',$('ph-next'));
+  if(ph.k==='rise') FF.sfx('gavel');
+  FF.announce(`Step ${g.at+1}: ${info.title}.`);
+  saveGame();
+}
+function paintTimerBtn(){
+  const label = timer.running() ? 'Pause the timer' : timer.paused() ? 'Carry on' :
+    $('ph-timeup').textContent ? 'Start the timer again' : `Start the ${g.secs/60}-minute timer`;
+  FF.setLabel($('ph-timer'),label);
+}
+function timerBtn(){
+  if(g.state!=='phase' || !g.secs) return;
+  if(timer.running()) timer.pause();
+  else if(timer.paused()) timer.resume();
+  else{ $('ph-timeup').textContent=''; timer.start(g.secs); FF.sfx('go'); }
+  paintTimerBtn();
+}
+function timeUp(){
+  if(g.state!=='phase') return;
+  FF.sfx('buzz'); FF.vibrate();
+  $('ph-timeup').textContent='Time’s up! Finish your sentence, please.';
+  paintTimerBtn();
+}
+function phaseSay(){
+  const info=phaseInfo(g.phases[g.at]);
+  return info.stmt ? `${info.stmt.who}: ${info.stmt.text}` : info.lines.map(([r,t])=>`${speaker(r).label}: ${t}`).join(' ');
+}
+function nextPhase(){
+  if(g.state!=='phase') return;
+  if(g.at+1<g.phases.length){ g.at++; showPhase(); }
+  else showVote();
+}
+function backPhase(){
+  if(g.state==='phase'){
+    if(g.at>0){ g.at--; showPhase(); } else showRoles();
+  }
+}
+
+/* ============================================================
+   THE VOTE
+   ============================================================ */
+function showVote(){
+  timer.stop(); FF.stopSpeech();
+  const secret=g.vote==='secret', n=jurors().length;
+  $('vote-secret').hidden=!secret;
+  $('vote-hands').hidden=secret;
+  $('vote-lead').textContent = secret
+    ? `Pass the ${FF.isPhone()?'phone':FF.device()==='tablet'?'tablet':'screen'} along the jury. Each juror taps their vote, and nobody else looks!`
+    : 'Jurors, hands up for guilty… now hands up for not guilty. Judge, count them here.';
+  paintVote();
+  if(secret && g.cast>0 && g.cast<n) showPass();
+  else setState('vote', secret ? (g.cast>=n ? $('to-verdict') : $('ballot-n')) : $('g-more'));
+  FF.announce($('vote-lead').textContent);
+  saveGame();
+}
+function paintVote(){
+  const n=jurors().length, secret=g.vote==='secret';
+  $('ballot-n').textContent = g.cast<n ? `Juror ${g.cast+1} of ${n}` : `All ${n} votes are in.`;
+  $('ballot').hidden = secret && g.cast>=n;
+  $('passcard').hidden = true;
+  $('g-n').textContent=g.votes.g; $('n-n').textContent=g.votes.n;
+  $('g-less').disabled=!g.votes.g; $('n-less').disabled=!g.votes.n;
+  const votes=g.votes.g+g.votes.n;
+  $('to-verdict').hidden = secret && !votes;
+  $('to-verdict').disabled = !votes;
+  FF.setLabel($('to-verdict'), secret && g.cast<n ? `Count the votes now (${votes} of ${n})` : 'Read the verdict');
+  $('to-verdict').classList.toggle('btn-primary',!secret || g.cast>=n);
+  $('to-verdict').classList.toggle('btn-quiet',secret && g.cast<n);
+  $('to-verdict').querySelector('.kb').hidden = secret && g.cast<n;
+}
+function castVote(guilty){
+  if(g.state!=='vote' || g.vote!=='secret' || g.cast>=jurors().length) return;
+  g.votes[guilty?'g':'n']++; g.cast++;
+  FF.sfx('tap'); FF.vibrate(30);
+  saveGame();
+  if(g.cast>=jurors().length){
+    paintVote();
+    $('pass-text').textContent='';
+    setState('vote',$('to-verdict'));
+    FF.announce(`All ${jurors().length} votes are in.`);
+  }else showPass();
+}
+function showPass(){
+  paintVote();
+  $('ballot').hidden=true;
+  $('passcard').hidden=false;
+  $('pass-text').textContent=`Thank you! Vote ${g.cast} is counted. Pass it on to the next juror.`;
+  g.state='voted';
+  FF.step('vote',$('v-ready'));
+  paintProgress();
+  FF.announce($('pass-text').textContent);
+}
+function nextJuror(){
+  if(g.state!=='voted') return;
+  paintVote();
+  setState('vote',$('ballot-n'));     // not on a vote button, so a stray Enter can't vote
+}
+function countHands(which,d){
+  if(g.state!=='vote' || g.vote!=='hands') return;
+  g.votes[which]=Math.max(0,Math.min(99,g.votes[which]+d));
+  paintVote();
+  saveGame();
+}
+
+/* ============================================================
+   THE VERDICT
+   Most votes win; a tie is not guilty, because the case
+   wasn't proven.
+   ============================================================ */
+const isGuilty=()=>g.votes.g>g.votes.n;
+function showVerdict(){
+  if(!(g.votes.g+g.votes.n)) return;
+  FF.stopSpeech();
+  const guilty=isGuilty(), c=g.c, tie=g.votes.g===g.votes.n;
+  $('vd-pic').textContent=c.e;
+  $('vd-card').className=`cover hero verdict ${guilty?'tg':'tn'}`;
+  $('vd-word').textContent=guilty ? 'Guilty!' : 'Not guilty!';
+  $('vd-count').textContent=tie ? `A tie: ${g.votes.g} votes each. A tie means not guilty.` : `${FF.plural(Math.max(g.votes.g,g.votes.n),'vote','votes')} to ${Math.min(g.votes.g,g.votes.n)}`;
+  const lines=[['judge','Will the accused please stand. Members of the jury, what is your verdict?'],
+    ['jury',`“We find ${c.accused} ${guilty?'guilty':'not guilty'}!”`]];
+  if(guilty) lines.push(['judge',`${addr(capA())}, the court will now decide your sentence. It will be fair, and it will be kind.`]);
+  else lines.push(['judge',`${addr(capA())}, you are free to go! Court is dismissed.`],['bailiff','“All rise!”']);
+  $('vd-lines').innerHTML=lines.map(lineHTML).join('');
+  $('sent-field').hidden=!guilty;
+  if(guilty){
+    g.sentence=Math.min(g.sentence||0,c.sentences.length);
+    $('sents').innerHTML=c.sentences.concat(['Our own idea: the judge makes one up!']).map((t,i)=>
+      `<input type="radio" name="sent" id="st-${i}" value="${i}"${i===g.sentence?' checked':''}/><label class="sent" for="st-${i}">${FF.esc(t)}</label>`).join('');
+  }
+  FF.setLabel($('vd-done'),guilty ? 'Pass sentence' : 'Close the court');
+  setState('verdict',$('vd-done'));
+  FF.sfx('gavel');
+  FF.announce(`The jury finds ${c.accused} ${guilty?'guilty':'not guilty'}. ${$('vd-count').textContent}`);
+}
+function finish(){
+  if(g.state!=='verdict') return;
+  const c=g.c, guilty=isGuilty();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  $('final-title').textContent=guilty ? 'Guilty!' : 'Not guilty!';
+  $('final-sub').textContent=`The jury’s verdict on ${c.accused}, from ${c.from}.`;
+  const own=g.sentence>=c.sentences.length;
+  $('final-text').textContent = guilty
+    ? (own ? `${capA()} is sentenced to whatever the judge just made up. Make it kind!` : `${capA()} is sentenced to ${c.sentences[g.sentence].replace(/^./,ch=>ch.toLowerCase())}`)
+    : g.votes.g===g.votes.n ? `It was a tie, so ${c.accused} is free to go: the case wasn’t proven. Shake hands (or paws), everyone!`
+    : `${capA()} is free to go. Shake hands (or paws), everyone: that was a fair trial.`;
+  $('frows').innerHTML=[['Guilty',g.votes.g,'tg',guilty],['Not guilty',g.votes.n,'tn',!guilty]].map(([w,n,cls,won])=>
+    `<li class="${cls}${won?' win':''}" aria-label="${w}: ${FF.plural(n,'vote','votes')}"><span class="dot" aria-hidden="true"></span><span class="nm">${w}</span><span class="sc">${n}</span></li>`).join('');
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${$('final-text').textContent}`);
+  FF.sfx('end');
+  FF.celebrate(guilty ? ['--t4','--t2'] : ['--t3','--t1']);
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function peopleFrom(){
+  return Array.from({length:settings.n},(_,k)=>({name:String(settings.names[k]||'').trim().slice(0,16)||`Player ${k+1}`,age:settings.ages[k]}));
+}
+function newGame(caseId){
+  const c=byId(caseId||settings.case), people=peopleFrom();
+  Object.assign(g,{c,people,roles:suggest(people,c,settings.wit),at:0,votes:{g:0,n:0},cast:0,
+    pace:settings.pace,wit:settings.wit,vote:settings.vote,stand:settings.stand,sentence:0,done:false});
+  g.phases=phasesOf(c,g.wit,g.stand);
+  begin('roles');
+}
+function resumeGame(){
+  if(!saved) return;
+  const c=byId(saved.id);
+  Object.assign(g,{c,people:saved.people.map(p=>({name:p.name,age:p.age})),roles:saved.roles.slice(),at:saved.at,
+    votes:{g:saved.votes.g,n:saved.votes.n},cast:saved.cast,pace:saved.pace,wit:saved.wit,vote:saved.vote,stand:saved.stand,sentence:0,done:false});
+  g.phases=phasesOf(c,g.wit,g.stand);
+  begin(saved.step);
+}
+function begin(at){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  if(at==='roles') showRoles();
+  else if(at==='phase') showPhase();
+  else showVote();
+}
+function leaveGame(){
+  timer.stop(); FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function openRoles(){
+  if(!g.live) return;
+  $('roles-dlg-list').innerHTML=g.people.map((p,i)=>`<li data-role="${kindOf(g.roles[i])}"><span class="rt">${FF.esc(roleTitle(g.roles[i]))}:</span> ${FF.esc(p.name)}</li>`).join('');
+  FF.openDialog($('roles'),$('roles').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   PRINTING
+   Role cards, witness statements and the judge's script
+   ============================================================ */
+function printCards(){
+  const c=g.c, head=FF.printHead(`Mock Trial: ${c.title}`,`Role cards · ${c.from}`);
+  const cards=g.people.map((p,i)=>{
+    const r=g.roles[i], k=kindOf(r), w=k==='wit' ? witOf(r) : null;
+    const says = w ? w.says : r==='accused' && g.stand ? c.stand.says : '';
+    const does=fill(ROLE[k].does,w ? w.name : '')+(r==='accused' && g.stand ? ' You’ll tell your side of the story:' : '');
+    return `<div class="p-card pt-card"><div class="pt-role">${FF.esc(roleTitle(r))}</div><div class="pt-name">Played by <b>${FF.esc(p.name)}</b></div>`+
+      `<div>${FF.esc(does)}</div>${says?`<div class="pt-says">${FF.esc(says)}</div>`:''}</div>`;
+  }).join('');
+  FF.print(`<section class="p-page">${head}<p class="p-note">The charge: ${FF.esc(capA())} is charged with ${FF.esc(c.charge)}.</p>`+
+    `<div class="p-grid" style="--cols:2">${cards}</div><p class="p-foot">Cut along the dashed lines and give each person their card.</p></section>`);
+}
+function printWitnesses(){
+  const c=g.c;
+  const one=(e,name,side,data)=>`<div class="pt-wit"><h2>${e} ${FF.esc(FF.cap(name))}</h2><div class="p-small">Called by the ${side}</div>`+
+    `<div class="pt-says">${FF.esc(data.says)}</div><div class="pt-q"><div><b>Questions from the ${side}</b><ul>${data.ask.map(q=>`<li>${FF.esc(q)}</li>`).join('')}</ul></div>`+
+    `<div><b>Cross-examination</b><ul>${data.cross.map(q=>`<li>${FF.esc(q)}</li>`).join('')}</ul></div></div></div>`;
+  let body=witsIn(c,g.wit).map(i=>{ const w=c.witnesses[i]; return one(w.e,w.name,SIDE[w.side].word,w); }).join('');
+  if(g.stand) body+=one(c.e,`${c.accused} (the accused)`,'defence',c.stand);
+  FF.print(`<section class="p-page">${FF.printHead(`Witness statements: ${c.title}`,c.from)}`+
+    `<p class="p-note">${FF.esc(c.summary)}</p>${body}</section>`);
+}
+function printScript(){
+  const c=g.c;
+  const steps=g.phases.map((ph,k)=>{
+    const info=phaseInfo(ph);
+    return `<div class="pt-step"><h2>${k+1}. ${FF.esc(info.title)}${info.secs?` <span class="p-small">(${FF.fmt(info.secs)})</span>`:''}</h2>`+
+      info.lines.map(([r,t])=>`<p><span class="pw">${FF.esc(speaker(r).label)}:</span> ${FF.esc(t)}</p>`).join('')+
+      (info.stmt && ph.part==='q' ? `<p class="p-small">${FF.esc(info.stmt.who)}: “${FF.esc(info.stmt.text)}”</p>` : '')+'</div>';
+  }).join('');
+  const end=`<div class="pt-step"><h2>${g.phases.length+1}. The verdict</h2><p><span class="pw">Judge:</span> Members of the jury, what is your verdict?</p>`+
+    `<p><span class="pw">If guilty, the judge chooses a sentence:</span> ${c.sentences.map(FF.esc).join(' Or: ')}</p>`+
+    `<p><span class="pw">If not guilty:</span> ${FF.esc(addr(capA()))}, you are free to go! Court is dismissed.</p></div>`;
+  FF.print(`<section class="p-page">${FF.printHead(`The judge’s script: ${c.title}`,c.from)}`+
+    `<p class="p-note">${FF.esc(capA())} is charged with ${FF.esc(c.charge)}. Speeches are ${FF.plural(g.pace,'minute','minutes')} each. Innocent until proven guilty!</p>${steps}${end}</section>`);
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    roles:  {enter:'to-trial',s:'suggest',p:'open-print',o:'open-roles'},
+    phase:  {enter:'ph-next',t:'ph-timer',b:'ph-back',r:'ph-say',o:'open-roles'},
+    vote:   {enter:'to-verdict',g:'v-guilty',n:'v-not',o:'open-roles'},
+    voted:  {enter:'v-ready'},
+    verdict:{enter:'vd-done'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    /* Enter mustn't end a secret vote before every juror has voted */
+    if(k==='enter' && g.state==='vote' && g.vote==='secret' && g.cast<jurors().length && !e.target.closest('button')){ e.preventDefault(); return true; }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+function paintCases(){
+  $('cases').innerHTML=CASES.map(c=>`<input type="radio" name="case" id="case-${c.id}" value="${c.id}"${settings.case===c.id?' checked':''}/>`+
+    `<label class="case" for="case-${c.id}"><span class="pic" aria-hidden="true">${c.e}</span><span class="c-body"><span class="c-t">${FF.esc(c.title)}</span>`+
+    `<span class="c-d">${FF.esc(FF.cap(c.charge))}</span></span></label>`).join('');
+}
+/* The list of people: a name and an age group each */
+function paintPeople(){
+  const box=$('plist'), n=settings.n;
+  box.innerHTML='';
+  for(let k=0;k<n;k++){
+    const row=document.createElement('div');
+    row.className='nrow prow';
+    row.innerHTML=`<label class="sr-only" for="pn-${k}">Person ${k+1}’s name</label>`+
+      `<input class="input" id="pn-${k}" type="text" maxlength="16" placeholder="Person ${k+1}" autocomplete="off" spellcheck="false" enterkeyhint="${k<n-1?'next':'done'}"/>`+
+      `<label class="sr-only" for="pa-${k}">Person ${k+1}’s age</label>`+
+      `<select class="input age" id="pa-${k}">${AGES.map(a=>`<option value="${a.id}">${a.word}</option>`).join('')}</select>`+
+      `<button class="x-btn" type="button" data-k="${k}" aria-label="Remove person ${k+1}">&times;</button>`;
+    row.querySelector('input').value=settings.names[k]||'';
+    row.querySelector('select').value=settings.ages[k];
+    row.querySelector('.x-btn').hidden = n<=MIN_PEOPLE;
+    box.appendChild(row);
+  }
+  $('add-person').hidden = n>=MAX_PEOPLE;
+}
+$('plist').addEventListener('input',e=>{
+  const t=e.target, k=+t.id.slice(3);
+  if(t.id.startsWith('pn-')){ settings.names[k]=t.value; store(); }
+});
+$('plist').addEventListener('change',e=>{
+  const t=e.target, k=+t.id.slice(3);
+  if(t.id.startsWith('pa-')){ settings.ages[k]=FF.oneOf(t.value,AGE_IDS,'kid'); store(); }
+});
+$('plist').addEventListener('click',e=>{
+  const b=e.target.closest('.x-btn');
+  if(!b) return;
+  const k=+b.dataset.k;
+  settings.names.splice(k,1); settings.names.push('');
+  settings.ages.splice(k,1); settings.ages.push('kid');
+  settings.n=Math.max(MIN_PEOPLE,settings.n-1);
+  paintPeople(); store();
+  const f=$('pn-'+Math.min(k,settings.n-1));
+  if(f) f.focus();
+});
+/* Enter moves on to the next name, then to the button */
+$('plist').addEventListener('keydown',e=>{
+  if(e.key!=='Enter' || e.isComposing || e.keyCode===229 || !e.target.id.startsWith('pn-')) return;
+  e.preventDefault();
+  const next=$('pn-'+(+e.target.id.slice(3)+1));
+  (next||$('start-btn')).focus();
+});
+$('add-person').addEventListener('click',()=>{
+  settings.n=Math.min(MAX_PEOPLE,settings.n+1);
+  paintPeople(); store();
+  $('pn-'+(settings.n-1)).focus();
+});
+function paintHints(){
+  $('pace-hint').textContent=`Each opening statement, set of questions and closing argument. The jury gets ${JURY_MIN[settings.pace]} minutes to talk it over.`;
+  /* Every speech, plus the jury's talk, plus about 5 minutes for the story, All rise and the vote */
+  const speeches=4+(settings.wit==='all' ? 8 : 4)+(settings.stand ? 2 : 0);
+  const mins=Math.round((speeches*settings.pace+JURY_MIN[settings.pace]+5)/5)*5;
+  $('wit-hint').textContent=`${WITS[settings.wit]} With these choices, a trial takes about ${mins} minutes.`;
+  $('vote-hint').textContent=VOTES[settings.vote];
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const c=byId(saved.id), n=phasesOf(c,saved.wit,saved.stand).length;
+  const at = saved.step==='roles' ? 'Choosing the roles' : saved.step==='vote' ? 'The jury is voting' : `Step ${saved.at+1} of ${n}`;
+  $('resume-score').textContent=`${c.title} · ${at}`;
+}
+function paintMenu(){
+  paintCases(); paintPeople();
+  document.querySelector(`input[name="pace"][value="${settings.pace}"]`).checked=true;
+  document.querySelector(`input[name="wit"][value="${settings.wit}"]`).checked=true;
+  document.querySelector(`input[name="vote"][value="${settings.vote}"]`).checked=true;
+  $('sw-stand').checked=settings.stand;
+  $('sw-sound').checked=settings.sound;
+  paintHints(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+$('cases').addEventListener('change',e=>{ if(e.target.name==='case'){ settings.case=e.target.value; store(); } });
+document.querySelectorAll('input[name="pace"]').forEach(r=>r.addEventListener('change',()=>{ settings.pace=+r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="wit"]').forEach(r=>r.addEventListener('change',()=>{ settings.wit=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="vote"]').forEach(r=>r.addEventListener('change',()=>{ settings.vote=r.value; paintHints(); store(); }));
+$('sw-stand').addEventListener('change',e=>{ settings.stand=e.target.checked; paintHints(); store(); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('gavel'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-roles').addEventListener('click',openRoles);
+$('rlist').addEventListener('change',e=>{ const s=e.target.closest('.r-sel'); if(s) changeRole(+s.dataset.i,s.value); });
+$('suggest').addEventListener('click',e=>{
+  g.roles=suggest(g.people,g.c,g.wit); paintRoles(); saveGame();
+  FF.announce('Roles suggested again.'); FF.backToMain(e);
+});
+const openPrint=()=>FF.openDialog($('printdlg'),$('pr-cards'));
+$('open-print').addEventListener('click',openPrint);
+$('roles-print').addEventListener('click',()=>{ FF.closeDialog($('roles')); openPrint(); });
+$('pr-cards').addEventListener('click',printCards);
+$('pr-wits').addEventListener('click',printWitnesses);
+$('pr-script').addEventListener('click',printScript);
+$('to-trial').addEventListener('click',()=>{ if(g.state==='roles'){ g.at=0; showPhase(); } });
+$('ph-next').addEventListener('click',nextPhase);
+$('ph-back').addEventListener('click',e=>{ backPhase(); });
+$('ph-timer').addEventListener('click',e=>{ timerBtn(); FF.backToMain(e); });
+$('ph-say').addEventListener('click',function(e){ FF.readAloud(this,phaseSay(),{rate:.9}); FF.backToMain(e); });
+$('v-guilty').addEventListener('click',()=>castVote(true));
+$('v-not').addEventListener('click',()=>castVote(false));
+$('v-ready').addEventListener('click',nextJuror);
+$('g-less').addEventListener('click',()=>countHands('g',-1));
+$('g-more').addEventListener('click',()=>countHands('g',1));
+$('n-less').addEventListener('click',()=>countHands('n',-1));
+$('n-more').addEventListener('click',()=>countHands('n',1));
+$('to-verdict').addEventListener('click',()=>{ if(g.state==='vote') showVerdict(); });
+$('sents').addEventListener('change',e=>{ if(e.target.name==='sent') g.sentence=+e.target.value; });
+$('vd-done').addEventListener('click',finish);
+$('again').addEventListener('click',()=>{
+  const next=CASES[(CASES.indexOf(g.c)+1)%CASES.length];
+  settings.case=next.id; store();
+  FF.closeAll(); newGame(next.id);
+});
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

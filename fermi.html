@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Fermi Estimation Olympics</title>
+<meta name="description" content="Teams reason their way to estimates of big numbers, like the words in the Bible or the water your home uses in a week, then finish by guessing and counting a jar of beans. For ages 12 and up. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   FERMI ESTIMATION OLYMPICS
+   Question cards, a box per team for its estimate, and a strip
+   that shows how many times off each estimate was.
+   ============================================================ */
+.crest .k-glass{fill:#e8f1f6;stroke:#9fb6c4;stroke-width:2}
+.crest .k-lid{fill:#a8741a}
+.crest .k-b1{fill:#8a3b2b}
+.crest .k-b2{fill:#c9a36a}
+.crest .k-b3{fill:#f3ecd9;stroke:#cdbf9c;stroke-width:.8}
+.crest .k-sign{fill:var(--navy);font-family:Georgia, serif;font-weight:700}
+.crest .k-medal{fill:#dcab4f}
+.crest .k-ribbon{fill:var(--t1)}
+
+/* The question */
+.qcard .paper-top{flex-wrap:wrap;row-gap:2px}
+.lv{display:inline-block;padding:1px 8px;border-radius:var(--rf);font-size:.6875rem;letter-spacing:.04em;border:1px solid currentColor}
+.lv[data-lv="W"]{color:var(--good)}
+.lv[data-lv="T"]{color:var(--gold)}
+.q-text{font-size:1.625rem}
+.q-unit{font-size:.9375rem;font-weight:700;color:var(--ink-2)}
+.fam-ins{display:flex;flex-direction:column;gap:var(--s2);padding-top:var(--s3);border-top:1.5px dashed var(--card-line)}
+.fam-in{display:flex;align-items:center;gap:var(--s3)}
+.fam-in label{flex:1;font-weight:700;font-size:.9375rem;line-height:1.3}
+.fam-in .input{flex:none;width:6.5em}
+.count-note{font-size:.9375rem;font-weight:700;color:var(--good)}
+.err{font-size:.875rem;font-weight:700;color:var(--hot)}
+
+.prompts{display:flex;flex-direction:column;gap:var(--s1)}
+.prompts ul{padding-left:1.1em;display:flex;flex-direction:column;gap:2px}
+.hint-box{padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--card);border:1px dashed var(--card-line);font-size:1rem;font-weight:600}
+.hint-box .label{display:block;margin-bottom:2px}
+.small-q{font-family:var(--serif);font-size:1.25rem;font-weight:700;color:var(--navy);line-height:1.25;text-wrap:balance}
+
+/* Estimates */
+.ests{display:flex;flex-direction:column;gap:var(--s2)}
+.est{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;gap:var(--s1) var(--s3);padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.est .e-name{display:flex;align-items:center;gap:var(--s2);font-weight:800;min-width:0}
+.est .e-name span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.est .e-name .dot{width:12px;height:12px;border-radius:var(--rf);background:var(--tc);flex:none}
+.est .e-box{display:flex;align-items:center;gap:var(--s2);min-width:0}
+.est .input{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.est .unit{flex:none;font-size:.875rem;font-weight:700;color:var(--ink-2);max-width:9em}
+.est .err{grid-column:1 / -1}
+.est[data-bad="true"]{border-color:var(--hot)}
+
+/* Counting the real answer */
+.tally{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.tally .real-box{grid-column:1 / -1}
+.tally[data-jar="false"] .tbox.t-only{display:none}
+.tbox{display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.tbox .label{margin:0}
+.stepper{display:flex;align-items:center;gap:var(--s2)}
+.stepper output{min-width:2.4ch;text-align:center;font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.real-box .input{font-size:1.5rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.steps-box{padding:var(--s3) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.steps-box ol{padding-left:1.25em;display:flex;flex-direction:column;gap:var(--s1)}
+.safe{padding:var(--s2) var(--s4);border-radius:var(--r2);background:var(--hot-soft);border:1px solid var(--hot);font-size:.875rem;font-weight:700;color:var(--ink)}
+
+/* The answer */
+.ans-big{font-family:var(--serif);font-size:2.25rem;font-weight:700;line-height:1.1;color:var(--navy)}
+.ans-big small{font-size:.55em;color:var(--ink-2)}
+.ans-why{font-size:1rem;line-height:1.45}
+.ans-why b{color:var(--ink)}
+.ans-note{font-size:.875rem;font-weight:700;color:var(--ink-2)}
+.ans-note[data-rough="true"]{color:var(--gold)}
+
+/* How many times off: ÷10 on the left, ×10 on the right */
+.strip{--row-h:28px;position:relative;margin:var(--s2) 0 var(--s1);padding-top:var(--rows-h,32px)}
+.strip-track{position:relative;height:10px;border-radius:var(--rf);background:var(--sunken)}
+.strip-band{position:absolute;top:0;bottom:0;left:34.95%;right:34.95%;background:var(--good-soft);border:1px solid var(--good);border-radius:var(--rf)}
+.strip-mid{position:absolute;top:-6px;bottom:-6px;left:50%;width:3px;margin-left:-1.5px;background:var(--good);border-radius:2px}
+.strip-ticks{position:relative;height:18px;margin-top:4px;font-size:.6875rem;font-weight:800;color:var(--ink-2)}
+.strip-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.strip-ticks span:first-child{transform:none}
+.strip-ticks span:last-child{transform:translateX(-100%)}
+.mark{position:absolute;width:24px;height:24px;margin-left:-12px;border-radius:var(--rf);background:var(--tc);color:var(--on-team);
+  display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;box-shadow:0 0 0 2px var(--card)}
+.mark[data-edge="true"]{border-radius:6px}
+
+.results{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.results li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 var(--s3);padding:var(--s2) var(--s3);border-radius:var(--r2);background:var(--surface);border:1px solid var(--line)}
+.results li.top{background:var(--tc-soft);border-color:var(--tc)}
+.results .r-n{width:24px;height:24px;border-radius:var(--rf);background:var(--tc);color:var(--on-team);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800}
+.results .r-name{font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.results .r-est{grid-column:2;font-size:.875rem;font-weight:700;color:var(--ink-2)}
+.results .r-pts{grid-row:1 / 3;grid-column:3;font-size:1.375rem;font-weight:800;color:var(--tc-strong);text-align:right}
+.results .r-pts small{display:block;font-size:.6875rem;font-weight:800;color:var(--good);letter-spacing:.02em}
+.why-ratio{font-size:.875rem}
+
+/* The bean jar */
+.jar-pic svg{display:block;width:min(220px,58vw);height:auto;margin:0 auto}
+.jar-card{align-items:center;text-align:center}
+
+@media (max-width:380px){
+  .q-text{font-size:1.4375rem}
+  .ans-big{font-size:2rem}
+}
+@media (min-width:700px) and (min-height:600px){
+  .q-text{font-size:clamp(1.75rem,4.6vmin,3.25rem)}
+  .q-unit{font-size:clamp(1rem,1.2vmin + 8px,1.25rem)}
+  .lv{font-size:.8125rem;padding:2px 10px}
+  .fam-in label{font-size:1.125rem}
+  .fam-in .input{font-size:1.375rem}
+  .count-note{font-size:1.125rem}
+  .hint-box{font-size:clamp(1.0625rem,1vmin + 9px,1.375rem)}
+  .small-q{font-size:clamp(1.375rem,2.6vmin,2rem)}
+  .est{padding:var(--s3) var(--s4);grid-template-columns:10em minmax(0,1fr)}
+  .est .e-name{font-size:1.25rem}
+  .est .e-name .dot{width:16px;height:16px}
+  .est .input{font-size:1.625rem}
+  .est .unit{font-size:1.0625rem}
+  .stepper output{font-size:2.75rem}
+  .real-box .input{font-size:2rem}
+  .tally[data-jar="true"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tally[data-jar="true"] .real-box{grid-column:auto}
+  .steps-box{font-size:clamp(1rem,1vmin + 9px,1.25rem)}
+  .ans-big{font-size:clamp(2.5rem,6vmin,4.25rem)}
+  .ans-why{font-size:clamp(1.0625rem,1.3vmin + 8px,1.375rem)}
+  .ans-note{font-size:1rem}
+  .strip-ticks{font-size:.8125rem}
+  .strip{--row-h:34px}
+  .mark{width:30px;height:30px;margin-left:-15px;font-size:.875rem}
+  .results li{padding:var(--s2) var(--s4)}
+  .results .r-n{width:30px;height:30px;font-size:.875rem}
+  .results .r-name{font-size:1.125rem}
+  .results .r-est{font-size:1rem}
+  .results .r-pts{font-size:1.75rem}
+  .why-ratio{font-size:1rem}
+  .jar-pic svg{width:clamp(220px,36vmin,360px)}
+  #s-enter,#s-check{max-width:820px;width:100%;margin:0 auto}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  #s-reveal .side{max-height:calc(100dvh - 240px);overflow-y:auto;padding:2px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-12-up.html">&larr; Ages 12 and up</a>
+
+      <header class="masthead">
+        <!-- A jar of beans, about equal to a question, and a medal -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-lid" x="22" y="12" width="44" height="10" rx="3"/>
+          <path class="k-glass" d="M26 22h36v6c6 3 8 8 8 14v40a10 10 0 0 1-10 10H28a10 10 0 0 1-10-10V42c0-6 2-11 8-14Z"/>
+          <g>
+            <ellipse class="k-b1" cx="30" cy="84" rx="5" ry="3.2"/><ellipse class="k-b2" cx="41" cy="85" rx="5" ry="3.2"/><ellipse class="k-b3" cx="52" cy="84" rx="5" ry="3.2"/><ellipse class="k-b1" cx="61" cy="83" rx="4.4" ry="3"/>
+            <ellipse class="k-b2" cx="27" cy="77" rx="5" ry="3.2"/><ellipse class="k-b3" cx="37" cy="78" rx="5" ry="3.2"/><ellipse class="k-b1" cx="47" cy="77" rx="5" ry="3.2"/><ellipse class="k-b2" cx="58" cy="76" rx="5" ry="3.2"/>
+            <ellipse class="k-b1" cx="32" cy="70" rx="5" ry="3.2"/><ellipse class="k-b2" cx="43" cy="71" rx="5" ry="3.2"/><ellipse class="k-b3" cx="54" cy="70" rx="5" ry="3.2"/><ellipse class="k-b1" cx="63" cy="69" rx="4" ry="3"/>
+            <ellipse class="k-b3" cx="26" cy="63" rx="4.4" ry="3"/><ellipse class="k-b1" cx="37" cy="63" rx="5" ry="3.2"/><ellipse class="k-b2" cx="48" cy="64" rx="5" ry="3.2"/><ellipse class="k-b1" cx="59" cy="62" rx="5" ry="3.2"/>
+            <ellipse class="k-b2" cx="31" cy="56" rx="5" ry="3.2"/><ellipse class="k-b1" cx="42" cy="56" rx="5" ry="3.2"/><ellipse class="k-b3" cx="53" cy="56" rx="5" ry="3.2"/>
+          </g>
+          <text class="k-sign" x="96" y="66" font-size="34" text-anchor="middle">≈</text>
+          <path class="k-ribbon" d="M128 10h10l6 18h-10ZM150 10h10l-6 18h-10Z"/>
+          <circle class="k-medal" cx="144" cy="50" r="22"/>
+          <text x="144" y="58" font-size="22" font-weight="800" text-anchor="middle" fill="#fff" font-family="Georgia, serif">?</text>
+        </svg>
+        <h1>Fermi Estimation Olympics</h1>
+        <p class="lede">How many words are in the Bible? How much water does your home use in a week? Break big questions into small steps, and see which team gets closest.</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Estimating</li><li>Step-by-step reasoning</li><li>Big numbers</li><li>Teamwork</li>
+        </ul>
+        <blockquote class="opening">
+          “For which of you, intending to build a tower, sitteth not down first, and counteth the cost, whether he have sufficient to finish it?”
+          <cite>Luke 14:28</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Games in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Teams</legend>
+        <div class="nlist two" id="tlist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-team">+ Add a team</button>
+        <p class="hint">Two or three people a team works well. Mix the ages!</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Questions</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="level" id="lv-W" value="W"/><label for="lv-W">Warm-up</label>
+          <input type="radio" name="level" id="lv-mix" value="mix"/><label for="lv-mix">Mixed</label>
+          <input type="radio" name="level" id="lv-T" value="T"/><label for="lv-T">Tough</label>
+        </div>
+        <p class="hint" id="level-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Questions in a game</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="length" id="n5" value="5"/><label for="n5">5</label>
+          <input type="radio" name="length" id="n8" value="8"/><label for="n8">8</label>
+          <input type="radio" name="length" id="n12" value="12"/><label for="n12">12</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Thinking time</legend>
+        <div class="seg" style="--n:4">
+          <input type="radio" name="secs" id="t0" value="0"/><label for="t0">No timer</label>
+          <input type="radio" name="secs" id="t60" value="60"/><label for="t60">1 min</label>
+          <input type="radio" name="secs" id="t120" value="120"/><label for="t120">2 min</label>
+          <input type="radio" name="secs" id="t180" value="180"/><label for="t180">3 min</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-home">
+          <span class="sw-text">
+            <span class="sw-t">Questions about our home</span>
+            <span class="sw-d">Like the water your home uses in a week, or the books on your shelves. Some you’ll go and count!</span>
+          </span>
+          <input type="checkbox" id="sw-home" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-jar">
+          <span class="sw-text">
+            <span class="sw-t">Bean jar final</span>
+            <span class="sw-d">Finish by guessing how many beans (or rice, pasta or coins) fill a jar, then count them. Double points!</span>
+          </span>
+          <input type="checkbox" id="sw-jar" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">Ticks at the end of thinking time, and a fanfare for the closest team.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul id="needs-list"></ul>
+        <button class="btn btn-quiet" type="button" id="print-sheets" style="margin:var(--s1) 0 0 calc(-1 * var(--s3))">Print team answer sheets</button>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Let the games begin</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Fermi Olympics</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- The question -->
+    <section class="step" id="s-ask" aria-labelledby="ask-q" hidden>
+      <article class="paper qcard hero" id="ask-card">
+        <div class="paper-top"><span id="ask-num"></span><span class="lv" id="ask-lv"></span></div>
+        <p class="paper-title q-text" id="ask-q"></p>
+        <p class="q-unit" id="ask-unit"></p>
+        <div class="fam-ins" id="fam-ins" hidden></div>
+        <p class="count-note" id="count-note" hidden></p>
+      </article>
+      <div class="side">
+        <div class="tip prompts">
+          <span class="label">Break it down</span>
+          <ul>
+            <li>What smaller numbers would help? Write them down.</li>
+            <li>Round everything to easy numbers.</li>
+            <li>Multiply your way up, one step at a time.</li>
+          </ul>
+        </div>
+        <p class="hint-box" id="hint-box" hidden><span class="label">A first step</span><span id="hint-text"></span></p>
+        <button class="btn btn-primary" type="button" id="ask-go"><span class="bl">Start thinking time</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="hint-btn" aria-controls="hint-box" aria-expanded="false" aria-keyshortcuts="T"><span class="bl">Show a first step</span><kbd class="kb" aria-hidden="true">T</kbd></button>
+          <button class="btn btn-secondary" type="button" id="swap-q" aria-keyshortcuts="S"><span class="bl">Another question</span><kbd class="kb" aria-hidden="true">S</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thinking time -->
+    <section class="step fill" id="s-think" aria-labelledby="think-title" hidden>
+      <p class="small-q top" id="think-q"></p>
+      <div class="stage hero">
+        <div class="timer" id="timer" data-low="false"></div>
+      </div>
+      <div class="side">
+        <h2 id="think-title">Think it through as a team</h2>
+        <p class="lead">Write down every step and every number you use.</p>
+        <button class="btn btn-primary" type="button" id="think-done"><span class="bl">We’re ready to answer</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Each team's estimate -->
+    <section class="step single" id="s-enter" aria-labelledby="enter-title" hidden>
+      <h2 id="enter-title">Your estimates</h2>
+      <p class="small-q" id="enter-q"></p>
+      <p class="lead" id="enter-lead"></p>
+      <div class="ests" id="ests"></div>
+      <button class="btn btn-primary" type="button" id="enter-done"><span class="bl">Reveal the answer</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- Go and count the real answer -->
+    <section class="step single" id="s-check" aria-labelledby="check-title" hidden>
+      <h2 id="check-title">Now check it!</h2>
+      <p class="lead" id="check-lead"></p>
+      <p class="safe" id="check-safe"></p>
+      <div class="steps-box" id="jar-steps" hidden>
+        <span class="label">How to count a lot of things</span>
+        <ol>
+          <li>Count one small spoonful, then count the spoonfuls in the jar and multiply. That’s a quick check.</li>
+          <li>Then count them all for real in piles of ten, and tap + for each pile. Ten piles make a hundred!</li>
+        </ol>
+      </div>
+      <div class="tally" id="tally">
+        <div class="tbox t-only">
+          <span class="label" id="tens-label">Piles of ten</span>
+          <div class="stepper">
+            <button class="icon-btn" type="button" id="tens-less" aria-label="One pile fewer">−</button>
+            <output id="tens" aria-labelledby="tens-label">0</output>
+            <button class="icon-btn" type="button" id="tens-more" aria-label="One more pile">+</button>
+          </div>
+        </div>
+        <div class="tbox t-only">
+          <span class="label" id="ones-label">Left over</span>
+          <div class="stepper">
+            <button class="icon-btn" type="button" id="ones-less" aria-label="One fewer left over">−</button>
+            <output id="ones" aria-labelledby="ones-label">0</output>
+            <button class="icon-btn" type="button" id="ones-more" aria-label="One more left over">+</button>
+          </div>
+        </div>
+        <div class="tbox real-box">
+          <label class="label" for="real">The real count</label>
+          <input class="input" id="real" type="text" inputmode="decimal" autocomplete="off" placeholder="Type it here"/>
+        </div>
+      </div>
+      <p class="err" id="real-err" role="alert" hidden></p>
+      <button class="btn btn-primary" type="button" id="check-done"><span class="bl">See who was closest</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+    </section>
+
+    <!-- The answer, how to get there, and who was closest -->
+    <section class="step" id="s-reveal" aria-labelledby="reveal-line" hidden>
+      <p class="reveal-line top" id="reveal-line"></p>
+      <article class="paper hero" id="ans-card">
+        <div class="paper-top"><span id="ans-label">The answer</span><span class="num" id="ans-num"></span></div>
+        <p class="ans-big" id="ans-big"></p>
+        <p class="ans-why" id="ans-why"></p>
+        <p class="ans-note" id="ans-note" hidden></p>
+        <div class="strip" id="strip" aria-hidden="true">
+          <div class="strip-track"><span class="strip-band"></span><span class="strip-mid"></span></div>
+          <div class="strip-ticks"><span style="left:0">÷10</span><span style="left:15.05%">÷5</span><span style="left:34.95%">÷2</span><span style="left:50%">✓</span><span style="left:65.05%">×2</span><span style="left:84.95%">×5</span><span style="left:100%">×10</span></div>
+        </div>
+      </article>
+      <div class="side">
+        <ul class="results" id="results"></ul>
+        <p class="tip why-ratio" id="why-ratio"></p>
+        <button class="btn btn-primary" type="button" id="next-q"><span class="bl">Next question</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- The bean jar final -->
+    <section class="step" id="s-jar" aria-labelledby="jar-title" hidden>
+      <div class="cover hero jar-card">
+        <div class="jar-pic" id="jar-pic"></div>
+        <p class="kicker">The final</p>
+        <h2 id="jar-title">The bean jar</h2>
+      </div>
+      <div class="side">
+        <p class="lead">Fill a clear jar with dried beans, rice, pasta or coins. Everyone may look, but nobody touches or counts!</p>
+        <fieldset>
+          <legend>What’s in the jar?</legend>
+          <div class="seg" style="--n:4">
+            <input type="radio" name="jar" id="j-beans" value="beans"/><label for="j-beans">Beans</label>
+            <input type="radio" name="jar" id="j-rice" value="rice"/><label for="j-rice">Rice</label>
+            <input type="radio" name="jar" id="j-pasta" value="pasta"/><label for="j-pasta">Pasta</label>
+            <input type="radio" name="jar" id="j-coins" value="coins"/><label for="j-coins">Coins</label>
+          </div>
+        </fieldset>
+        <p class="tip"><span class="label">Break it down</span>About how many across the bottom layer? About how many layers high? Is the jar wider or narrower higher up?</p>
+        <p class="safe">Keep beans, rice, pasta and coins away from little ones who might put them in their mouth, nose or ears. Dry beans aren’t for eating.</p>
+        <button class="btn btn-primary" type="button" id="jar-go"><span class="bl">Write our estimates</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Scores</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a score.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish the games</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“He telleth the number of the stars; he calleth them all by their names.” <cite>Psalm 147:4</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Make teams, and give each team paper and a pencil.</li>
+          <li>Read the question out loud. Nobody needs to know the answer: you work it out!</li>
+          <li>Break it into smaller questions you can guess. For heartbeats in a day: beats in a minute, minutes in an hour, hours in a day. Then multiply.</li>
+          <li>Each team writes one number, and the host types them in.</li>
+          <li>Reveal the answer and the steps to get there. Closest team wins the round!</li>
+          <li>Finish with the bean jar: guess, then count them for real.</li>
+        </ol>
+        <h3 class="label">Points</h3>
+        <ul class="tips">
+          <li>Closest team <b>3 points</b>, next <b>2</b>, next <b>1</b>.</li>
+          <li><b>+1 bonus</b> for any team within 2 times of the answer.</li>
+          <li>The bean jar is worth double.</li>
+          <li>Closest means fewest <b>times off</b>, not the smallest difference: 2,000 and 500 are both 2 times off from 1,000.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Younger players can count, measure and check: how long is a step? How many blinks in a minute?</li>
+          <li>Older players can do the multiplying. Show your working so everyone can follow.</li>
+          <li>Warm-up questions have simpler steps. Tough ones have more of them.</li>
+        </ul>
+        <h3 class="label">Staying safe</h3>
+        <ul class="tips">
+          <li>Keep beans, rice, pasta and coins away from little ones. Dry beans aren’t for eating.</li>
+          <li>When you go and count something, walk, and stay off the road. Wash your hands after counting coins.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button. In a box, <b>Enter</b> moves to the next one.</li>
+          <li>On a question: <b>T</b> shows a first step, <b>S</b> picks another question.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Each question has a reference answer we can stand behind and
+   one line of reasoning with round numbers. "Home" questions ask
+   the family for a number and work out a rough estimate from a
+   typical Canadian figure; "count" questions are checked by
+   going and counting. Add new questions at the end.
+   ============================================================ */
+const PEOPLE={id:'people',label:'How many people live in your home?',min:1,max:30};
+const AGES={id:'ages',label:'Add up everyone’s age in this room. What’s the total, in years?',min:1,max:2000};
+const QS=[
+  {lv:'W',q:'How many seconds are there in a day?',unit:'seconds',ref:86400,exact:true,
+    why:'24 hours × 60 minutes × 60 seconds = 86,400 seconds.',hint:'How many seconds in a minute? Minutes in an hour? Hours in a day?'},
+  {lv:'W',q:'How many minutes are there in a week?',unit:'minutes',ref:10080,exact:true,
+    why:'7 days × 24 hours × 60 minutes = 10,080 minutes.',hint:'Start with the minutes in one hour, then one day.'},
+  {lv:'T',q:'How many seconds are there in a year?',unit:'seconds',ref:31536000,exact:true,
+    why:'365 days × 86,400 seconds in a day = 31,536,000 seconds, about 31.5 million. A leap year has 86,400 more.',hint:'How many seconds are in one day? Then think about the days in a year.'},
+  {lv:'W',q:'How many times does your heart beat in a day?',unit:'beats',ref:100000,
+    why:'About 70 beats a minute × 60 minutes × 24 hours ≈ 100,000 beats.',hint:'Feel your pulse for 15 seconds and multiply by 4. Then think minutes, hours and a day.'},
+  {lv:'T',q:'How many times does a person’s heart beat in 80 years?',unit:'beats',ref:3e9,
+    why:'About 100,000 beats a day × 365 days × 80 years ≈ 2.9 billion, about 3 billion beats.',hint:'Start with the beats in one day, then one year.'},
+  {lv:'W',q:'How many breaths do you take in a day?',unit:'breaths',ref:20000,
+    why:'About 15 breaths a minute × 1,440 minutes in a day ≈ 21,600, about 20,000 breaths.',hint:'Count your breaths for one minute, breathing normally.'},
+  {lv:'W',q:'How many hairs are on a person’s head?',unit:'hairs',ref:100000,
+    why:'About 200 hairs in each square centimetre × about 500 square centimetres of scalp ≈ 100,000 hairs.',hint:'How many hairs in a patch the size of your fingernail? How many patches cover a head?',
+    note:'“But the very hairs of your head are all numbered.” Matthew 10:30'},
+  {lv:'W',q:'How many steps does it take to walk 1 kilometre?',unit:'steps',ref:1300,
+    why:'A grown-up’s step is about 75 cm long. 1,000 metres ÷ 0.75 metres ≈ 1,300 steps.',hint:'How long is one step? How many of them fit in 1,000 metres?'},
+  {lv:'T',q:'How many steps would it take to walk all the way around the Earth at the equator?',unit:'steps',ref:52e6,
+    why:'The equator is about 40,000 km long, and a kilometre is about 1,300 steps. 40,000 × 1,300 ≈ 52 million steps.',hint:'How far is it around the Earth? How many steps make a kilometre?'},
+  {lv:'W',q:'How many times does a car tire turn when the car goes 1 kilometre?',unit:'turns',ref:500,
+    why:'A car tire is about 65 cm across, so each turn rolls about 3.14 × 0.65 m ≈ 2 metres. 1,000 m ÷ 2 m = 500 turns.',hint:'How far does a tire roll in one turn? Around a circle is about 3 times across.'},
+  {lv:'W',q:'How many kernels are on an ear of corn?',unit:'kernels',ref:800,
+    why:'About 16 rows around the cob × about 50 kernels in each row = 800 kernels.',hint:'Count the rows around the cob, and the kernels along one row.',
+    note:'Next time you have corn on the cob, count and check!'},
+  {lv:'W',q:'How many litres of maple sap does it take to make 1 litre of maple syrup?',unit:'litres',ref:40,
+    why:'Sap is only about 2% sugar, and syrup is about two-thirds sugar, so most of the water is boiled away. The rule of thumb is about 40 litres of sap for 1 litre of syrup.',
+    hint:'How much sweeter is syrup than sap? Sap tastes almost like water.'},
+  {lv:'T',q:'How many grains of rice are in a 1 kg bag?',unit:'grains',ref:50000,
+    why:'One grain of rice weighs about 0.02 grams. 1,000 grams ÷ 0.02 grams = 50,000 grains.',hint:'About how many grains would make 1 gram? Then think about 1,000 grams.',
+    note:'Rice grains vary in size, so it could be 40,000 to 60,000.'},
+  {lv:'T',q:'How many words are in the King James Bible?',unit:'words',ref:783000,
+    why:'About 1,200 chapters × about 650 words in a chapter ≈ 780,000. The real count is about 783,000 words.',hint:'How many chapters are there? About how many words in a chapter?'},
+  {lv:'T',q:'How many hours would it take to read the whole King James Bible aloud?',unit:'hours',ref:75,
+    why:'About 783,000 words ÷ about 175 words a minute ≈ 4,500 minutes, or about 75 hours.',hint:'About how many words do you read aloud in a minute?',
+    note:'That’s about 12 minutes a day to read it all in a year.'},
+  {lv:'T',q:'How many verses are in the King James Bible?',unit:'verses',ref:31102,exact:true,
+    why:'1,189 chapters × about 26 verses in a chapter ≈ 31,000. The real count is 31,102 verses.',hint:'How many chapters? About how many verses in a typical chapter?'},
+  {lv:'W',q:'How many chapters are in the Bible?',unit:'chapters',ref:1189,exact:true,
+    why:'66 books × about 18 chapters a book ≈ 1,200. The real count is 1,189: 929 in the Old Testament and 260 in the New.',hint:'How many books are in the Bible? About how many chapters in a book?'},
+  {lv:'T',q:'How far does the Earth travel around the Sun in one day?',unit:'km',ref:2.6e6,
+    why:'The Sun is about 150 million km away, so the trip around it is about 2 × 3.14 × 150 million ≈ 940 million km. 940 million ÷ 365 days ≈ 2.6 million km a day.',
+    hint:'How far away is the Sun? How long is the circle all the way around it? How many days does one trip take?'},
+  {lv:'T',q:'How far is it around the Earth at the equator?',unit:'km',ref:40075,
+    why:'The Earth is about 12,700 km across, and around a circle is about 3.14 times across: 3.14 × 12,700 ≈ 40,000 km. The real distance is 40,075 km.',
+    hint:'Canada is about 5,000 km wide. How many Canadas would reach around the world?'},
+  {lv:'T',q:'How far away is the Moon?',unit:'km',ref:384400,
+    why:'About 30 Earths would fit in the gap: 30 × 12,700 km ≈ 380,000 km. On average the Moon is 384,400 km away.',hint:'How many Earths could you line up between here and the Moon?'},
+  {lv:'W',q:'Driving at 100 km an hour without stopping, how many days would it take to drive to the Moon?',unit:'days',ref:160,
+    why:'The Moon is about 384,000 km away. 384,000 km ÷ 100 km an hour ≈ 3,840 hours, and 3,840 ÷ 24 hours ≈ 160 days.',hint:'The Moon is about 384,000 km away. How many hours is that? Then how many days?'},
+  {lv:'T',q:'How many litres of water does an Olympic swimming pool hold?',unit:'litres',ref:2.5e6,
+    why:'50 m long × 25 m wide × 2 m deep = 2,500 cubic metres. A box 1 metre on each side holds 1,000 litres, so that’s 2,500,000 litres.',
+    hint:'Length × width × depth, in metres. A box 1 metre on each side holds 1,000 litres.',note:'Many pools are deeper than 2 metres, and hold even more.'},
+  {lv:'W',q:'How tall would a stack of 1,000 loonies be?',unit:'metres',ref:1.95,
+    why:'A loonie is 1.95 mm thick, just under 2 mm. 1,000 × 1.95 mm = 1,950 mm, just under 2 metres.',hint:'How thick is one loonie, in millimetres? A ruler helps!'},
+  {lv:'T',q:'How many people could stand on the ice of an NHL hockey rink?',unit:'people',ref:6000,
+    why:'The ice is about 60 m × 26 m ≈ 1,500 square metres, and about 4 people can squeeze into each square metre: 1,500 × 4 = 6,000 people.',
+    hint:'How long and wide is a rink? How many people fit in a square 1 metre on each side?'},
+  {lv:'W',q:'How many times do you blink in a day?',unit:'blinks',ref:15000,
+    why:'About 15 blinks a minute × 60 minutes × 16 waking hours ≈ 14,400, about 15,000 blinks.',hint:'Count someone’s blinks for one minute, without telling them!'},
+  {lv:'T',q:'How many words does a person say in a day?',unit:'words',ref:16000,
+    why:'A university study that recorded people through the day found about 16,000 words. Try it: 2 hours of talking × 60 minutes × 130 words a minute ≈ 15,600.',
+    hint:'How many minutes a day do you spend talking? About how many words in a minute?'},
+  {lv:'T',q:'How many litres of air does a person breathe in a day?',unit:'litres',ref:11000,
+    why:'About half a litre each breath × 15 breaths a minute × 1,440 minutes ≈ 10,800 litres.',hint:'How much air is in one breath? Think of a 1 L bottle.'},
+  {lv:'W',q:'How many teaspoons of water are in a 2-litre bottle?',unit:'teaspoons',ref:400,exact:true,
+    why:'A teaspoon holds 5 millilitres, and 2 litres is 2,000 millilitres: 2,000 ÷ 5 = 400 teaspoons.',hint:'How many millilitres are in a teaspoon?'},
+  {lv:'T',q:'How many drops of water are in a 1-litre bottle?',unit:'drops',ref:20000,
+    why:'About 20 drops make a millilitre, and a litre is 1,000 millilitres: 20 × 1,000 = 20,000 drops.',hint:'How many drops would fill a teaspoon (5 millilitres)?'},
+  {lv:'W',q:'How many sheets of printer paper make a stack 1 metre tall?',unit:'sheets',ref:10000,
+    why:'A pack of 500 sheets is about 5 cm thick. 1 metre is 100 cm, which is 20 packs: 20 × 500 = 10,000 sheets.',hint:'How thick is a pack of 500 sheets?'},
+  {lv:'T',q:'How many hours does a person sleep in 80 years?',unit:'hours',ref:233600,
+    why:'About 8 hours a night × 365 nights × 80 years = 233,600 hours. That’s almost 27 whole years asleep!',hint:'How many hours a night? How many nights in a year?'},
+  {lv:'W',q:'How many hockey pucks, stacked up, would be as tall as a door?',unit:'pucks',ref:80,
+    why:'A puck is 1 inch (2.54 cm) thick, and a door is about 2 metres tall: 200 cm ÷ 2.54 cm ≈ 80 pucks.',hint:'How thick is a puck? How tall is a door?'},
+  {lv:'W',q:'Counting one number every second without stopping, how many days would it take to count to a million?',unit:'days',ref:11.6,
+    why:'1,000,000 seconds ÷ 86,400 seconds in a day ≈ 11.6 days.',hint:'How many seconds are in a day?'},
+  {lv:'T',q:'Counting one number every second without stopping, how many years would it take to count to a billion?',unit:'years',ref:31.7,
+    why:'1,000,000,000 seconds ÷ 31,536,000 seconds in a year ≈ 31.7 years.',hint:'How many seconds are in a year?'},
+  {lv:'T',q:'How many litres will a person drink in 80 years?',unit:'litres',ref:50000,
+    why:'About 1.5 to 2 litres of drinks a day × 365 days × 80 years ≈ 44,000 to 58,000 litres, about 50,000.',hint:'How many glasses a day? How big is a glass?'},
+  /* Home questions: a number from the family, and a rough estimate from it */
+  {lv:'W',kind:'home',q:'How many litres of water does everyone in your home use in a week?',unit:'litres',ask:[PEOPLE],
+    calc:v=>v.people*220*7,
+    whyf:v=>`${FF.plural(v.people,'person','people')} × about 220 litres a day × 7 days ≈ ${FF.num(v.people*220*7)} litres.`,
+    rough:'A rough estimate: homes in Canada use about 200 to 250 litres per person each day, for showers, toilets, laundry, dishes and cooking. We used 220.',
+    hint:'How much water for a shower? A toilet flush? A load of laundry?'},
+  {lv:'W',kind:'home',q:'How many times will all the hearts in your home beat today, added together?',unit:'beats',ask:[PEOPLE],
+    calc:v=>v.people*100000,
+    whyf:v=>`${FF.plural(v.people,'person','people')} × about 100,000 beats a day ≈ ${FF.num(v.people*100000)} beats.`,
+    rough:'A rough estimate: a resting heart beats about 60 to 100 times a minute. We used 70, which makes about 100,000 a day.',
+    hint:'Feel your pulse for 15 seconds and multiply by 4. Then think minutes, hours and a day.'},
+  {lv:'T',kind:'home',q:'How many days old is everyone in this room, all added together?',unit:'days',ask:[AGES],
+    calc:v=>Math.round(v.ages*365.25),
+    whyf:v=>`${FF.num(v.ages)} years × 365¼ days in a year ≈ ${FF.num(Math.round(v.ages*365.25))} days.`,
+    rough:'A rough estimate: everyone is partway through a year of their age, so the real total is a little more.',
+    hint:'How many days are in a year? (Don’t forget leap years!)'},
+  {lv:'T',kind:'home',q:'How many words will everyone in your home say today, added together?',unit:'words',ask:[PEOPLE],
+    calc:v=>v.people*16000,
+    whyf:v=>`${FF.plural(v.people,'person','people')} × about 16,000 words a day ≈ ${FF.num(v.people*16000)} words.`,
+    rough:'A rough estimate, from a university study that recorded people through the day and found about 16,000 words each.',
+    hint:'How many minutes a day does each person talk? About how many words in a minute?'},
+  /* Count questions: estimate, then go and count */
+  {lv:'W',kind:'count',q:'How many steps does it take to walk all the way around the outside of your home?',unit:'steps',
+    check:'Go and find out! One person walks all the way around the outside, counting steps out loud. In an apartment, walk around the inside walls instead.',
+    safe:'Take a grown-up, walk, and stay off the road.',hint:'How many steps along the front? Along one side? Is the back the same as the front?'},
+  {lv:'W',kind:'count',q:'How many books are in your home?',unit:'books',
+    check:'Go and count them! Split up the rooms so every team counts some.',
+    safe:'Ask before going into someone’s room, and put every book back.',hint:'How many shelves? About how many books on a shelf?'},
+  {lv:'W',kind:'count',q:'How many spoons, of every size, are in your kitchen?',unit:'spoons',
+    check:'Go and count them, wooden spoons and serving spoons too!',
+    safe:'Leave the knives where they are, and put everything back.',hint:'How many in the drawer? How many in the dishwasher or the sink?'}
+];
+QS.forEach((q,i)=>{ q.id=i; q.kind=q.kind||'fact'; });
+const JARS={
+  beans:{word:'beans',unit:'beans'},
+  rice:{word:'rice',unit:'grains of rice'},
+  pasta:{word:'pasta',unit:'pieces of pasta'},
+  coins:{word:'coins',unit:'coins'}
+};
+const LEVELS={
+  W:'Warm-up: simpler steps, good for a first game.',
+  mix:'A mix of warm-up and tough questions.',
+  T:'Tough: more steps and bigger numbers.'
+};
+const LENGTHS=[5,8,12], TIMES=[0,60,120,180];
+const LN2=Math.log(2);
+
+/* A jar picture filled with whatever the family chose: rows of small shapes, tilted a little */
+const FILL={
+  beans:{rows:7,step:11,size:[5.4,3.6],cols:['#8a3b2b','#c9a36a','#f3ecd9','#6b2d22'],shape:'ellipse'},
+  rice: {rows:12,step:6.4,size:[3.4,1.6],cols:['#f6f1e4','#ece3cc','#fbf8ef'],shape:'ellipse'},
+  pasta:{rows:7,step:11,size:[5.6,3],cols:['#e2b862','#d6a44a','#ecc97c'],shape:'tube'},
+  coins:{rows:9,step:8.4,size:[5.4,2.4],cols:['#c9a34a','#b8bcc4','#a87432','#d9dce2'],shape:'ellipse'}
+};
+function jarSvg(kind){
+  const f=FILL[kind], perRow=Math.floor(66/(f.size[0]*2+1.2));
+  let bits='';
+  for(let r=0;r<f.rows;r++){
+    for(let c=0;c<perRow-(r%2);c++){
+      const x=31+c*(f.size[0]*2+1.2)+(r%2)*f.size[0], y=126-f.size[1]-r*f.step, col=f.cols[(r*3+c)%f.cols.length];
+      const rot=kind==='coins' ? 0 : (r*37+c*53)%50-25;
+      bits += f.shape==='tube'
+        ? `<rect x="${x-f.size[0]}" y="${y-f.size[1]}" width="${f.size[0]*2}" height="${f.size[1]*2}" rx="${f.size[1]}" fill="${col}" stroke="rgba(0,0,0,.2)" stroke-width=".8" transform="rotate(${rot} ${x} ${y})"/>`
+        : `<ellipse cx="${x}" cy="${y}" rx="${f.size[0]}" ry="${f.size[1]}" fill="${col}" stroke="rgba(0,0,0,.18)" stroke-width=".8" transform="rotate(${rot} ${x} ${y})"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 120 140" role="img" aria-label="A jar full of ${JARS[kind].unit}" focusable="false">`+
+    '<rect x="30" y="6" width="60" height="14" rx="4" fill="#a8741a"/>'+
+    '<path d="M34 20h52v8c9 4 12 11 12 19v72a14 14 0 0 1-14 14H36a14 14 0 0 1-14-14V47c0-8 3-15 12-19Z" fill="#e8f1f6" stroke="#9fb6c4" stroke-width="3"/>'+
+    `${bits}<path d="M30 52v60" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg>`;
+}
+
+/* ============================================================
+   NUMBERS
+   ============================================================ */
+const WORDS={thousand:1e3,million:1e6,billion:1e9,trillion:1e12};
+/* What a team typed: "2,000,000", "2 million", "2.5 billion" or "86 400". NaN if it isn't a positive number. */
+function parseEst(s){
+  const m=String(s==null?'':s).trim().toLowerCase().match(/^(.*?)\s*(thousand|million|billion|trillion)?$/);
+  if(!m) return NaN;
+  const n=FF.parseNum(m[1]);
+  if(!Number.isFinite(n) || n<=0) return NaN;
+  return n*(m[2] ? WORDS[m[2]] : 1);
+}
+/* 52,000,000 → "52 million"; 2,600,000 → "2.6 million"; small numbers stay as digits */
+function big(n){
+  const a=Math.abs(n);
+  for(const [w,v] of [['trillion',1e12],['billion',1e9],['million',1e6]]){
+    if(a>=v) return `${FF.num(+(n/v).toFixed(n/v<10?2:1))} ${w}`;
+  }
+  if(a>=100) return FF.num(Math.round(n));
+  return FF.num(+n.toFixed(a<10?2:1));
+}
+function timesText(r){
+  const x = r>=1 ? r : 1/r;
+  if(x<1.05) return 'Spot on!';
+  const t = x<10 ? String(+x.toFixed(1)) : FF.num(Math.round(x));
+  return `${t} times too ${r>1 ? 'high' : 'low'}`;
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='fermiOlympics';
+const settings={names:[],teams:2,level:'mix',length:8,secs:120,home:true,jar:true,jarKind:'beans',people:'',sound:true};
+let saved=null, seen=[];
+const g={live:false,state:'',teams:[],qs:[],pos:0,jar:false,secs:120,jarKind:'beans',inputs:{},ests:[],real:null,done:false,hint:false};
+
+function validGame(d){
+  return !!d && Array.isArray(d.teams) && d.teams.length>=2 && d.teams.length<=FF.MAX_TEAMS &&
+    d.teams.every(t=>t && typeof t.name==='string' && Number.isInteger(t.score) && t.score>=0) &&
+    Array.isArray(d.qs) && d.qs.length>=1 && d.qs.length<=12 && d.qs.every(i=>Number.isInteger(i) && i>=0 && i<QS.length) &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<=d.qs.length && typeof d.jar==='boolean' && (d.jar || d.pos<d.qs.length) &&
+    TIMES.includes(d.secs) && !!JARS[d.jarKind];
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,FF.MAX_TEAMS,16);
+  settings.teams=FF.int(settings.teams,2,FF.MAX_TEAMS,2);
+  settings.level=FF.oneOf(settings.level,Object.keys(LEVELS),'mix');
+  settings.length=FF.oneOf(+settings.length,LENGTHS,8);
+  settings.secs=FF.oneOf(+settings.secs,TIMES,120);
+  settings.home=settings.home!==false;
+  settings.jar=settings.jar!==false;
+  settings.jarKind=FF.oneOf(settings.jarKind,Object.keys(JARS),'beans');
+  settings.people=FF.int(settings.people,1,30,'');
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+  seen=Array.isArray(d.seen) ? d.seen.filter(n=>Number.isInteger(n) && n>=0 && n<QS.length) : [];
+}
+function store(){ FF.save(KEY,{s:settings,game:saved,seen}); }
+function saveGame(){
+  saved={teams:g.teams.map(t=>({name:t.name,score:t.score})),qs:g.qs.slice(),pos:g.pos,jar:g.jar,secs:g.secs,jarKind:g.jarKind};
+  if(!g.jar && g.pos>=g.qs.length) saved=null;
+  store();
+}
+
+/* ============================================================
+   CHOOSING QUESTIONS
+   At most two home questions and one count question a game, so
+   nobody spends the evening counting books.
+   ============================================================ */
+function pool(level,home){
+  return QS.filter(q=>(level==='mix' || q.lv===level) && (home || q.kind==='fact')).map(q=>q.id);
+}
+function fits(list,id){
+  const k=QS[id].kind;
+  if(k==='count') return !list.some(i=>QS[i].kind==='count');
+  if(k==='home') return list.filter(i=>QS[i].kind==='home').length<2;
+  return true;
+}
+function choose(n,level,home){
+  const d=FF.deal(pool(level,home),seen);
+  seen=d.seen;
+  const out=[];
+  for(const id of d.order){ if(out.length<n && fits(out,id)) out.push(id); }
+  out.forEach(id=>seen.push(id));
+  return out;
+}
+
+/* ============================================================
+   SCREENS
+   ask → (think) → enter → (check) → reveal … → jar → enter →
+   check → reveal → final
+   ============================================================ */
+const timer=FF.timer($('timer'),{ticks:10,onEnd:timeUp});
+const Q=()=>QS[g.qs[g.pos]];
+const inJar=()=>g.pos>=g.qs.length;
+const unitNow=()=>inJar() ? JARS[g.jarKind].unit : Q().unit;
+const qText=()=>inJar() ? `How many ${JARS[g.jarKind].unit} are in the jar?` : Q().q;
+const isCount=()=>inJar() || Q().kind==='count';
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('open-scores').disabled = !['ask','reveal','jar'].includes(name);
+  paintBoard();
+}
+function paintBoard(){ FF.chips($('board'),g.teams,-1); }
+FF.mainButton=()=>{
+  const id={ask:'ask-go',think:'think-done',enter:'enter-done',check:'check-done',reveal:'next-q',jar:'jar-go'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+
+/* ---------- the question ---------- */
+function showAsk(){
+  timer.stop();
+  const q=Q();
+  g.inputs={}; g.ests=[]; g.real=null; g.hint=false;
+  $('ask-num').textContent=`Question ${g.pos+1} of ${g.qs.length}`;
+  const lv=$('ask-lv');
+  lv.dataset.lv=q.lv;
+  lv.textContent=q.lv==='W' ? 'Warm-up' : 'Tough';
+  $('ask-q').textContent=q.q;
+  $('ask-unit').textContent=`Answer in ${q.unit}.`;
+  const box=$('fam-ins');
+  box.hidden=!q.ask;
+  box.innerHTML=(q.ask||[]).map(a=>`<div class="fam-in"><label for="in-${a.id}">${FF.esc(a.label)}</label>`+
+    `<input class="input num" id="in-${a.id}" type="text" inputmode="numeric" autocomplete="off" data-id="${a.id}"/></div>`).join('')+
+    '<p class="err" id="in-err" role="alert" hidden></p>';
+  if(q.ask && q.ask.some(a=>a.id==='people') && settings.people) $('in-people').value=settings.people;
+  $('count-note').hidden=q.kind!=='count';
+  $('count-note').textContent='Estimate first. Then you’ll go and count!';
+  $('hint-box').hidden=true;
+  $('hint-text').textContent=q.hint||'';
+  $('hint-btn').hidden=!q.hint;
+  paintHintBtn();
+  FF.setLabel($('ask-go'), g.secs ? `Start thinking time (${FF.fmt(g.secs)})` : 'Write our estimates');
+  $('swap-q').hidden=!spare().length;
+  setState('ask',$('ask-go'));
+  FF.announce(`Question ${g.pos+1}. ${q.q}`);
+}
+function paintHintBtn(){
+  $('hint-btn').setAttribute('aria-expanded',String(g.hint));
+  FF.setLabel($('hint-btn'), g.hint ? 'Hide the first step' : 'Show a first step');
+}
+function toggleHint(e){
+  if(g.state!=='ask' || !Q().hint) return;
+  g.hint=!g.hint;
+  $('hint-box').hidden=!g.hint;
+  paintHintBtn();
+  FF.backToMain(e);
+}
+/* Questions that could replace this one */
+function spare(){
+  const rest=g.qs.filter((id,i)=>i!==g.pos);
+  return pool(settings.level,settings.home).filter(id=>!g.qs.includes(id) && fits(rest,id));
+}
+function swapQ(){
+  if(g.state!=='ask') return;
+  const list=spare();
+  if(!list.length) return;
+  const d=FF.deal(list,seen);
+  seen=d.seen; seen.push(d.order[0]);
+  g.qs[g.pos]=d.order[0];
+  saveGame();
+  showAsk();
+}
+/* A home question needs its numbers before the clock starts */
+function readInputs(){
+  const q=Q();
+  if(!q.ask) return true;
+  const err=$('in-err');
+  for(const a of q.ask){
+    const el=$(`in-${a.id}`), v=FF.parseNum(el.value);
+    if(!Number.isInteger(v) || v<a.min || v>a.max){
+      err.textContent = a.id==='people' ? 'Type how many people live in your home first.' : 'Type the total of everyone’s ages first.';
+      err.hidden=false;
+      el.focus();
+      return false;
+    }
+    g.inputs[a.id]=v;
+  }
+  err.hidden=true;
+  if(g.inputs.people){ settings.people=g.inputs.people; store(); }
+  return true;
+}
+function askGo(){
+  if(g.state!=='ask' || !readInputs()) return;
+  if(g.secs) showThink(); else showEnter();
+}
+function showThink(){
+  $('think-q').textContent=qText();
+  $('think-title').textContent='Think it through as a team';
+  setState('think',$('think-done'));
+  timer.start(g.secs);
+  FF.sfx('go');
+  FF.announce(`${FF.fmt(g.secs)} to think.`);
+}
+function timeUp(){
+  if(g.state!=='think') return;
+  FF.sfx('buzz'); FF.vibrate();
+  $('think-title').textContent='Time’s up! Write down your estimates.';
+  FF.announce('Time’s up! Write down your estimates.');
+}
+
+/* ---------- estimates ---------- */
+function showEnter(){
+  timer.stop();
+  $('enter-q').textContent=qText();
+  $('enter-lead').textContent=`Type each team’s number, in ${unitNow()}. Words like “2 million” work too.`;
+  const box=$('ests');
+  box.innerHTML='';
+  g.teams.forEach((t,k)=>{
+    const row=document.createElement('div');
+    row.className='est'; row.dataset.team=k%6;
+    row.innerHTML=`<label class="e-name" for="est-${k}"><span class="dot" aria-hidden="true"></span><span></span></label>`+
+      `<span class="e-box"><input class="input" id="est-${k}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="${k<g.teams.length-1?'next':'done'}" data-k="${k}"/>`+
+      `<span class="unit"></span></span><p class="err" id="est-err-${k}" hidden></p>`;
+    row.querySelector('.e-name span:last-child').textContent=t.name;
+    row.querySelector('.unit').textContent=unitNow();
+    const v=g.ests[k];
+    if(v) row.querySelector('input').value=FF.num(v);
+    box.appendChild(row);
+  });
+  FF.setLabel($('enter-done'), isCount() ? 'Now go and count!' : 'Reveal the answer');
+  setState('enter',$('est-0'));
+}
+function readEsts(){
+  let first=null;
+  g.ests=g.teams.map((t,k)=>{
+    const el=$(`est-${k}`), v=parseEst(el.value), bad=!(v>0) || v>1e15;
+    el.closest('.est').dataset.bad=String(bad);
+    const err=$(`est-err-${k}`);
+    err.hidden=!bad;
+    err.textContent = el.value.trim() ? 'That isn’t a number we can read. Try “2,500” or “3 million”.' : `${t.name} needs a number.`;
+    if(bad && !first) first=el;
+    return bad ? null : v;
+  });
+  if(first){ first.focus(); FF.announce('Some estimates are missing.'); return false; }
+  return true;
+}
+function enterDone(){
+  if(g.state!=='enter' || !readEsts()) return;
+  if(isCount()) showCheck(); else reveal();
+}
+
+/* ---------- counting the real answer ---------- */
+let tens=0, ones=0;
+function showCheck(){
+  const jar=inJar();
+  $('check-title').textContent = jar ? 'Now count them!' : 'Now go and check it!';
+  $('check-lead').textContent = jar ? `Tip the jar out carefully and count the ${JARS[g.jarKind].unit}. Every team can count a share.` : Q().check;
+  $('check-safe').textContent = jar ? (g.jarKind==='coins' ? 'Wash your hands after counting coins, and keep them away from little ones.' : 'Keep them away from little ones who might put them in their mouth, nose or ears.') : Q().safe;
+  $('jar-steps').hidden=!jar;
+  $('tally').dataset.jar=String(jar);
+  tens=0; ones=0; paintTally();
+  $('real').value='';
+  $('real-err').hidden=true;
+  setState('check', jar ? $('tens-more') : $('real'));
+}
+function paintTally(){
+  $('tens').textContent=tens;
+  $('ones').textContent=ones;
+  $('tens-less').disabled=tens===0;
+  $('ones-less').disabled=ones===0;
+  $('ones-more').disabled=ones>=9;
+  if(tens || ones) $('real').value=FF.num(tens*10+ones);
+}
+function stepTally(which,d){
+  if(g.state!=='check') return;
+  if(which==='tens') tens=Math.max(0,Math.min(99999,tens+d));
+  else ones=Math.max(0,Math.min(9,ones+d));
+  paintTally();
+  if(d>0) FF.sfx('count');
+  FF.announce(`${tens*10+ones} so far.`);
+}
+function checkDone(){
+  if(g.state!=='check') return;
+  const v=parseEst($('real').value);
+  if(!(v>0)){
+    $('real-err').textContent='Type the number you counted.';
+    $('real-err').hidden=false;
+    $('real').focus();
+    return;
+  }
+  g.real=v;
+  reveal();
+}
+
+/* ---------- the reveal ---------- */
+function reference(){
+  if(inJar() || Q().kind==='count') return g.real;
+  const q=Q();
+  return q.kind==='home' ? q.calc(g.inputs) : q.ref;
+}
+/* Closest by how many times off: 3, 2 and 1 points (ties share), +1 within 2 times. The jar counts double. */
+function scoreRound(ref){
+  const rows=g.teams.map((t,k)=>({k,est:g.ests[k],off:Math.abs(Math.log(g.ests[k]/ref))}));
+  const sorted=rows.slice().sort((a,b)=>a.off-b.off);
+  sorted.forEach((r,i)=>{
+    const rank=sorted.findIndex(x=>Math.abs(x.off-r.off)<1e-9);
+    r.rank=rank;
+    r.base=[3,2,1][rank]||0;
+    r.bonus = r.off<=LN2+1e-9 ? 1 : 0;
+    const x=inJar() ? 2 : 1;
+    r.pts=(r.base+r.bonus)*x;
+    r.bonusPts=r.bonus*x;
+  });
+  return sorted;
+}
+function reveal(){
+  const ref=reference(), jar=inJar(), q=jar ? null : Q();
+  const res=scoreRound(ref);
+  res.forEach(r=>{ g.teams[r.k].score+=r.pts; });
+  const best=res.filter(r=>r.rank===0);
+  $('reveal-line').textContent = best.length>1 ? `Closest: ${FF.listNames(best.map(r=>g.teams[r.k].name))}!` : `Closest: ${g.teams[best[0].k].name}!`;
+  if(best.length===1) $('s-reveal').dataset.team=best[0].k%6;
+  else delete $('s-reveal').dataset.team;
+  const counted = jar || q.kind==='count';
+  $('ans-label').textContent = counted ? 'You counted' : q.kind==='home' ? 'Our estimate' : 'The answer';
+  $('ans-num').textContent = jar ? 'The final' : `Question ${g.pos+1}`;
+  const about = !counted && !q.exact ? 'about ' : '';
+  const shown = counted || q.exact ? FF.num(ref) : big(ref);
+  $('ans-big').innerHTML=`${FF.esc(FF.cap(about+shown))} <small>${FF.esc(jar ? JARS[g.jarKind].unit : q.unit)}</small>`;
+  const why=$('ans-why');
+  why.hidden=false;
+  if(jar) why.textContent=`Counted by hand: ${FF.num(ref)} ${JARS[g.jarKind].unit}. How close was your spoonful check?`;
+  else if(q.kind==='count') why.textContent=`Counted by hand: ${FF.num(ref)} ${q.unit}.`;
+  else if(q.kind==='home') why.textContent=q.whyf(g.inputs);
+  else why.textContent=q.why;
+  const note=$('ans-note');
+  const noteText = !jar && (q.kind==='home' ? q.rough : q.note);
+  note.hidden=!noteText;
+  note.textContent=noteText||'';
+  note.dataset.rough=String(!jar && q.kind==='home');
+  paintStrip(res,ref);
+  paintResults(res,ref);
+  g.pos++;
+  const last = g.pos>=g.qs.length && (!g.jar || jar);
+  if(last){ saved=null; store(); } else saveGame();
+  FF.setLabel($('next-q'), last ? 'See the final scores' : g.pos>=g.qs.length ? 'On to the bean jar final' : 'Next question');
+  setState('reveal',$('next-q'));
+  g.lastWasJar=jar;
+  FF.sfx(best.some(r=>r.bonus) ? 'yes' : 'bonus');
+  FF.announce(`${$('ans-big').textContent}. ${$('reveal-line').textContent}`);
+}
+function paintStrip(res,ref){
+  const strip=$('strip');
+  strip.querySelectorAll('.mark').forEach(m=>m.remove());
+  /* Place the markers, nudging overlapping ones up a row */
+  const placed=[];
+  res.slice().sort((a,b)=>a.est-b.est).forEach(r=>{
+    const lg=Math.log10(r.est/ref), edge=Math.abs(lg)>1;
+    const left=50+50*Math.max(-1,Math.min(1,lg));
+    let row=0;
+    while(placed.some(p=>p.row===row && Math.abs(p.left-left)<5.5)) row++;
+    placed.push({left,row});
+    const m=document.createElement('span');
+    m.className='mark'; m.dataset.team=r.k%6; m.dataset.edge=String(edge);
+    m.style.left=left+'%';
+    m.style.top=`calc(var(--row-h) * ${-(row+1)} + 2px)`;
+    m.textContent=r.k+1;
+    strip.querySelector('.strip-track').appendChild(m);
+  });
+  const rows=Math.max(1,...placed.map(p=>p.row+1));
+  strip.style.setProperty('--rows-h',`calc(var(--row-h) * ${rows} + 4px)`);
+}
+function paintResults(res,ref){
+  const list=$('results');
+  list.innerHTML='';
+  res.slice().sort((a,b)=>a.rank-b.rank || a.k-b.k).forEach(r=>{
+    const li=document.createElement('li');
+    li.dataset.team=r.k%6;
+    if(r.rank===0) li.className='top';
+    li.innerHTML=`<span class="r-n" aria-hidden="true">${r.k+1}</span><span class="r-name"></span>`+
+      `<span class="r-pts">${r.pts ? '+'+r.pts : '0'}${r.bonusPts ? `<small>+${r.bonusPts} bonus</small>` : ''}</span><span class="r-est"></span>`;
+    li.querySelector('.r-name').textContent=g.teams[r.k].name;
+    li.querySelector('.r-est').textContent=`${big(r.est)} · ${timesText(r.est/ref)}`;
+    list.appendChild(li);
+  });
+  const lo=ref/2, hi=ref*2;
+  $('why-ratio').innerHTML=`<span class="label">Why “times off”?</span>Guessing ${FF.esc(big(hi))} or ${FF.esc(big(lo))} is equally close to ${FF.esc(big(ref))}: both are 2 times off. That’s fairer than the difference for big numbers. Within 2 times earns a bonus.`;
+}
+function nextQ(){
+  if(g.state!=='reveal') return;
+  if(g.lastWasJar || (g.pos>=g.qs.length && !g.jar)){ finish(); return; }
+  if(g.pos>=g.qs.length) showJar(); else showAsk();
+}
+
+/* ---------- the bean jar ---------- */
+function showJar(){
+  timer.stop();
+  g.ests=[]; g.real=null;
+  document.querySelector(`input[name="jar"][value="${g.jarKind}"]`).checked=true;
+  paintJarTitle();
+  setState('jar',$('jar-go'));
+  FF.announce('The bean jar final. Double points!');
+}
+function paintJarTitle(){
+  $('jar-pic').innerHTML=jarSvg(g.jarKind);
+  $('jar-title').textContent = g.jarKind==='beans' ? 'The bean jar' : `The jar of ${JARS[g.jarKind].word}`;
+}
+function jarGo(){
+  if(g.state!=='jar') return;
+  showEnter();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  Object.assign(g,{teams:FF.teamsFrom(settings.names,settings.teams,k=>`Team ${k+1}`),qs:choose(settings.length,settings.level,settings.home),
+    pos:0,jar:settings.jar,secs:settings.secs,jarKind:settings.jarKind,done:false,lastWasJar:false});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{teams:saved.teams.map(t=>({name:t.name,score:t.score})),qs:saved.qs.slice(),pos:saved.pos,jar:saved.jar,
+    secs:saved.secs,jarKind:saved.jarKind,done:false,lastWasJar:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(inJar()) showJar(); else showAsk();
+}
+function leaveGame(){
+  timer.stop();
+  if(g.live && !g.done && saved) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  timer.stop();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const res=FF.finalRows($('frows'),g.teams);
+  $('final-title').textContent=FF.winTitle(g.teams,res);
+  const n=Math.min(g.pos,g.qs.length);
+  $('final-sub').textContent=`${FF.plural(n,'question','questions')}`+(g.lastWasJar ? ' and the bean jar final.' : '.')+' Great estimating!';
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${g.teams.map(t=>`${t.name} ${t.score}`).join(', ')}.`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied ? g.teams.map((t,k)=>k) : res.winners));
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || $('open-scores').disabled) return;
+  FF.scoreRows($('srows'),g.teams,()=>{ if(saved) saveGame(); paintBoard(); });
+  $('scores-sub').textContent = inJar() ? 'The bean jar final' : `Question ${Math.min(g.pos+1,g.qs.length)} of ${g.qs.length}`;
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ---------- printing answer sheets ---------- */
+function printSheets(){
+  const teams=FF.teamsFrom(settings.names,settings.teams,k=>`Team ${k+1}`);
+  const rows=Array.from({length:settings.length},(_,i)=>`<tr><td>${i+1}</td><td style="height:38pt"></td><td></td></tr>`).join('')+
+    (settings.jar ? '<tr><td>Jar</td><td style="height:38pt"></td><td></td></tr>' : '');
+  FF.print(teams.map(t=>`<section class="p-page">${FF.printHead(`Team: ${t.name}`,'Fermi Estimation Olympics')}`+
+    '<p class="p-note">Break each question into small steps. Write every number you use, then your estimate.</p>'+
+    `<table class="p-table"><thead><tr><th style="width:8%">#</th><th>Our steps</th><th style="width:26%">Our estimate</th></tr></thead><tbody>${rows}</tbody></table>`+
+    '<p class="p-foot">Closest: 3 points, next 2, next 1. Within 2 times of the answer: +1 bonus.</p></section>').join(''));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    ask:{enter:'ask-go',t:'hint-btn',s:'swap-q'}, think:{enter:'think-done'}, enter:{enter:'enter-done'},
+    check:{enter:'check-done'}, reveal:{enter:'next-q'}, jar:{enter:'jar-go'}
+  },
+  state:()=>g.state,
+  live:()=>g.live
+});
+/* Typing again clears that box's complaint */
+$('game').addEventListener('input',e=>{
+  const row=e.target.closest('.est');
+  if(row){ row.dataset.bad='false'; const err=row.querySelector('.err'); if(err) err.hidden=true; }
+  else if(e.target.id==='real') $('real-err').hidden=true;
+  else if(e.target.closest('#fam-ins')){ const err=$('in-err'); if(err) err.hidden=true; }
+});
+/* Enter in a box moves to the next box, then presses the main button */
+$('game').addEventListener('keydown',e=>{
+  if(e.key!=='Enter' || e.isComposing || e.keyCode===229 || !e.target.classList.contains('input')) return;
+  e.preventDefault();
+  const boxes=[...$('game').querySelectorAll('.step:not([hidden]) input.input')];
+  const next=boxes[boxes.indexOf(e.target)+1];
+  if(next){ next.focus(); return; }
+  if(FF.armed()) return;
+  const b=FF.mainButton();
+  if(b) b.click();
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('tlist'), add:$('add-team'), names:()=>settings.names, max:FF.MAX_TEAMS, min:2, maxLen:16, teams:true,
+  count:()=>settings.teams, setCount:n=>{ settings.teams=n; },
+  placeholder:k=>`Team ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintHints(){
+  $('level-hint').textContent=LEVELS[settings.level];
+  const items=['Paper and a pencil for each team'];
+  if(settings.home) items.push('A tape measure or ruler, if you have one');
+  if(settings.jar) items.push('A clear jar, and enough dried beans, rice, pasta or coins to fill it');
+  $('needs-list').innerHTML=items.map(t=>`<li>${FF.esc(t)}</li>`).join('');
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const at = saved.pos>=saved.qs.length ? 'The bean jar final' : `Question ${saved.pos+1} of ${saved.qs.length}`;
+  $('resume-score').textContent=saved.teams.map(t=>`${t.name} ${t.score}`).join(' · ')+` · ${at}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="level"][value="${settings.level}"]`).checked=true;
+  document.querySelector(`input[name="length"][value="${settings.length}"]`).checked=true;
+  document.querySelector(`input[name="secs"][value="${settings.secs}"]`).checked=true;
+  $('sw-home').checked=settings.home;
+  $('sw-jar').checked=settings.jar;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintHints(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+document.querySelectorAll('input[name="level"]').forEach(r=>r.addEventListener('change',()=>{ settings.level=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="length"]').forEach(r=>r.addEventListener('change',()=>{ settings.length=+r.value; store(); }));
+document.querySelectorAll('input[name="secs"]').forEach(r=>r.addEventListener('change',()=>{ settings.secs=+r.value; store(); }));
+$('sw-home').addEventListener('change',e=>{ settings.home=e.target.checked; paintHints(); store(); });
+$('sw-jar').addEventListener('change',e=>{ settings.jar=e.target.checked; paintHints(); store(); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('print-sheets').addEventListener('click',printSheets);
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('ask-go').addEventListener('click',askGo);
+$('hint-btn').addEventListener('click',toggleHint);
+$('swap-q').addEventListener('click',swapQ);
+$('think-done').addEventListener('click',()=>{ if(g.state==='think') showEnter(); });
+$('enter-done').addEventListener('click',enterDone);
+$('tens-less').addEventListener('click',()=>stepTally('tens',-1));
+$('tens-more').addEventListener('click',()=>stepTally('tens',1));
+$('ones-less').addEventListener('click',()=>stepTally('ones',-1));
+$('ones-more').addEventListener('click',()=>stepTally('ones',1));
+$('check-done').addEventListener('click',checkDone);
+$('next-q').addEventListener('click',nextQ);
+document.querySelectorAll('input[name="jar"]').forEach(r=>r.addEventListener('change',()=>{
+  g.jarKind=r.value; settings.jarKind=r.value; paintJarTitle(); saveGame();
+}));
+$('jar-go').addEventListener('click',jarGo);
+$('scores-end').addEventListener('click',()=>{ FF.closeDialog($('scores')); finish(); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>

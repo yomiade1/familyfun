@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Family Quiz Bowl</title>
+<meta name="description" content="Teams race to answer questions on science, geography, history, the Bible and your own family, with hands on heads as the buzzer. For ages 8 to 99. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   FAMILY QUIZ BOWL
+   Question cards in the style of the printed ones, a tile for
+   each category, and a big team button for whoever's hands
+   reached their head first.
+   ============================================================ */
+.crest .k-card{fill:#fbf5e8;stroke:#d9c496;stroke-width:1.5}
+.crest .k-q{fill:#1f3a5f}
+.crest .k-t1{fill:var(--t1)}
+.crest .k-t2{fill:var(--t2)}
+.crest .k-arm1{fill:none;stroke:var(--t1);stroke-width:5;stroke-linecap:round}
+.crest .k-arm2{fill:none;stroke:var(--t2);stroke-width:5;stroke-linecap:round}
+
+/* Category icons, drawn in one line weight */
+.ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico .f{fill:currentColor;stroke:none}
+
+/* Choosing a category */
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.cat{
+  display:flex;align-items:center;gap:var(--s3);min-height:72px;min-width:0;
+  padding:var(--s2) var(--s3);border-radius:var(--r2);cursor:pointer;text-align:left;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.cat:active{transform:scale(.985)}
+.cat .c-ico{flex:none;width:44px;height:44px;border-radius:var(--rf);display:flex;align-items:center;justify-content:center;background:var(--card);color:var(--navy);border:1px solid var(--card-line)}
+.cat .c-ico svg{width:26px;height:26px}
+.cat .c-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.cat .c-name{font-size:1.0625rem;font-weight:800;line-height:1.2;overflow-wrap:normal}
+.cat .c-left{font-size:.8125rem;font-weight:700;color:var(--ink-2)}
+.cat .kb{flex:none;margin-left:0}
+.cat[data-empty="true"] .c-ico{background:var(--sunken);border-style:dashed;border-color:var(--line-strong)}
+.cat:disabled{opacity:.45;cursor:not-allowed}
+/* Surprise me: the main button of the screen, so it's dark like the others */
+.cat.any{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.cat.any .c-ico{background:transparent;border-color:currentColor;color:inherit}
+.cat.any .c-left{color:inherit;opacity:.75}
+@media (hover:hover){ .cat.any:hover:not(:disabled){background:var(--ink-2);border-color:var(--ink-2)} }
+/* On the menu, the same tiles switch a category on or off */
+.picks .cat{min-height:60px}
+.picks .cat[aria-pressed="false"]{background:var(--sunken);border-style:dashed;border-color:var(--line-strong)}
+.picks .cat[aria-pressed="false"] .c-ico{opacity:.45}
+.picks .cat[aria-pressed="false"] .c-name{color:var(--ink-2)}
+.picks .cat .c-ico{width:38px;height:38px}
+@media (hover:hover){ .cat:hover:not(:disabled){border-color:var(--ink-3);background:var(--sunken)} }
+
+/* The question card */
+.qcard .paper-top{flex-wrap:wrap;row-gap:2px}
+.qcard .q-cat{display:inline-flex;align-items:center;gap:6px;color:var(--navy)}
+.qcard .q-cat svg{width:18px;height:18px}
+.lv{display:inline-block;padding:1px 8px;border-radius:var(--rf);font-size:.6875rem;letter-spacing:.04em;border:1px solid currentColor}
+.lv[data-lv="Y"]{color:var(--good)}
+.lv[data-lv="O"]{color:var(--gold)}
+.q-text{font-size:1.75rem}
+.rule{font-size:.9375rem;font-weight:700;color:var(--ink-2)}
+.rule b{color:var(--good)}
+
+/* Who had their hands on their head first? */
+.buzz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.bz{
+  position:relative;display:flex;align-items:center;gap:var(--s2);min-height:60px;min-width:0;
+  padding:var(--s2) var(--s3);border-radius:var(--r2);cursor:pointer;text-align:left;
+  background:var(--tc-soft);border:2px solid var(--tc);color:var(--ink);
+  font-size:1.125rem;font-weight:800;
+  transition:filter var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.bz:active{transform:scale(.97)}
+.bz .dot{width:14px;height:14px;border-radius:var(--rf);background:var(--tc);flex:none}
+.bz .b-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bz .kb{position:absolute;top:4px;right:6px;margin:0;font-size:.6875rem}
+.bz:disabled{opacity:.4;cursor:not-allowed;background:var(--surface);border-style:dashed;transform:none}
+.bz:disabled .b-name{text-decoration:line-through}
+@media (hover:hover){ .bz:hover:not(:disabled){filter:brightness(1.05)} }
+
+/* The answer, for the host only until it's revealed */
+.peek{
+  padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--surface);border:1.5px dashed var(--line-strong);
+  font-size:1rem;color:var(--ink-2);
+}
+.peek b{display:block;font-size:1.25rem;color:var(--ink);line-height:1.3}
+.judge-q{font-size:1.0625rem;font-weight:700;color:var(--ink-2);text-wrap:balance}
+
+.ans-q{font-size:1rem;font-weight:700;color:var(--ink-2);line-height:1.4}
+.ans-a{font-family:var(--serif);font-size:2rem;font-weight:700;line-height:1.15;color:var(--navy);text-wrap:balance}
+.fact{padding-top:var(--s3);border-top:1.5px dashed var(--card-line);font-size:1rem;line-height:1.45}
+.fact .label{display:block;margin-bottom:2px}
+
+/* Our family questions */
+#fam .wrap{max-width:720px}
+.ideas{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.idea{
+  padding:var(--s2) var(--s3);border-radius:var(--rf);cursor:pointer;text-align:left;
+  background:var(--card);border:1px solid var(--card-line);color:var(--ink);font-size:.875rem;font-weight:700;line-height:1.3;
+}
+@media (hover:hover){ .idea:hover{border-color:var(--gold)} }
+.fq-form{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r3)}
+.fq-form .fl{font-size:.875rem;font-weight:800;margin-top:var(--s2)}
+.fq-form .fl:first-of-type{margin-top:0}
+.fq-form .fl span{font-weight:600;color:var(--ink-2)}
+.fq-form textarea.input{min-height:72px}
+.fq-form .switch{margin-top:var(--s2);background:var(--sunken);border-color:transparent}
+.fq-form .row{margin-top:var(--s2)}
+.err{font-size:.875rem;font-weight:700;color:var(--hot)}
+.fq-list{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.fq-item{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) var(--s2) var(--s3) var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
+.fq-item[data-editing="true"]{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}
+.fq-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.fq-qt{font-weight:800;line-height:1.35}
+.fq-at{font-size:.9375rem;color:var(--ink-2)}
+.fq-at b{color:var(--ink)}
+.fq-ft{font-size:.8125rem;color:var(--ink-2);font-style:italic}
+.fq-tools{flex:none;display:flex;align-items:center;gap:2px}
+.fq-tools .lv{margin-right:var(--s1)}
+.fq-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s2)}
+.fq-head .label{margin:0}
+.keep{display:flex;flex-direction:column;gap:var(--s2)}
+.keep .row{flex-wrap:wrap}
+.keep .row .btn{flex:1 1 140px}
+.note{font-size:.875rem;font-weight:700;color:var(--good)}
+.note[data-tone="bad"]{color:var(--hot)}
+.undo{margin-left:var(--s2);text-decoration:underline;background:none;border:0;cursor:pointer;font:inherit;color:inherit}
+
+/* Phones have no keyboard, and the tiles need every pixel for the name */
+@media (max-width:599px){
+  .cat{gap:var(--s2);padding:var(--s2)}
+  .cat .c-ico{width:38px;height:38px}
+  .cat .c-ico svg{width:22px;height:22px}
+  .cat .kb{display:none}
+}
+@media (max-width:380px){
+  .q-text{font-size:1.5rem}
+  .cat{min-height:64px;gap:var(--s2)}
+  .cat .c-ico{width:38px;height:38px}
+}
+@media (min-width:700px) and (min-height:600px){
+  #cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+  #cats .cat{min-height:clamp(84px,11vmin,120px);gap:var(--s4);padding:var(--s3) var(--s4)}
+  #cats .cat .c-ico{width:clamp(48px,6vmin,64px);height:clamp(48px,6vmin,64px)}
+  #cats .cat .c-ico svg{width:60%;height:60%}
+  #cats .cat .c-name{font-size:clamp(1.125rem,1.4vmin + 8px,1.5rem)}
+  #cats .cat .c-left{font-size:clamp(.875rem,.6vmin + 9px,1.0625rem)}
+  .picks{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #s-pick{max-width:960px;width:100%;margin:0 auto}
+  .lvl label{font-size:clamp(.9375rem,.6vmin + 10px,1.125rem);min-height:48px}
+  .q-text{font-size:clamp(1.875rem,5.2vmin,3.5rem)}
+  .q-text.long{font-size:clamp(1.75rem,4.2vmin,3rem)}
+  .qcard .q-cat svg{width:24px;height:24px}
+  .lv{font-size:.8125rem;padding:2px 10px}
+  .rule{font-size:clamp(1rem,1vmin + 9px,1.25rem)}
+  .bz{min-height:clamp(64px,8vmin,88px);font-size:clamp(1.125rem,1.4vmin + 8px,1.5rem)}
+  .bz .dot{width:18px;height:18px}
+  .peek{font-size:1.0625rem}
+  .peek b{font-size:clamp(1.25rem,2vmin + 6px,1.75rem)}
+  .judge-q{font-size:clamp(1.125rem,1.4vmin + 8px,1.5rem)}
+  .ans-q{font-size:clamp(1rem,1.2vmin + 8px,1.375rem)}
+  .ans-a{font-size:clamp(2.25rem,5vmin,3.75rem)}
+  .fact{font-size:clamp(1.0625rem,1.2vmin + 8px,1.375rem)}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .buzz{gap:var(--s3)}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-8-12.html">&larr; Ages 8 to 12</a>
+
+      <header class="masthead">
+        <!-- A question card, and two players with their hands on their heads -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <rect class="k-card" x="58" y="8" width="52" height="70" rx="7" transform="rotate(-4 84 43)"/>
+          <text class="k-q" x="84" y="60" font-size="46" font-weight="800" text-anchor="middle" transform="rotate(-4 84 43)" font-family="Georgia, serif">?</text>
+          <circle class="k-t1" cx="27" cy="52" r="9"/>
+          <path class="k-arm1" d="M17 72C9 62 12 47 20 44M37 72C45 62 42 47 34 44"/>
+          <path class="k-t1" d="M14 96V80a13 13 0 0 1 26 0v16Z"/>
+          <circle class="k-t2" cx="141" cy="52" r="9"/>
+          <path class="k-arm2" d="M131 72C123 62 126 47 134 44M151 72C159 62 156 47 148 44"/>
+          <path class="k-t2" d="M128 96V80a13 13 0 0 1 26 0v16Z"/>
+        </svg>
+        <h1>Family Quiz Bowl</h1>
+        <p class="lede">Teams race to answer questions on science, geography, history, the Bible and your own family. Know it? Hands on your head!</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>General knowledge</li><li>Canada and the world</li><li>The Bible</li><li>Family heritage</li>
+        </ul>
+        <blockquote class="opening">
+          “One generation shall praise thy works to another, and shall declare thy mighty acts.”
+          <cite>Psalm 145:4</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Quiz in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Teams</legend>
+        <div class="nlist two" id="tlist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-team">+ Add a team</button>
+        <p class="hint">Mix the ages, so every team has a younger player and a grown-up.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Categories</legend>
+        <div class="cats picks" id="cat-picks" role="group" aria-label="Categories to play"></div>
+        <p class="hint" id="cats-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Questions for</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="levels" id="lv-both" value="both"/><label for="lv-both">Younger and older</label>
+          <input type="radio" name="levels" id="lv-young" value="young"/><label for="lv-young">Younger only</label>
+          <input type="radio" name="levels" id="lv-old" value="old"/><label for="lv-old">Older only</label>
+        </div>
+        <p class="hint" id="levels-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Questions in a game</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="length" id="n10" value="10"/><label for="n10">10</label>
+          <input type="radio" name="length" id="n20" value="20"/><label for="n20">20</label>
+          <input type="radio" name="length" id="n30" value="30"/><label for="n30">30</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>After a wrong answer</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="second" id="sc-steal" value="steal"/><label for="sc-steal">Steal for 1 point</label>
+          <input type="radio" name="second" id="sc-full" value="full"/><label for="sc-full">Others try for full points</label>
+          <input type="radio" name="second" id="sc-off" value="off"/><label for="sc-off">Show the answer</label>
+        </div>
+        <p class="hint" id="second-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-speak" id="speak-row">
+          <span class="sw-text">
+            <span class="sw-t">Read each question aloud</span>
+            <span class="sw-d">The screen reads it out, so the host can play too. You can always tap Read it aloud.</span>
+          </span>
+          <input type="checkbox" id="sw-speak" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">A chime for a right answer and a cheer at the end.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need</span>
+        <ul>
+          <li>A host to read the questions and judge the answers</li>
+          <li>Hands for heads: that’s the buzzer!</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start the quiz</button>
+      <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+    </div>
+
+    <section class="deck" aria-labelledby="deck-title">
+      <div class="deck-head">
+        <h2 class="label" id="deck-title">Our family questions</h2>
+        <button class="btn btn-quiet" type="button" id="fam-open">Write questions</button>
+      </div>
+      <p id="deck-text"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= OUR FAMILY QUESTIONS ================= -->
+<main id="fam" class="view" hidden>
+  <div class="wrap">
+    <button class="btn btn-quiet home" type="button" id="fam-back">&larr; Back</button>
+    <header class="masthead">
+      <h1>Our family questions</h1>
+      <p class="lede">Questions only your family can answer. Ask the grandparents to help: they know the best stories!</p>
+    </header>
+
+    <section aria-labelledby="ideas-title">
+      <h2 class="label" id="ideas-title">Ideas to start you off</h2>
+      <div class="ideas" id="ideas"></div>
+    </section>
+
+    <form class="fq-form" id="fq-form" novalidate aria-labelledby="fq-title">
+      <h2 class="label" id="fq-title">Write a question</h2>
+      <label class="fl" for="fq-q">Question</label>
+      <textarea class="input" id="fq-q" rows="2" maxlength="200" placeholder="In what year did Grandma and Grandpa marry?"></textarea>
+      <label class="fl" for="fq-a">Answer</label>
+      <input class="input" id="fq-a" type="text" maxlength="100" autocomplete="off" placeholder="1968"/>
+      <label class="fl" for="fq-f">A story to tell after <span>(if you like)</span></label>
+      <input class="input" id="fq-f" type="text" maxlength="200" autocomplete="off" placeholder="They met at a church picnic in Moncton."/>
+      <label class="switch" for="fq-young">
+        <span class="sw-text">
+          <span class="sw-t">Younger players can answer this</span>
+          <span class="sw-d">Worth 1 point and asked as a younger question. Otherwise it’s worth 2.</span>
+        </span>
+        <input type="checkbox" id="fq-young" role="switch"/>
+        <span class="sw-track" aria-hidden="true"></span>
+      </label>
+      <p class="err" id="fq-err" role="alert" hidden></p>
+      <div class="row">
+        <button class="btn btn-primary" type="submit" id="fq-save">Add the question</button>
+        <button class="btn btn-secondary" type="button" id="fq-cancel" hidden>Cancel</button>
+      </div>
+    </form>
+
+    <section aria-labelledby="fq-list-title">
+      <div class="fq-head">
+        <h2 class="label" id="fq-list-title">Your questions</h2>
+        <span class="hint" id="fq-count" style="margin:0"></span>
+      </div>
+      <p class="note" id="fq-note" role="status" hidden></p>
+      <p class="hint" id="fq-empty">None yet. Write your first one above, or tap an idea.</p>
+      <ol class="fq-list" id="fq-list"></ol>
+    </section>
+
+    <section class="keep" aria-labelledby="keep-title">
+      <h2 class="label" id="keep-title">Keep them safe</h2>
+      <p class="hint" style="margin:0">They’re kept on this device only. Save them to a file to keep or share with family, then open the file on another device. Print a copy, or a blank sheet for the grandparents to fill in.</p>
+      <div class="row">
+        <button class="btn btn-secondary" type="button" id="fq-download">Save to a file</button>
+        <button class="btn btn-secondary" type="button" id="fq-upload">Open a file</button>
+        <button class="btn btn-secondary" type="button" id="fq-print">Print</button>
+      </div>
+      <p class="hint" style="margin:0">No printer? The questions are all listed above, so read them from this screen or copy them onto paper.</p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Quiz Bowl</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- A team chooses the category -->
+    <section class="step single" id="s-pick" aria-labelledby="pick-title" hidden>
+      <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="pick-num"></span></p>
+      <h2 class="center" id="pick-title"></h2>
+      <div id="lvl-box">
+        <div class="seg lvl" style="--n:2" role="radiogroup" aria-label="Next question">
+          <input type="radio" name="lvl" id="lvl-y" value="Y"/><label for="lvl-y">Younger · 1 point</label>
+          <input type="radio" name="lvl" id="lvl-o" value="O"/><label for="lvl-o">Older · 2 points</label>
+        </div>
+        <p class="hint center" id="lvl-hint"></p>
+      </div>
+      <div class="cats" id="cats"></div>
+    </section>
+
+    <!-- The question, and who had their hands on their head first -->
+    <section class="step" id="s-ask" aria-labelledby="ask-title" hidden>
+      <article class="paper qcard hero" id="ask-card">
+        <div class="paper-top"><span class="q-cat"></span><span class="lv"></span><span class="num"></span></div>
+        <p class="paper-title q-text" id="ask-q"></p>
+      </article>
+      <div class="side">
+        <h2 id="ask-title"></h2>
+        <p class="rule" id="ask-rule"></p>
+        <div class="buzz" id="buzz"></div>
+        <p class="peek" id="peek-a" hidden></p>
+        <div class="row">
+          <button class="btn btn-secondary say-btn" type="button" id="say-q" aria-keyshortcuts="R"><span class="bl">Read aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+          <button class="btn btn-secondary" type="button" id="peek-ask" aria-controls="peek-a" aria-expanded="false" aria-keyshortcuts="P"><span class="bl">Host: peek</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        </div>
+        <button class="btn btn-quiet" type="button" id="nobody" aria-keyshortcuts="N" style="align-self:center"><span class="bl">Nobody knows: show the answer</span><kbd class="kb" aria-hidden="true">N</kbd></button>
+      </div>
+    </section>
+
+    <!-- The team that buzzed answers -->
+    <section class="step" id="s-judge" aria-labelledby="judge-title" hidden>
+      <div class="cover hero" id="judge-cover">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="judge-team"></span></p>
+        <h2 id="judge-title"></h2>
+        <p class="judge-q" id="judge-q"></p>
+      </div>
+      <div class="side">
+        <p class="peek" id="peek-j" hidden></p>
+        <button class="btn btn-secondary" type="button" id="peek-judge" aria-controls="peek-j" aria-expanded="false" aria-keyshortcuts="P"><span class="bl">Host: peek at the answer</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        <button class="btn btn-team big" type="button" id="right" aria-keyshortcuts="Y"><span class="bl">Right!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-secondary" type="button" id="wrong" aria-keyshortcuts="N"><span class="bl">Not quite</span><kbd class="kb" aria-hidden="true">N</kbd></button>
+      </div>
+    </section>
+
+    <!-- The answer and something to know -->
+    <section class="step" id="s-answer" aria-labelledby="ans-line" hidden>
+      <p class="reveal-line top" id="ans-line"></p>
+      <article class="paper qcard hero" id="ans-card">
+        <div class="paper-top"><span class="q-cat"></span><span class="lv"></span><span class="num"></span></div>
+        <p class="ans-q" id="ans-q"></p>
+        <p class="ans-a" id="ans-a"></p>
+        <p class="fact" id="ans-fact"><span class="label">Did you know?</span><span></span></p>
+      </article>
+      <div class="side">
+        <button class="btn btn-secondary say-btn" type="button" id="say-ans" aria-keyshortcuts="R"><span class="bl">Read it aloud</span><kbd class="kb" aria-hidden="true">R</kbd></button>
+        <button class="btn btn-primary" type="button" id="next"><span class="bl">Next question</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= NO FAMILY QUESTIONS YET ================= -->
+<div class="scrim" id="famask" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="famask-title" aria-describedby="famask-sub">
+    <h2 id="famask-title">No family questions yet</h2>
+    <p class="sub" id="famask-sub">Ask the grandparents! Write questions like “What was Dad’s first job?” or “Which country was Great-Grandpa born in?”. Your quiz is kept, so you can come straight back to it.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="famask-write">Write some now</button>
+      <button class="btn btn-secondary" type="button" data-close>Choose another</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Scores</h2>
+    <p class="sub" id="scores-sub"></p>
+    <div class="srows" id="srows"></div>
+    <p class="hint">Use − and + to fix a score.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep playing</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">Finish the quiz</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“One generation shall praise thy works to another, and shall declare thy mighty acts.” <cite>Psalm 145:4</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Play again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Make teams, and choose a host to hold the phone or tablet, read the questions and judge the answers.</li>
+          <li>Teams take turns choosing a category, or tap <b>Surprise me</b>.</li>
+          <li>The host reads the question out loud. Know the answer? Put <b>both hands on your head</b>!</li>
+          <li>The host taps the team whose hands got there first. That team answers, and the host taps <b>Right</b> or <b>Not quite</b>.</li>
+          <li>After a wrong answer, the other teams can buzz in to steal it. Then everyone hears the answer and something to know.</li>
+          <li>The team with the most points at the end wins.</li>
+        </ol>
+        <h3 class="label">Points</h3>
+        <ul class="tips">
+          <li>A younger question is worth <b>1 point</b>, an older one <b>2 points</b>.</li>
+          <li>A steal is worth 1 point (or full points, if you choose that on the menu).</li>
+          <li>The first answer counts, so think before you speak! The host decides if an answer is close enough.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li><b>Younger questions are for younger players.</b> Grown-ups and teens keep their hands down, so the little ones can answer for their team.</li>
+          <li>Younger and older questions take turns. Tap to switch if you like.</li>
+          <li>Grandparents shine in <b>Our family</b>: write questions about your family’s story from the menu.</li>
+          <li>The host can tap <b>Host: peek</b> to see the answer quietly. Tilt the screen away first!</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li>Choosing: <b>S</b>, <b>G</b>, <b>H</b>, <b>B</b> and <b>F</b> pick a category, <b>Enter</b> is Surprise me, and <b>Y</b> or <b>O</b> picks younger or older.</li>
+          <li>The question: <b>1</b> to <b>6</b> for the team that buzzed, <b>R</b> reads it aloud, <b>P</b> peeks, <b>N</b> if nobody knows.</li>
+          <li>Judging: <b>Enter</b> or <b>Y</b> for right, <b>N</b> for not quite.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   Each question is [level, question, answer, something to know].
+   Y is for younger players (1 point), O for older ones (2 points).
+   Add new questions at the end of a list, so the others keep
+   their ids and the family's "already asked" list stays right.
+   ============================================================ */
+const ICONS={
+  sci:'<path d="M9.5 3h5M10.5 3v5.5L5 18.2A2 2 0 0 0 6.7 21h10.6a2 2 0 0 0 1.7-2.8L13.5 8.5V3"/><path d="M7.6 15h8.8"/>',
+  geo:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/>',
+  his:'<path d="M6 3h12M6 21h12M7.5 3c0 4.5 9 5 9 9s-9 4.5-9 9M16.5 3c0 4.5-9 5-9 9s9 4.5 9 9"/>',
+  bib:'<path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5.2v13.3c3-.7 6-.4 8.5 1.3 2.5-1.7 5.5-2 8.5-1.3V5.2c-3-.7-6-.4-8.5 1.3ZM12 6.5v13.3"/><path d="M6.5 9.5h2.8M7.9 8v4.5"/>',
+  fam:'<path d="M3.5 11 12 4l8.5 7M5.5 9.5V20h13V9.5"/><path class="f" d="M12 18.2s-3.4-2.1-3.4-4.3a1.8 1.8 0 0 1 3.4-.9 1.8 1.8 0 0 1 3.4.9c0 2.2-3.4 4.3-3.4 4.3Z"/>',
+  any:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle class="f" cx="8.5" cy="8.5" r="1.4"/><circle class="f" cx="15.5" cy="15.5" r="1.4"/><circle class="f" cx="12" cy="12" r="1.4"/><circle class="f" cx="15.5" cy="8.5" r="1.4"/><circle class="f" cx="8.5" cy="15.5" r="1.4"/>'
+};
+const icon=(c,label)=>`<svg class="ico" viewBox="0 0 24 24" focusable="false"${label?` role="img" aria-label="${label}"`:' aria-hidden="true"'}>${ICONS[c]}</svg>`;
+
+const SCIENCE=[
+  ['Y','What is the closest star to Earth?','The Sun','Its light takes about 8 minutes to reach us.'],
+  ['Y','How many legs does a spider have?','Eight','Insects have six legs, so spiders aren’t insects.'],
+  ['Y','Which planet is called the Red Planet?','Mars','Its soil is full of iron oxide, which is rust.'],
+  ['Y','What is the biggest planet in our solar system?','Jupiter','More than 1,300 Earths could fit inside it.'],
+  ['Y','Which planet is closest to the Sun?','Mercury','A year on Mercury lasts only 88 Earth days.'],
+  ['Y','At what temperature does water freeze, in degrees Celsius?','0 °C','That’s 32 °F on the Fahrenheit scale.'],
+  ['Y','At what temperature does water boil at sea level, in degrees Celsius?','100 °C','High up a mountain, water boils at a lower temperature.'],
+  ['Y','What is the biggest animal that has ever lived?','The blue whale','It’s bigger than any dinosaur we know of.'],
+  ['Y','How many planets are in our solar system?','Eight','Pluto was renamed a dwarf planet in 2006.'],
+  ['Y','What do bees make from the nectar of flowers?','Honey','One bee makes only about a twelfth of a teaspoon of honey in its whole life.'],
+  ['Y','What do caterpillars turn into?','Butterflies or moths','They change inside a chrysalis or a cocoon.'],
+  ['Y','What do tadpoles grow up to be?','Frogs or toads','Tadpoles breathe with gills, like fish.'],
+  ['Y','What is the tallest animal in the world?','The giraffe','A giraffe’s long neck has just seven bones, the same number as yours.'],
+  ['Y','What force pulls things down to the ground?','Gravity','Gravity also keeps the Moon going around the Earth.'],
+  ['Y','Which part of a plant soaks up water from the soil?','The roots',''],
+  ['Y','Is a whale a fish or a mammal?','A mammal','Whales breathe air and feed their babies milk.'],
+  ['Y','What is the only mammal that can truly fly?','The bat','Flying squirrels can only glide.'],
+  ['Y','How many hearts does an octopus have?','Three','Its blood is blue, too.'],
+  ['Y','Which gas do we breathe in to stay alive?','Oxygen',''],
+  ['Y','What is the name of our galaxy?','The Milky Way','It holds hundreds of billions of stars.'],
+  ['Y','What is the largest bird in the world?','The ostrich','It can’t fly, but it can run about 70 km an hour.'],
+  ['Y','What do we call animals that eat only plants?','Herbivores','Meat-eaters are carnivores, and animals that eat both are omnivores.'],
+  ['O','What is the chemical symbol for gold?','Au','It comes from aurum, the Latin word for gold.'],
+  ['O','What is the chemical symbol for sodium?','Na','It comes from natrium, its Latin name.'],
+  ['O','Which gas makes up most of the air we breathe?','Nitrogen','Air is about 78% nitrogen and 21% oxygen.'],
+  ['O','Which gas do plants take in from the air to make their food?','Carbon dioxide','They give out oxygen for us to breathe.'],
+  ['O','What do we call the way plants make food from sunlight?','Photosynthesis','“Photo” means light, and “synthesis” means putting together.'],
+  ['O','How many bones are in an adult human body?','206','Babies are born with more, and some of them join together as they grow.'],
+  ['O','What is the largest organ of the human body?','The skin',''],
+  ['O','How many chambers does the human heart have?','Four','Two atria on top and two ventricles below.'],
+  ['O','Which pair of bean-shaped organs clean your blood?','The kidneys',''],
+  ['O','About how fast does light travel, in kilometres per second?','About 300,000 km a second','That’s fast enough to go around the Earth more than 7 times in one second.'],
+  ['O','Which metal is a liquid at room temperature?','Mercury',''],
+  ['O','What is the hardest natural substance on Earth?','Diamond','Diamonds are made of carbon, just like the graphite in a pencil.'],
+  ['O','Which planet is tipped so far over that it spins on its side?','Uranus',''],
+  ['O','What is the largest moon in our solar system?','Ganymede','It goes around Jupiter, and it’s bigger than the planet Mercury.'],
+  ['O','What kind of rock forms when lava or magma cools?','Igneous rock','The other two kinds are sedimentary and metamorphic.'],
+  ['O','What instrument records earthquakes?','A seismograph',''],
+  ['O','Does sound travel faster through air or through water?','Through water','It travels about four times faster in water.'],
+  ['O','Which vitamin does your skin make in sunlight?','Vitamin D',''],
+  ['O','What tiny particles with a negative charge move around the nucleus of an atom?','Electrons',''],
+  ['O','Which two Canadians discovered insulin in 1921, at the University of Toronto?','Frederick Banting and Charles Best','Insulin has saved the lives of millions of people with diabetes.'],
+  ['O','Who discovered penicillin in 1928?','Alexander Fleming','He noticed a mould killing the bacteria in a dish in his lab.'],
+  ['O','Which scientist described gravity and the three laws of motion?','Isaac Newton',''],
+  ['O','What colour is a polar bear’s skin?','Black','Its fur isn’t really white either: each hair is see-through and hollow.'],
+  ['O','What gas is the Sun mostly made of?','Hydrogen','The Sun turns hydrogen into helium, giving off light and heat.'],
+  ['O','What does a meteorologist study?','The weather','Not meteors, even though it sounds like it!']
+];
+const GEOGRAPHY=[
+  ['Y','What is the capital city of Canada?','Ottawa','It’s in Ontario, on the Ottawa River.'],
+  ['Y','How many provinces does Canada have?','Ten','Canada also has three territories.'],
+  ['Y','Which ocean is on Canada’s west coast?','The Pacific Ocean','It’s the largest ocean on Earth.'],
+  ['Y','Which ocean is on Canada’s east coast?','The Atlantic Ocean',''],
+  ['Y','Which ocean lies to the north of Canada?','The Arctic Ocean','It’s the smallest of the world’s five oceans.'],
+  ['Y','What is the capital of Ontario?','Toronto','Toronto is also Canada’s biggest city.'],
+  ['Y','What is the capital of Quebec?','Quebec City','Samuel de Champlain founded it in 1608.'],
+  ['Y','What is Canada’s smallest province?','Prince Edward Island',''],
+  ['Y','Which continent is Canada part of?','North America',''],
+  ['Y','What is the largest continent?','Asia',''],
+  ['Y','What is the coldest continent?','Antarctica','Most of it is covered by ice, on average about 2 km thick.'],
+  ['Y','What is the tallest mountain in the world?','Mount Everest','It’s about 8,849 metres high, on the border of Nepal and China.'],
+  ['Y','In which country is the Eiffel Tower?','France','It was built in Paris for a world’s fair in 1889.'],
+  ['Y','Which country is shaped like a boot?','Italy',''],
+  ['Y','Which mountains run through Alberta and British Columbia?','The Rocky Mountains',''],
+  ['Y','Which huge waterfalls are on the border between Ontario and New York?','Niagara Falls',''],
+  ['Y','What is the imaginary line around the middle of the Earth called?','The equator',''],
+  ['Y','What is the largest country in the world by area?','Russia','Canada is the second largest.'],
+  ['Y','Which country shares the longest border with Canada?','The United States','It’s the longest border between two countries in the world.'],
+  ['Y','Which river flows through Egypt?','The Nile','The ancient Egyptians farmed along its banks.'],
+  ['Y','What is the capital of Japan?','Tokyo',''],
+  ['Y','Which huge bay in northern Canada is named after the explorer Henry Hudson?','Hudson Bay',''],
+  ['O','What is the capital of British Columbia?','Victoria','It’s on Vancouver Island, not in the city of Vancouver.'],
+  ['O','What is the capital of Alberta?','Edmonton',''],
+  ['O','What is the capital of Saskatchewan?','Regina',''],
+  ['O','What is the capital of Manitoba?','Winnipeg',''],
+  ['O','What is the capital of Nova Scotia?','Halifax',''],
+  ['O','What is the capital of New Brunswick?','Fredericton',''],
+  ['O','What is the capital of Prince Edward Island?','Charlottetown','Meetings held there in 1864 led to Confederation.'],
+  ['O','What is the capital of Newfoundland and Labrador?','St. John’s','On Signal Hill there, Marconi received the first radio signal sent across the Atlantic, in 1901.'],
+  ['O','What is the capital of Nunavut?','Iqaluit',''],
+  ['O','What is the capital of Yukon?','Whitehorse',''],
+  ['O','What is the capital of the Northwest Territories?','Yellowknife',''],
+  ['O','Which is Canada’s largest province by area?','Quebec',''],
+  ['O','Which is the largest of Canada’s three territories?','Nunavut','It became a territory in 1999.'],
+  ['O','What is the highest mountain in Canada?','Mount Logan','It’s in Yukon and is 5,959 metres high.'],
+  ['O','What is Canada’s longest river?','The Mackenzie River','It flows north into the Arctic Ocean.'],
+  ['O','Which is the largest of the Great Lakes?','Lake Superior','It’s the largest freshwater lake in the world by area.'],
+  ['O','Which Great Lake lies entirely in the United States?','Lake Michigan',''],
+  ['O','Which line of latitude forms much of the border between western Canada and the United States?','The 49th parallel',''],
+  ['O','What is Canada’s largest island?','Baffin Island','It’s the fifth-largest island in the world.'],
+  ['O','What is the largest island in the world?','Greenland','Australia is bigger, but it counts as a continent.'],
+  ['O','What is the capital of Australia?','Canberra','Not Sydney! Canberra was built to be the capital.'],
+  ['O','What is the smallest country in the world?','Vatican City','It’s inside the city of Rome.'],
+  ['O','What is the largest hot desert in the world?','The Sahara','It covers much of northern Africa.'],
+  ['O','Which narrow strait separates Asia from North America?','The Bering Strait',''],
+  ['O','What is the longest mountain range on land?','The Andes','It runs about 7,000 km down South America.'],
+  ['O','Which country has more lakes than any other?','Canada','More than half of the world’s lakes are in Canada.']
+];
+const HISTORY=[
+  ['Y','What holiday on July 1 celebrates Canada’s birthday?','Canada Day','Until 1982 it was called Dominion Day.'],
+  ['Y','Who was the first person to walk on the Moon?','Neil Armstrong','He stepped onto the Moon in July 1969.'],
+  ['Y','Who sailed across the Atlantic in 1492 and reached the Americas?','Christopher Columbus',''],
+  ['Y','What did Alexander Graham Bell invent?','The telephone','He came up with the idea at his family’s home in Brantford, Ontario.'],
+  ['Y','Which ship sank in 1912 after hitting an iceberg?','The Titanic','About 150 of its victims are buried in Halifax.'],
+  ['Y','Which ancient people built the pyramids at Giza?','The ancient Egyptians',''],
+  ['Y','What long wall was built across northern China to keep out invaders?','The Great Wall of China',''],
+  ['Y','Who painted the Mona Lisa?','Leonardo da Vinci','It hangs in the Louvre museum in Paris.'],
+  ['Y','What flower do Canadians wear for Remembrance Day?','A poppy','It comes from the poem “In Flanders Fields” by the Canadian doctor John McCrae.'],
+  ['Y','Which young Canadian ran across Canada on an artificial leg in 1980 to raise money for cancer research?','Terry Fox','He called his run the Marathon of Hope.'],
+  ['Y','Which two brothers made the first powered aeroplane flight, in 1903?','Orville and Wilbur Wright',''],
+  ['Y','Which sport did the Canadian James Naismith invent in 1891?','Basketball','The first baskets were peach baskets.'],
+  ['Y','Which bird is on Canada’s one-dollar coin?','The loon','That’s why we call the coin a loonie.'],
+  ['Y','Which animal is on the Canadian nickel?','The beaver','Beaver furs were at the heart of Canada’s early fur trade.'],
+  ['Y','Which famous sailing ship is on the Canadian dime?','The Bluenose','It was a racing schooner from Lunenburg, Nova Scotia.'],
+  ['Y','Who was Canada’s queen for 70 years, from 1952 to 2022?','Queen Elizabeth II',''],
+  ['Y','Which Canadian astronaut sang “Space Oddity” on the International Space Station?','Chris Hadfield','In 2013 he became the first Canadian to command the space station.'],
+  ['Y','Julius Caesar was a leader of which ancient city?','Rome',''],
+  ['Y','Which country gave the Statue of Liberty to the United States?','France',''],
+  ['Y','Which Canadian hockey player was nicknamed “The Great One”?','Wayne Gretzky',''],
+  ['Y','What did the ancient Romans build to carry water into their cities?','Aqueducts',''],
+  ['O','In what year did Canada become a country, at Confederation?','1867','Ontario, Quebec, Nova Scotia and New Brunswick joined together on July 1.'],
+  ['O','Who was Canada’s first prime minister?','Sir John A. Macdonald',''],
+  ['O','In what year was Canada’s maple leaf flag first raised?','1965','February 15 is now National Flag of Canada Day.'],
+  ['O','Which province was the last to join Canada, in 1949?','Newfoundland (now Newfoundland and Labrador)',''],
+  ['O','Who founded Quebec City in 1608?','Samuel de Champlain','He’s called the Father of New France.'],
+  ['O','Which explorer, sailing for England, reached the coast of North America in 1497?','John Cabot','People still argue about where he landed: Newfoundland or Cape Breton.'],
+  ['O','Which French explorer sailed up the St. Lawrence River in 1535?','Jacques Cartier','He wrote down the word kanata, meaning a village, which gave Canada its name.'],
+  ['O','Which railway across Canada was finished with the “last spike” in 1885?','The Canadian Pacific Railway','The last spike was driven at Craigellachie, British Columbia.'],
+  ['O','What was the rush for gold in the Yukon in the late 1890s called?','The Klondike Gold Rush',''],
+  ['O','Which Canadian police force began in 1873 as the North-West Mounted Police?','The RCMP (Royal Canadian Mounted Police)',''],
+  ['O','Which Métis leader led the Red River Resistance of 1869 and 1870?','Louis Riel','He is honoured as the founder of Manitoba.'],
+  ['O','Which 1917 battle in France became a famous Canadian victory of the First World War?','Vimy Ridge',''],
+  ['O','Who wrote the poem “In Flanders Fields”?','John McCrae','He was a Canadian doctor serving in the First World War.'],
+  ['O','In what year did the First World War end?','1918','It ended on November 11, which is why we keep Remembrance Day then.'],
+  ['O','In what year did the Second World War end?','1945',''],
+  ['O','On D-Day, June 6, 1944, which beach did Canadian soldiers land on?','Juno Beach',''],
+  ['O','What happened in Halifax Harbour on December 6, 1917?','The Halifax Explosion','Two ships collided, and one of them was full of explosives.'],
+  ['O','Who was Canada’s first woman prime minister?','Kim Campbell','She became prime minister in 1993.'],
+  ['O','Who was the first woman elected to Canada’s House of Commons, in 1921?','Agnes Macphail',''],
+  ['O','In 1946, which Nova Scotia businesswoman refused to leave the whites-only section of a movie theatre?','Viola Desmond','Her picture has been on Canada’s $10 bill since 2018.'],
+  ['O','What was the secret network of routes and safe houses that helped enslaved people escape to Canada?','The Underground Railroad','Harriet Tubman led many people to freedom in St. Catharines, Ontario.'],
+  ['O','Who was the first Canadian in space, in 1984?','Marc Garneau',''],
+  ['O','Who wheeled around the world in his wheelchair on the Man in Motion World Tour?','Rick Hansen','From 1985 to 1987 he wheeled more than 40,000 km through 34 countries.'],
+  ['O','Who wrote Anne of Green Gables?','Lucy Maud Montgomery','She grew up in Cavendish, Prince Edward Island.'],
+  ['O','Which ancient city was buried when Mount Vesuvius erupted in AD 79?','Pompeii',''],
+  ['O','Who began printing books with movable type in Germany around 1450, including a famous Bible?','Johannes Gutenberg',''],
+  ['O','In 1517, who posted 95 Theses that began the Protestant Reformation?','Martin Luther',''],
+  ['O','In what year did people first land on the Moon?','1969',''],
+  ['O','Which ship carried the Pilgrims to America in 1620?','The Mayflower',''],
+  ['O','In what year did the Berlin Wall fall?','1989',''],
+  ['O','Who was the first woman to fly alone across the Atlantic Ocean, in 1932?','Amelia Earhart','She took off from Harbour Grace, Newfoundland.']
+];
+/* Bible questions and quotations are from the King James Version */
+const BIBLE=[
+  ['Y','Who built an ark to save his family and the animals from the flood?','Noah','You can read about it in Genesis 6 to 9.'],
+  ['Y','Who was swallowed by a great fish?','Jonah','He was in the belly of the fish three days and three nights (Jonah 1:17).'],
+  ['Y','Who beat the giant Goliath with a sling and a stone?','David','You can read about it in 1 Samuel 17.'],
+  ['Y','In which town was Jesus born?','Bethlehem','It was also the home town of King David.'],
+  ['Y','Who was thrown into a den of lions?','Daniel','God sent his angel and shut the lions’ mouths (Daniel 6:22).'],
+  ['Y','Who were the first man and woman?','Adam and Eve',''],
+  ['Y','How many apostles did Jesus choose?','Twelve',''],
+  ['Y','Who led the Israelites out of Egypt?','Moses',''],
+  ['Y','What food did God send from heaven for the Israelites in the wilderness?','Manna','It tasted “like wafers made with honey” (Exodus 16:31).'],
+  ['Y','Which strong man’s strength was tied to his long hair?','Samson','You can read about him in Judges 13 to 16.'],
+  ['Y','Who was given a coat of many colours by his father?','Joseph','His father was Jacob, also called Israel (Genesis 37:3).'],
+  ['Y','What did God set in the sky as a sign of his promise after the flood?','A rainbow','God said, “I do set my bow in the cloud” (Genesis 9:13).'],
+  ['Y','How many loaves and fishes did Jesus use to feed the five thousand?','Five loaves and two fishes',''],
+  ['Y','Which short man climbed a tree to see Jesus?','Zacchaeus','It was a sycomore tree (Luke 19:4).'],
+  ['Y','What is the first book of the Bible?','Genesis',''],
+  ['Y','What is the last book of the Bible?','Revelation',''],
+  ['Y','What did Jesus turn water into at a wedding in Cana?','Wine','It was the first of his miracles (John 2:11).'],
+  ['Y','Which bird came back to Noah with an olive leaf?','A dove','You can read about it in Genesis 8:11.'],
+  ['Y','What was on fire but did not burn up when God spoke to Moses?','A bush','You can read about it in Exodus 3.'],
+  ['Y','Which disciple walked on the water towards Jesus?','Peter','You can read about it in Matthew 14.'],
+  ['Y','Which boy heard God call his name in the night?','Samuel','He answered, “Speak; for thy servant heareth” (1 Samuel 3:10).'],
+  ['Y','What gifts did the wise men bring to Jesus?','Gold, frankincense and myrrh','You can read about it in Matthew 2:11.'],
+  ['Y','In which book of the Bible do we read “The LORD is my shepherd; I shall not want”?','Psalms','It’s the first verse of Psalm 23.'],
+  ['Y','In which river was Jesus baptized?','The river Jordan',''],
+  ['Y','Which disciple said three times that he didn’t know Jesus?','Peter',''],
+  ['O','How many books are in the Bible?','66','39 in the Old Testament and 27 in the New Testament.'],
+  ['O','What is the shortest verse in the Bible?','“Jesus wept.”','It’s John 11:35.'],
+  ['O','Who lived longer than anyone else in the Bible?','Methuselah','He lived 969 years (Genesis 5:27).'],
+  ['O','Which book of the Bible has the most chapters?','Psalms','It has 150 psalms.'],
+  ['O','Who wrote most of the letters in the New Testament?','Paul',''],
+  ['O','On the road to which city did Saul meet Jesus in a light from heaven?','Damascus','Saul was also called Paul (Acts 9 and 13:9).'],
+  ['O','Which Jewish queen of Persia saved her people?','Esther',''],
+  ['O','Who was the first king of Israel?','Saul',''],
+  ['O','Which son of David asked God for wisdom?','Solomon','You can read about it in 1 Kings 3.'],
+  ['O','Which prophet went up to heaven by a whirlwind?','Elijah','A chariot of fire and horses of fire appeared (2 Kings 2:11).'],
+  ['O','What were the names of Adam and Eve’s first two sons?','Cain and Abel',''],
+  ['O','Who had a son named Isaac when she was ninety years old?','Sarah','She said, “God hath made me to laugh” (Genesis 21:6).'],
+  ['O','What are the first four books of the New Testament called?','The Gospels','Matthew, Mark, Luke and John.'],
+  ['O','How many plagues did God send on Egypt?','Ten',''],
+  ['O','Who prayed at the temple for a son, and named him Samuel?','Hannah','You can read about her in 1 Samuel 1.'],
+  ['O','What did Esau sell to his brother Jacob for a meal?','His birthright','The meal was bread and pottage of lentiles (Genesis 25:34).'],
+  ['O','What new name did God give Jacob?','Israel','You can read about it in Genesis 32:28.'],
+  ['O','Which book comes right after the four Gospels?','The Acts of the Apostles',''],
+  ['O','Who said “whither thou goest, I will go” to her mother-in-law, Naomi?','Ruth','It’s in Ruth 1:16.'],
+  ['O','Which apostle had been a publican, or tax collector?','Matthew','He was also called Levi.'],
+  ['O','Who baptized Jesus?','John the Baptist',''],
+  ['O','In what year was the King James Version first printed?','1611',''],
+  ['O','What is the last book of the Old Testament?','Malachi',''],
+  ['O','Who spoke for Moses when he went to Pharaoh?','Aaron','He was Moses’ brother (Exodus 4:14).'],
+  ['O','Where did Jesus pray on the night he was betrayed?','Gethsemane','It’s in Matthew 26:36.'],
+  ['O','On which mountain did Moses receive the Ten Commandments?','Mount Sinai',''],
+  ['O','Which city’s walls fell down after the Israelites marched around it?','Jericho','You can read about it in Joshua 6.'],
+  ['O','What is the first of the Ten Commandments?','“Thou shalt have no other gods before me.”','It’s in Exodus 20:3.'],
+  ['O','Which apostle wouldn’t believe Jesus had risen until he saw him?','Thomas','You can read about it in John 20.'],
+  ['O','Who was the first Christian martyr?','Stephen','You can read about him in Acts 6 and 7.'],
+  ['O','Which fisherman was Simon Peter’s brother?','Andrew',''],
+  ['O','Who was the father of John the Baptist?','Zacharias','You can read about him in Luke 1.'],
+  ['O','Who married Ruth?','Boaz','They were King David’s great-grandparents (Ruth 4:17).'],
+  ['O','Who betrayed Jesus for thirty pieces of silver?','Judas Iscariot',''],
+  ['O','Which Roman governor sentenced Jesus?','Pontius Pilate','']
+];
+const CATS={
+  sci:{name:'Science',key:'s',list:SCIENCE},
+  geo:{name:'Geography',key:'g',list:GEOGRAPHY},
+  his:{name:'History',key:'h',list:HISTORY},
+  bib:{name:'Bible',key:'b',list:BIBLE},
+  fam:{name:'Our family',key:'f',list:null}
+};
+const CAT_IDS=Object.keys(CATS);
+const IDEAS=[
+  'In what year did Grandma and Grandpa marry?',
+  'What was Dad’s first job?',
+  'Which country was Great-Grandpa born in?',
+  'What was Mom’s favourite subject at school?',
+  'Where did Mom and Dad first meet?',
+  'What was the name of our family’s first pet?',
+  'In which town did Grandma grow up?',
+  'What was Grandpa’s first car?'
+];
+const LEVELS={
+  both:'Younger and older questions take turns. Younger questions are for younger players.',
+  young:'Easier questions only, for younger players. 1 point each.',
+  old:'Harder questions only. 2 points each.'
+};
+const SECOND={
+  steal:'The other teams may buzz in. A steal is worth 1 point.',
+  full:'The other teams may buzz in, for full points.',
+  off:'Nobody else tries. Everyone hears the answer straight away.'
+};
+const LENGTHS=[10,20,30];
+const LV_NAME={Y:'Younger',O:'Older'};
+const MAX_FAM=200;
+
+/* Every built-in question by id: "sci-0", "geo-12"… */
+const BANK={};
+CAT_IDS.forEach(c=>{
+  if(!CATS[c].list) return;
+  CATS[c].list.forEach((q,i)=>{ BANK[`${c}-${i}`]={id:`${c}-${i}`,cat:c,level:q[0],q:q[1],a:q[2],fact:q[3]}; });
+});
+
+FF.speechFixes.push([/(\d)\s*°C/g,'$1 degrees Celsius'],[/(\d)\s*°F/g,'$1 degrees Fahrenheit'],[/\bAD 79\b/g,'A D 79'],[/\bRCMP\b/g,'R C M P']);
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='quizBowl';
+const settings={names:[],teams:2,cats:CAT_IDS.slice(),levels:'both',length:20,second:'steal',speak:false,sound:true};
+let saved=null, fam=[], seen=[];
+const g={live:false,state:'',teams:[],cats:[],levels:'both',length:20,second:'steal',pos:0,asked:[],chooser:0,lvl:'Y',
+  q:null,tried:[],buzzer:-1,steal:false,peek:false,result:null,done:false};
+
+const validCats=a=>Array.isArray(a) && a.length>=1 && a.every(c=>CAT_IDS.includes(c)) && new Set(a).size===a.length;
+function validGame(d){
+  return !!d && Array.isArray(d.teams) && d.teams.length>=2 && d.teams.length<=FF.MAX_TEAMS &&
+    d.teams.every(t=>t && typeof t.name==='string' && Number.isInteger(t.score) && t.score>=0) &&
+    validCats(d.cats) && !!LEVELS[d.levels] && LENGTHS.includes(d.length) && !!SECOND[d.second] &&
+    Number.isInteger(d.pos) && d.pos>=0 && d.pos<=d.length &&
+    Array.isArray(d.asked) && d.asked.every(id=>typeof id==='string') &&
+    Number.isInteger(d.chooser) && d.chooser>=0 && d.chooser<d.teams.length && (d.lvl==='Y' || d.lvl==='O');
+}
+function validFam(q){
+  return !!q && typeof q.q==='string' && typeof q.a==='string' && !!q.q.trim() && !!q.a.trim();
+}
+function cleanFam(q,id){
+  return {id:typeof id==='string' && /^f[\w-]{1,24}$/.test(id) ? id : newId(),
+    q:q.q.trim().slice(0,200),a:q.a.trim().slice(0,100),fact:String(q.fact||'').trim().slice(0,200),level:q.level==='Y'?'Y':'O'};
+}
+function newId(){ return 'f'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36); }
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,FF.MAX_TEAMS,16);
+  settings.teams=FF.int(settings.teams,2,FF.MAX_TEAMS,2);
+  settings.cats=validCats(settings.cats) ? settings.cats.filter(c=>CAT_IDS.includes(c)) : CAT_IDS.slice();
+  settings.levels=FF.oneOf(settings.levels,Object.keys(LEVELS),'both');
+  settings.length=FF.oneOf(+settings.length,LENGTHS,20);
+  settings.second=FF.oneOf(settings.second,Object.keys(SECOND),'steal');
+  settings.speak=settings.speak===true;
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+  fam=Array.isArray(d.fam) ? d.fam.filter(validFam).slice(0,MAX_FAM).map(q=>cleanFam(q,q.id)) : [];
+  seen=Array.isArray(d.seen) ? d.seen.filter(id=>typeof id==='string').slice(-600) : [];
+}
+function store(){ FF.save(KEY,{s:settings,game:saved,fam,seen:seen.slice(-600)}); }
+function saveGame(){
+  saved={teams:g.teams.map(t=>({name:t.name,score:t.score})),cats:g.cats.slice(),levels:g.levels,length:g.length,second:g.second,
+    pos:g.pos,asked:g.asked.slice(),chooser:g.chooser,lvl:g.lvl};
+  store();
+}
+
+/* ============================================================
+   QUESTIONS
+   ============================================================ */
+const famQ=f=>({id:f.id,cat:'fam',level:f.level,q:f.q,a:f.a,fact:f.fact});
+const allowed=()=>g.levels==='both' ? ['Y','O'] : [g.levels==='young' ? 'Y' : 'O'];
+/* What's still to ask in a category. Family questions ignore the level setting: there are only a few. */
+function remaining(cat,lvl){
+  if(cat==='fam'){
+    const left=fam.map(famQ).filter(q=>!g.asked.includes(q.id));
+    const at=left.filter(q=>q.level===lvl);
+    return at.length ? at : left;
+  }
+  return CATS[cat].list.map((q,i)=>BANK[`${cat}-${i}`]).filter(q=>q.level===lvl && !g.asked.includes(q.id));
+}
+function leftIn(cat){
+  if(cat==='fam') return fam.filter(f=>!g.asked.includes(f.id)).length;
+  return allowed().reduce((n,l)=>n+remaining(cat,l).length,0);
+}
+/* The chosen level if it has questions left, otherwise the other one */
+function draw(cat){
+  let pool=remaining(cat,g.lvl);
+  if(!pool.length && g.levels==='both') pool=remaining(cat,g.lvl==='Y'?'O':'Y');
+  if(!pool.length) return null;
+  const d=FF.deal(pool.map(q=>q.id),seen);
+  seen=d.seen;
+  const id=d.order[0];
+  seen.push(id);
+  return pool.find(q=>q.id===id);
+}
+const points=q=>q.level==='Y' ? 1 : 2;
+function worth(){ return g.steal && g.second==='steal' ? 1 : points(g.q); }
+
+/* ============================================================
+   SCREENS
+   pick → ask → judge → (ask again for a steal) → answer
+   ============================================================ */
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('open-scores').disabled = name==='judge';
+  paintBoard();
+}
+function paintBoard(){
+  const active = g.state==='pick' ? g.chooser : g.state==='judge' ? g.buzzer : -1;
+  FF.chips($('board'),g.teams,active);
+}
+FF.mainButton=()=>{
+  let b=null;
+  if(g.state==='pick') b=$('surprise');
+  else if(g.state==='ask') b=$('buzz').querySelector('.bz:not(:disabled)');
+  else if(g.state==='judge') b=$('right');
+  else if(g.state==='answer') b=$('next');
+  return FF.usable(b) ? b : null;
+};
+
+/* ---------- choosing ---------- */
+function showPick(){
+  FF.stopSpeech();
+  g.q=null; g.peek=false; g.result=null;
+  const t=g.teams[g.chooser];
+  $('s-pick').dataset.team=g.chooser%6;
+  $('pick-num').textContent=`Question ${g.pos+1} of ${g.length}`;
+  $('pick-title').textContent=`${t.name}, choose a category`;
+  paintLevel(); paintCats();
+  setState('pick',$('surprise'));
+  FF.announce(`Question ${g.pos+1}. ${t.name}, choose a category.`);
+}
+function paintLevel(){
+  $('lvl-box').hidden = g.levels!=='both';
+  if(g.levels!=='both') g.lvl = g.levels==='young' ? 'Y' : 'O';
+  $('lvl-y').checked = g.lvl==='Y';
+  $('lvl-o').checked = g.lvl==='O';
+  $('lvl-hint').textContent = g.lvl==='Y' ? 'A younger question: younger players answer, grown-ups keep their hands down.' : 'An older question: anyone may answer.';
+}
+function catButton(c,id,sub,key,empty,disabled){
+  return `<button class="cat" type="button" id="${id}" data-cat="${c}"${empty?' data-empty="true"':''}${disabled?' disabled':''}${key && key!=='enter'?` aria-keyshortcuts="${key.toUpperCase()}"`:''}>`+
+    `<span class="c-ico">${icon(c)}</span><span class="c-txt"><span class="c-name">${c==='any'?'Surprise me':CATS[c].name}</span>`+
+    `<span class="c-left">${FF.esc(sub)}</span></span>${key?`<kbd class="kb" aria-hidden="true">${key==='enter'?'Enter':key.toUpperCase()}</kbd>`:''}</button>`;
+}
+function paintCats(){
+  $('cats').innerHTML=g.cats.map(c=>{
+    const n=leftIn(c);
+    if(c==='fam' && !fam.length) return catButton(c,'cat-fam','None written yet',CATS[c].key,true,false);
+    return catButton(c,`cat-${c}`, n ? `${n} left` : 'All asked', CATS[c].key,false,!n);
+  }).join('')+catButton('any','surprise','Any category','enter',false,false).replace('class="cat"','class="cat any"');
+}
+function setLevel(l){
+  if(g.state!=='pick' || g.levels!=='both') return;
+  g.lvl=l; paintLevel(); paintCats(); saveGame();
+  FF.announce(l==='Y' ? 'Younger question, 1 point.' : 'Older question, 2 points.');
+}
+function choose(cat){
+  if(g.state!=='pick') return;
+  if(cat==='fam' && !fam.length){ FF.openDialog($('famask'),$('famask-write')); return; }
+  const q=draw(cat);
+  if(!q) return;
+  g.q=q; g.tried=[]; g.steal=false; g.buzzer=-1; g.peek=false;
+  saveGame();
+  showAsk(true);
+}
+function surprise(){
+  if(g.state!=='pick') return;
+  const open=g.cats.filter(c=>leftIn(c)>0);
+  if(!open.length){ finish(); return; }
+  choose(FF.pick(open));
+}
+
+/* ---------- the question ---------- */
+function paintCard(card){
+  const q=g.q;
+  card.querySelector('.q-cat').innerHTML=icon(q.cat)+FF.esc(CATS[q.cat].name);
+  const lv=card.querySelector('.lv');
+  lv.dataset.lv=q.level;
+  lv.textContent=`${LV_NAME[q.level]} · ${FF.plural(points(q),'point','points')}`;
+  card.querySelector('.num').textContent=`${g.pos+1} of ${g.length}`;
+}
+function showAsk(first){
+  FF.stopSpeech();
+  const q=g.q;
+  paintCard($('ask-card'));
+  $('ask-q').textContent=q.q;
+  $('ask-q').classList.toggle('long',q.q.length>80);
+  $('ask-title').textContent = g.steal
+    ? (g.second==='steal' ? 'Not quite! Anyone else? A steal is 1 point.' : 'Not quite! Anyone else?')
+    : 'Hands on heads! Who was first?';
+  $('ask-rule').innerHTML = q.level==='Y'
+    ? '<b>Younger players only.</b> Everyone else, keep your hands down.'
+    : 'Anyone on a team may answer.';
+  paintBuzz(); paintPeek();
+  $('say-q').hidden=!FF.canSpeak;
+  setState('ask',$('buzz').querySelector('.bz:not(:disabled)'));
+  if(first && settings.speak) FF.say(q.q);
+  FF.announce(g.steal ? $('ask-title').textContent : `${CATS[q.cat].name}. ${q.q}`);
+}
+function paintBuzz(){
+  const box=$('buzz');
+  box.innerHTML='';
+  g.teams.forEach((t,k)=>{
+    const b=document.createElement('button');
+    const out=g.tried.includes(k);
+    b.type='button'; b.className='bz'; b.dataset.team=k%6; b.dataset.k=k; b.disabled=out;
+    b.innerHTML=`<span class="dot" aria-hidden="true"></span><span class="b-name"></span><kbd class="kb" aria-hidden="true">${k+1}</kbd>`;
+    b.querySelector('.b-name').textContent=t.name;
+    b.setAttribute('aria-label',out ? `${t.name} (already tried)` : `${t.name} buzzed first`);
+    box.appendChild(b);
+  });
+}
+function paintPeek(){
+  [['peek-a','peek-ask'],['peek-j','peek-judge']].forEach(([box,btn])=>{
+    const p=$(box);
+    p.hidden=!g.peek;
+    p.innerHTML = g.q ? `For the host: <b></b>` : '';
+    if(g.q) p.querySelector('b').textContent=g.q.a;
+    $(btn).setAttribute('aria-expanded',String(g.peek));
+    FF.setLabel($(btn), g.peek ? 'Hide it' : btn==='peek-ask' ? 'Host: peek' : 'Host: peek at the answer');
+  });
+}
+function togglePeek(e){
+  if(!g.q || (g.state!=='ask' && g.state!=='judge')) return;
+  g.peek=!g.peek;
+  paintPeek();
+  FF.backToMain(e);
+}
+function buzz(k){
+  if(g.state!=='ask' || k>=g.teams.length || g.tried.includes(k)) return;
+  FF.stopSpeech();
+  g.buzzer=k;
+  const t=g.teams[k];
+  $('judge-cover').dataset.team=k%6;
+  $('s-judge').dataset.team=k%6;
+  $('judge-team').textContent = g.steal ? `${t.name} tries to steal` : `${t.name} buzzed first`;
+  $('judge-title').textContent=`${t.name}, what’s your answer?`;
+  $('judge-q').textContent=g.q.q;
+  FF.setLabel($('right'),`Right! +${worth()} for ${t.name}`);
+  paintPeek();
+  FF.sfx('tap');
+  setState('judge',$('right'));
+  FF.announce(`${t.name}, what’s your answer?`);
+}
+function right(){
+  if(g.state!=='judge') return;
+  const pts=worth();
+  g.teams[g.buzzer].score+=pts;
+  g.result={k:g.buzzer,pts};
+  FF.sfx('yes');
+  showAnswer();
+}
+function wrong(){
+  if(g.state!=='judge') return;
+  g.tried.push(g.buzzer);
+  FF.sfx('no');
+  if(g.second!=='off' && g.tried.length<g.teams.length){
+    g.steal=true;
+    showAsk(false);
+  }else showAnswer();
+}
+function nobody(){
+  if(g.state!=='ask') return;
+  g.result=null;
+  showAnswer();
+}
+
+/* ---------- the answer ---------- */
+function showAnswer(){
+  FF.stopSpeech();
+  const q=g.q, r=g.result;
+  const line=$('ans-line');
+  if(r){
+    $('s-answer').dataset.team=r.k%6;
+    line.dataset.none='false';
+    line.textContent=`+${r.pts} for ${g.teams[r.k].name}!`;
+  }else{
+    delete $('s-answer').dataset.team;
+    line.dataset.none='true';
+    line.textContent = g.tried.length ? 'Nobody got it this time.' : 'Here’s the answer.';
+  }
+  paintCard($('ans-card'));
+  $('ans-q').textContent=q.q;
+  $('ans-a').textContent=q.a;
+  $('ans-fact').hidden=!q.fact;
+  $('ans-fact').querySelector('span:last-child').textContent=q.fact||'';
+  $('say-ans').hidden=!FF.canSpeak;
+  /* The question is done: move on, so Continue never repeats it */
+  g.asked.push(q.id);
+  g.pos++;
+  g.chooser=(g.chooser+1)%g.teams.length;
+  if(g.levels==='both') g.lvl = g.lvl==='Y' ? 'O' : 'Y';
+  const last=g.pos>=g.length;
+  saveGame();
+  FF.setLabel($('next'), last ? 'See the final scores' : 'Next question');
+  setState('answer',$('next'));
+  if(settings.speak) FF.say(answerWords());
+  FF.announce(`${line.textContent} The answer: ${q.a}.`);
+}
+function answerWords(){ return `The answer is ${g.q.a.replace(/[“”]/g,'')}. ${g.q.fact||''}`; }
+function next(){
+  if(g.state!=='answer') return;
+  if(g.pos>=g.length) finish(); else showPick();
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  const cats=CAT_IDS.filter(c=>settings.cats.includes(c));
+  Object.assign(g,{teams:FF.teamsFrom(settings.names,settings.teams,k=>`Team ${k+1}`),cats,levels:settings.levels,
+    length:settings.length,second:settings.second,pos:0,asked:[],chooser:0,lvl:settings.levels==='old'?'O':'Y',done:false});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{teams:saved.teams.map(t=>({name:t.name,score:t.score})),cats:saved.cats.slice(),levels:saved.levels,
+    length:saved.length,second:saved.second,pos:saved.pos,asked:saved.asked.slice(),chooser:saved.chooser,lvl:saved.lvl,done:false});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  saveGame();
+  if(g.pos>=g.length) finish(); else showPick();
+}
+function leaveGame(){
+  FF.stopSpeech();
+  if(g.live && !g.done) saveGame();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  FF.stopSpeech();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const res=FF.finalRows($('frows'),g.teams);
+  $('final-title').textContent=FF.winTitle(g.teams,res);
+  const cats=g.cats.map(c=>CATS[c].name);
+  $('final-sub').textContent=`${FF.plural(g.pos,'question','questions')} from ${cats.length>3 ? FF.plural(cats.length,'category','categories') : FF.listNames(cats.map(s=>s.toLowerCase()))}.`;
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${g.teams.map(t=>`${t.name} ${t.score}`).join(', ')}.`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied ? g.teams.map((t,k)=>k) : res.winners));
+}
+
+/* ---------- scores ---------- */
+function openScores(){
+  if(!g.live || $('open-scores').disabled) return;
+  FF.scoreRows($('srows'),g.teams,()=>{ saveGame(); paintBoard(); });
+  $('scores-sub').textContent=`Question ${Math.min(g.pos+(g.state==='answer'?0:1),g.length)} of ${g.length}`;
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   OUR FAMILY QUESTIONS
+   ============================================================ */
+let editing=null, undo=null;
+function showFam(){
+  FF.closeAll();
+  FF.view('fam');
+  clearForm();
+  paintFam();
+  $('fq-note').hidden=true;
+  $('fam-back').focus({preventScroll:true});
+}
+function paintFam(){
+  const list=$('fq-list');
+  list.innerHTML='';
+  fam.forEach((f,i)=>{
+    const li=document.createElement('li');
+    li.className='fq-item';
+    li.dataset.editing=String(editing===f.id);
+    li.innerHTML='<div class="fq-text"><p class="fq-qt"></p><p class="fq-at">Answer: <b></b></p><p class="fq-ft"></p></div>'+
+      `<div class="fq-tools"><span class="lv" data-lv="${f.level}">${LV_NAME[f.level]}</span>`+
+      `<button class="btn btn-quiet" type="button" data-edit="${f.id}">Edit</button>`+
+      `<button class="x-btn" type="button" data-del="${f.id}">&times;</button></div>`;
+    li.querySelector('.fq-qt').textContent=`${i+1}. ${f.q}`;
+    li.querySelector('.fq-at b').textContent=f.a;
+    li.querySelector('.fq-ft').textContent=f.fact;
+    li.querySelector('.fq-ft').hidden=!f.fact;
+    li.querySelector('[data-edit]').setAttribute('aria-label',`Edit question ${i+1}`);
+    li.querySelector('[data-del]').setAttribute('aria-label',`Delete question ${i+1}`);
+    list.appendChild(li);
+  });
+  $('fq-empty').hidden=fam.length>0;
+  $('fq-count').textContent = fam.length ? FF.plural(fam.length,'question','questions') : '';
+  FF.setLabel($('fq-print'), fam.length ? 'Print' : 'Print a blank sheet');
+  $('fq-download').disabled=!fam.length;
+}
+function note(text,tone,withUndo){
+  const n=$('fq-note');
+  n.hidden=false;
+  n.dataset.tone=tone||'';
+  n.textContent=text;
+  if(withUndo){
+    const b=document.createElement('button');
+    b.type='button'; b.className='undo'; b.textContent='Undo';
+    b.addEventListener('click',()=>{
+      if(!undo) return;
+      fam.splice(Math.min(undo.i,fam.length),0,undo.q);
+      undo=null; store(); paintFam(); note('Question put back.');
+    });
+    n.appendChild(b);
+  }
+}
+function clearForm(){
+  editing=null;
+  $('fq-q').value=''; $('fq-a').value=''; $('fq-f').value=''; $('fq-young').checked=false;
+  $('fq-err').hidden=true;
+  $('fq-title').textContent='Write a question';
+  $('fq-save').textContent='Add the question';
+  $('fq-cancel').hidden=true;
+}
+function saveForm(){
+  const q={q:$('fq-q').value,a:$('fq-a').value,fact:$('fq-f').value,level:$('fq-young').checked?'Y':'O'};
+  const err=$('fq-err');
+  if(!q.q.trim() || !q.a.trim()){
+    err.textContent = !q.q.trim() ? 'Write the question first.' : 'Write the answer too, so the host can check.';
+    err.hidden=false;
+    $(!q.q.trim() ? 'fq-q' : 'fq-a').focus();
+    return;
+  }
+  if(!editing && fam.length>=MAX_FAM){ err.textContent=`That’s ${MAX_FAM} questions, the most this page keeps.`; err.hidden=false; return; }
+  err.hidden=true;
+  if(editing){
+    const i=fam.findIndex(f=>f.id===editing);
+    if(i>=0) fam[i]=cleanFam(q,editing);
+    note('Question saved.');
+  }else{
+    fam.push(cleanFam(q));
+    note(`Added. That’s ${FF.plural(fam.length,'family question','family questions')}.`);
+  }
+  undo=null;
+  store(); clearForm(); paintFam();
+  $('fq-q').focus();
+}
+function editFam(id){
+  const f=fam.find(x=>x.id===id);
+  if(!f) return;
+  editing=id;
+  $('fq-q').value=f.q; $('fq-a').value=f.a; $('fq-f').value=f.fact; $('fq-young').checked=f.level==='Y';
+  $('fq-title').textContent='Change this question';
+  $('fq-save').textContent='Save changes';
+  $('fq-cancel').hidden=false;
+  $('fq-err').hidden=true;
+  paintFam();
+  $('fq-form').scrollIntoView({block:'start',behavior:FF.reduced.matches?'auto':'smooth'});
+  $('fq-q').focus({preventScroll:true});
+}
+function deleteFam(id){
+  const i=fam.findIndex(f=>f.id===id);
+  if(i<0) return;
+  undo={i,q:fam[i]};
+  fam.splice(i,1);
+  if(editing===id) clearForm();
+  store(); paintFam();
+  note('Question deleted.','',true);
+  const next=$('fq-list').querySelectorAll('[data-edit]')[Math.min(i,fam.length-1)];
+  (next || $('fq-q')).focus();
+}
+function downloadFam(){
+  if(!fam.length) return;
+  const data={app:'Family Quiz Bowl',saved:FF.today(),questions:fam.map(f=>({q:f.q,a:f.a,fact:f.fact,level:f.level}))};
+  const ok=FF.download(`family-quiz-questions-${FF.today()}.json`,JSON.stringify(data,null,2));
+  note(ok ? 'Saved. Keep the file somewhere safe, or send it to family.' : 'Sorry, this browser couldn’t save a file.', ok?'':'bad');
+}
+async function uploadFam(){
+  const text=await FF.openFile('.json,application/json');
+  if(text==null) return;
+  let list=null;
+  try{
+    const d=JSON.parse(text);
+    list=Array.isArray(d) ? d : d && Array.isArray(d.questions) ? d.questions : null;
+  }catch(e){ list=null; }
+  const good=list ? list.filter(validFam) : [];
+  if(!good.length){ note('That file doesn’t look like family quiz questions.','bad'); return; }
+  const key=f=>(f.q.trim()+'|'+f.a.trim()).toLowerCase();
+  const have=new Set(fam.map(key));
+  let added=0, dup=0;
+  good.forEach(q=>{
+    if(have.has(key(q))){ dup++; return; }
+    if(fam.length>=MAX_FAM) return;
+    fam.push(cleanFam(q)); have.add(key(q)); added++;
+  });
+  store(); paintFam();
+  note(`Added ${FF.plural(added,'question','questions')}`+(dup ? ` (${dup} ${dup===1?'was':'were'} already here).` : '.'));
+}
+function printFam(){
+  const rows=fam.map((f,i)=>`<tr><td>${i+1}</td><td>${FF.esc(f.q)}</td><td><b>${FF.esc(f.a)}</b></td><td>${FF.esc(f.fact)}${f.fact?'<br>':''}<span class="p-small">${LV_NAME[f.level]}</span></td></tr>`).join('');
+  const blank=Array.from({length:10},()=>'<tr><td style="height:34pt"></td><td></td><td></td></tr>').join('');
+  let html='';
+  if(fam.length){
+    html+=`<section class="p-page">${FF.printHead('Our family questions','Family Quiz Bowl')}`+
+      '<p class="p-note">For the host. Read the question, wait for hands on heads, then check the answer.</p>'+
+      `<table class="p-table"><thead><tr><th style="width:5%">#</th><th style="width:45%">Question</th><th style="width:22%">Answer</th><th>To tell after</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  }
+  html+=`<section class="p-page">${FF.printHead('More family questions','Family Quiz Bowl')}`+
+    '<p class="p-note">Grandparents, aunts and uncles: write a question only our family could answer, and its answer. Tick ✓ the ones younger players could answer.</p>'+
+    `<table class="p-table"><thead><tr><th style="width:55%">Question</th><th style="width:35%">Answer</th><th>✓</th></tr></thead><tbody>${blank}</tbody></table>`+
+    '<p class="p-foot">Ideas: When did Grandma and Grandpa marry? What was Dad’s first job? Which country was Great-Grandpa born in?</p></section>';
+  FF.print(html);
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    pick:  {enter:'surprise',s:'cat-sci',g:'cat-geo',h:'cat-his',b:'cat-bib',f:'cat-fam'},
+    ask:   {n:'nobody',r:'say-q',p:'peek-ask'},
+    judge: {enter:'right',y:'right',n:'wrong',p:'peek-judge'},
+    answer:{enter:'next',r:'say-ans'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state==='ask' && /^[1-6]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat && !FF.armed()) buzz(+k-1);
+      return true;
+    }
+    if(g.state==='pick' && (k==='y' || k==='o') && g.levels==='both'){
+      e.preventDefault();
+      setLevel(k==='y' ? 'Y' : 'O');
+      return true;
+    }
+    return false;
+  },
+  menu:()=>!$('fam').hidden
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('tlist'), add:$('add-team'), names:()=>settings.names, max:FF.MAX_TEAMS, min:2, maxLen:16, teams:true,
+  count:()=>settings.teams, setCount:n=>{ settings.teams=n; },
+  placeholder:k=>`Team ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintPicks(){
+  $('cat-picks').innerHTML=CAT_IDS.map(c=>{
+    const on=settings.cats.includes(c);
+    const sub = c==='fam' ? (fam.length ? FF.plural(fam.length,'question','questions') : 'None yet') :
+      `${CATS[c].list.length} questions`;
+    return `<button class="cat" type="button" data-pick="${c}" aria-pressed="${on}"><span class="c-ico">${icon(c)}</span>`+
+      `<span class="c-txt"><span class="c-name">${CATS[c].name}</span><span class="c-left">${on ? sub : 'Left out'}</span></span></button>`;
+  }).join('');
+  const n=settings.cats.length;
+  $('cats-hint').textContent = settings.cats.includes('fam') && !fam.length
+    ? 'Tap a category to leave it out. Our family needs questions first: write them below.'
+    : `Tap a category to leave it out. ${FF.plural(n,'category','categories')} in play.`;
+}
+function paintHints(){
+  $('levels-hint').textContent=LEVELS[settings.levels];
+  $('second-hint').textContent=SECOND[settings.second];
+}
+function paintDeck(){
+  $('deck-text').textContent = fam.length
+    ? `${FF.plural(fam.length,'question','questions')} written by your family. Add more, or save them to a file to keep.`
+    : 'No questions yet. Ask the grandparents to write some, like “What was Dad’s first job?”';
+}
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const at = saved.pos>=saved.length ? 'Ready for the final scores' : `Question ${saved.pos+1} of ${saved.length}`;
+  $('resume-score').textContent=saved.teams.map(t=>`${t.name} ${t.score}`).join(' · ')+` · ${at}`;
+}
+function paintMenu(){
+  document.querySelector(`input[name="levels"][value="${settings.levels}"]`).checked=true;
+  document.querySelector(`input[name="length"][value="${settings.length}"]`).checked=true;
+  document.querySelector(`input[name="second"][value="${settings.second}"]`).checked=true;
+  $('sw-speak').checked=settings.speak;
+  $('speak-row').hidden=!FF.canSpeak;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintPicks(); paintHints(); paintDeck(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+$('cat-picks').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pick]');
+  if(!b) return;
+  const c=b.dataset.pick, i=settings.cats.indexOf(c);
+  if(i>=0){
+    if(settings.cats.length===1){ FF.announce('Keep at least one category.'); return; }
+    settings.cats.splice(i,1);
+  }else settings.cats.push(c);
+  store(); paintPicks();
+  $('cat-picks').querySelector(`[data-pick="${c}"]`).focus();
+});
+document.querySelectorAll('input[name="levels"]').forEach(r=>r.addEventListener('change',()=>{ settings.levels=r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="length"]').forEach(r=>r.addEventListener('change',()=>{ settings.length=+r.value; store(); }));
+document.querySelectorAll('input[name="second"]').forEach(r=>r.addEventListener('change',()=>{ settings.second=r.value; paintHints(); store(); }));
+$('sw-speak').addEventListener('change',e=>{ settings.speak=e.target.checked; store(); if(settings.speak) FF.say('What is the capital city of Canada?'); });
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('yes'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('fam-open').addEventListener('click',showFam);
+
+/* ---------- family questions ---------- */
+$('ideas').innerHTML=IDEAS.map(t=>`<button class="idea" type="button">${FF.esc(t)}</button>`).join('');
+$('ideas').addEventListener('click',e=>{
+  const b=e.target.closest('.idea');
+  if(!b) return;
+  $('fq-q').value=b.textContent;
+  $('fq-a').focus();
+});
+$('fq-form').addEventListener('submit',e=>{ e.preventDefault(); saveForm(); });
+$('fq-q').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && !e.shiftKey && !e.isComposing && e.keyCode!==229){ e.preventDefault(); $('fq-a').focus(); }
+});
+$('fq-cancel').addEventListener('click',()=>{ clearForm(); paintFam(); $('fq-q').focus(); });
+$('fq-list').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]'), del=e.target.closest('[data-del]');
+  if(ed) editFam(ed.dataset.edit);
+  else if(del) deleteFam(del.dataset.del);
+});
+$('fq-download').addEventListener('click',downloadFam);
+$('fq-upload').addEventListener('click',uploadFam);
+$('fq-print').addEventListener('click',printFam);
+$('fam-back').addEventListener('click',()=>showMenu(true));
+$('famask-write').addEventListener('click',()=>{ leaveGame(); showFam(); });
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('cats').addEventListener('click',e=>{
+  const b=e.target.closest('.cat');
+  if(!b || b.disabled) return;
+  if(b.dataset.cat==='any') surprise(); else choose(b.dataset.cat);
+});
+document.querySelectorAll('input[name="lvl"]').forEach(r=>r.addEventListener('change',()=>setLevel(r.value)));
+$('buzz').addEventListener('click',e=>{ const b=e.target.closest('.bz'); if(b && !b.disabled) buzz(+b.dataset.k); });
+$('say-q').addEventListener('click',function(e){ if(g.q) FF.readAloud(this,g.q.q); FF.backToMain(e); });
+$('peek-ask').addEventListener('click',togglePeek);
+$('peek-judge').addEventListener('click',togglePeek);
+$('nobody').addEventListener('click',nobody);
+$('right').addEventListener('click',right);
+$('wrong').addEventListener('click',wrong);
+$('say-ans').addEventListener('click',function(e){ if(g.q) FF.readAloud(this,answerWords()); FF.backToMain(e); });
+$('next').addEventListener('click',next);
+$('scores-end').addEventListener('click',()=>{ FF.closeDialog($('scores')); finish(); });
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+document.querySelectorAll('.say-btn').forEach(b=>b.insertAdjacentHTML('afterbegin',FF.ICON_SPEAK));
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>
