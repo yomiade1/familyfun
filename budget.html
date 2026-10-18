@@ -37,6 +37,7 @@ button.team{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%
   position:sticky;top:0;z-index:2;margin:0 calc(-1 * var(--s4));padding:var(--s3) var(--s4) var(--s2);
   background:var(--card);border-radius:var(--r3) var(--r3) 0 0;border-bottom:1px solid var(--card-line);
 }
+.left-box:focus-visible{outline-offset:-2px}
 .left-top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
 .left-top .label{margin:0}
 .left-fig{font-size:2rem;font-weight:800;line-height:1.1;letter-spacing:-.01em}
@@ -358,7 +359,7 @@ button.team{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%
     <!-- A team's plan (also used to adjust after each life event) -->
     <section class="step" id="s-plan" aria-labelledby="plan-title" hidden>
       <div class="budget hero" id="budget">
-        <div class="left-box">
+        <div class="left-box" id="left-box" tabindex="-1">
           <div class="left-top">
             <span class="label" id="left-label">Left to plan</span>
             <span class="left-sub" id="left-sub"></span>
@@ -370,7 +371,7 @@ button.team{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%
       </div>
       <div class="side" id="plan-side">
         <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="plan-kicker"></span></p>
-        <h2 id="plan-title" tabindex="-1"></h2>
+        <h2 id="plan-title"></h2>
         <div class="adj" id="adj">
           <div class="mini" id="adj-mini"></div>
           <div class="opts" id="adj-opts" role="group" aria-label="Your choice"></div>
@@ -772,7 +773,7 @@ function showPlan(){
   $('plan-msg').textContent='';
   paintPlan();
   const firstOpt=adj && $('adj-opts').querySelector('.opt');
-  setState(g.phase,'plan',firstOpt || (FF.finePointer.matches ? $('c-rent') : $('plan-title')));
+  setState(g.phase,'plan',firstOpt || $('left-box'));
   FF.announce(`${t.name}: ${$('plan-title').textContent}. ${leftWords(t)}`);
 }
 function leftWords(t){
@@ -895,7 +896,7 @@ function showShop(){
   $('s-shop').dataset.team=g.cur%6;
   $('shop-kicker').textContent=`${t.name} · Groceries`;
   paintShopRows();
-  setState('shop','shop',FF.finePointer.matches ? $('shop-rows').querySelector('.s-price') : $('shop-title'));
+  setState('shop','shop',$('shop-title'));
 }
 function paintShopRows(){
   const t=g.teams[g.cur];

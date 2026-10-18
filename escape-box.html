@@ -104,7 +104,7 @@
 .kp:active{transform:scale(.96);background:var(--press)}
 /* Past zero: the ring is empty and the extra time counts up in red */
 .timer.over .ring-fill{visibility:hidden}
-.timer.over .clock{transform:scale(.8)}
+.timer.extra .clock{transform:scale(.8)}
 .kp:disabled{opacity:.4;cursor:not-allowed;transform:none}
 .kp.go{background:var(--good);border-color:var(--good);color:var(--on-team);font-size:1rem}
 @media (hover:hover){ .kp:hover:not(:disabled){border-color:var(--line-strong)} }
@@ -830,9 +830,10 @@ function buildClock(){
 }
 function paintClock(){
   const left=leftMs(), el=$('timer'), c=el.querySelector('.clock');
-  const over=left<=0 && g.started;
-  c.textContent = over ? '+'+FF.fmt(Math.floor(-left/1000)) : FF.fmt(Math.max(0,Math.ceil(left/1000)));
-  el.classList.toggle('over',over);
+  const extra=left<0 && g.overtime;
+  c.textContent = extra ? '+'+FF.fmt(Math.floor(-left/1000)) : FF.fmt(Math.max(0,Math.ceil(left/1000)));
+  el.classList.toggle('over',left<=0 && g.started);
+  el.classList.toggle('extra',extra);
   el.querySelector('.ring-fill').style.strokeDashoffset=(1-Math.max(0,left)/totalMs()).toFixed(4);
   el.dataset.low=String(g.started && left<=60000);
   el.dataset.paused=String(g.started && !clock.running && !g.done);

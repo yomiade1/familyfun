@@ -89,13 +89,13 @@
 .cell.lit{box-shadow:inset 0 0 0 3px var(--hot)}
 .hands{display:flex;gap:2px}
 .hands svg{display:block;width:calc(var(--cell) * 2.4);height:auto}
-.legend-dots{font-size:.9375rem;font-weight:700;color:var(--ink-2)}
 
 /* Words that start with the sound */
-.examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);width:100%}
-.examples .pic{padding:var(--s2) var(--s1);background:var(--sunken);border-radius:var(--r2)}
+.examples{display:flex;justify-content:center;gap:var(--s2);width:100%}
+.examples .pic{flex:0 1 calc((100% - 2 * var(--s2)) / 3);padding:var(--s2) var(--s1);background:var(--sunken);border-radius:var(--r2)}
 .examples .emo{font-size:calc(var(--emo) * .62)}
-.examples .pic-word{font-size:1rem}
+/* "watermelon" shrinks rather than breaking in two */
+.examples .pic-word{font-size:clamp(.8125rem,3.9vw,1rem);overflow-wrap:normal}
 
 /* Cards to make, and the final summary */
 .cgrid{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center}
@@ -125,7 +125,6 @@
   .trail svg{width:clamp(20px,2.6vmin,30px);height:clamp(20px,2.6vmin,30px)}
   .pic-word{font-size:clamp(1.25rem,2.6vmin,2rem)}
   .examples .pic-word{font-size:clamp(1.0625rem,2vmin,1.5rem)}
-  .legend-dots{font-size:clamp(1rem,1.8vmin,1.375rem)}
   .fcard.mini{--fw:72px}
   #cards .sheet{max-width:640px}
 }
@@ -449,10 +448,10 @@ const {$}=FF;
    Each letter's picture word starts with its main short sound
    (x ends it, as in fox). Three more words for "say a word".
    ============================================================ */
-const IGLOO='<svg viewBox="0 0 64 64" focusable="false"><path d="M4 52a28 28 0 0 1 56 0Z" fill="#eef6fc" stroke="#6d9cc2" stroke-width="2.5" stroke-linejoin="round"/>'+
+const IGLOO='<svg viewBox="0 18 64 40" focusable="false"><path d="M4 52a28 28 0 0 1 56 0Z" fill="#eef6fc" stroke="#6d9cc2" stroke-width="2.5" stroke-linejoin="round"/>'+
   '<path d="M6 44h52M9 36h46M16 29h32M14 52v-8M50 52v-8M20 44v-8M32 44v-8M44 44v-8M26 36v-7M38 36v-7M32 29v-5" stroke="#a9c8e0" stroke-width="2" fill="none"/>'+
   '<path d="M22 52v-7a10 10 0 0 1 20 0v7Z" fill="#35577a"/><path d="M2 52h60" stroke="#6d9cc2" stroke-width="2.5" stroke-linecap="round"/></svg>';
-const ZIGZAG='<svg viewBox="0 0 64 64" focusable="false"><path d="M6 44 18 20 30 44 42 20 54 44" fill="none" stroke="#e5484d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+const ZIGZAG='<svg viewBox="0 0 64 64" focusable="false"><path d="M5 46 16 18 27 46 38 18 49 46 59 22" fill="none" stroke="#e5484d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 const LETTERS={
   a:{w:'apple',p:'🍎',ex:[['ant','🐜'],['ambulance','🚑'],['alligator','🐊']]},
   b:{w:'bus',p:'🚌',ex:[['bear','🐻'],['banana','🍌'],['bed','🛏️']]},
@@ -487,8 +486,9 @@ const VOWELS='aeiou', STRETCHY='flmnrsvz';
 /* What a grown-up says for each sound. Stretchy sounds can be held. */
 const SND={b:'buh',c:'kuh',d:'duh',f:'fff',g:'guh',h:'hh',j:'juh',k:'kuh',l:'lll',m:'mmm',n:'nnn',p:'puh',q:'kwuh',r:'rrr',
   s:'sss',t:'tuh',v:'vvv',w:'wuh',x:'ks',y:'yuh',z:'zzz'};
-/* Letter names spelled out, so every voice says them the same way (and zed, as in Canada) */
-const NAME={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'jee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',
+/* Letter names spelled out, so every voice says them the same way (and zed, as in Canada).
+   A stays a capital: some voices read "ay" as "eye". */
+const NAME={a:'A',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'jee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',
   p:'pee',q:'cue',r:'ar',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zed'};
 /* Three-letter words for the Big kids calls */
 const WORDS=[

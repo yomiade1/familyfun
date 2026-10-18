@@ -380,7 +380,7 @@
         <p class="ans-note" id="ans-note" hidden></p>
         <div class="strip" id="strip" aria-hidden="true">
           <div class="strip-track"><span class="strip-band"></span><span class="strip-mid"></span></div>
-          <div class="strip-ticks"><span style="left:0">÷10</span><span style="left:15.05%">÷5</span><span style="left:34.95%">÷2</span><span style="left:50%">✓</span><span style="left:65.05%">×2</span><span style="left:84.95%">×5</span><span style="left:100%">×10</span></div>
+          <div class="strip-ticks"><span style="left:0">÷10+</span><span style="left:15.05%">÷5</span><span style="left:34.95%">÷2</span><span style="left:50%">✓</span><span style="left:65.05%">×2</span><span style="left:84.95%">×5</span><span style="left:100%">×10+</span></div>
         </div>
       </article>
       <div class="side">
@@ -557,7 +557,7 @@ const QS=[
     hint:'How far away is the Sun? How long is the circle all the way around it? How many days does one trip take?'},
   {lv:'T',q:'How far is it around the Earth at the equator?',unit:'km',ref:40075,
     why:'The Earth is about 12,700 km across, and around a circle is about 3.14 times across: 3.14 × 12,700 ≈ 40,000 km. The real distance is 40,075 km.',
-    hint:'Canada is about 5,000 km wide. How many Canadas would reach around the world?'},
+    hint:'The Earth is about 12,700 km across. How far is it around a circle that wide?'},
   {lv:'T',q:'How far away is the Moon?',unit:'km',ref:384400,
     why:'About 30 Earths would fit in the gap: 30 × 12,700 km ≈ 380,000 km. On average the Moon is 384,400 km away.',hint:'How many Earths could you line up between here and the Moon?'},
   {lv:'W',q:'Driving at 100 km an hour without stopping, how many days would it take to drive to the Moon?',unit:'days',ref:160,
@@ -1020,9 +1020,12 @@ function paintStrip(res,ref){
   const placed=[];
   res.slice().sort((a,b)=>a.est-b.est).forEach(r=>{
     const lg=Math.log10(r.est/ref), edge=Math.abs(lg)>1;
-    const left=50+50*Math.max(-1,Math.min(1,lg));
-    let row=0;
-    while(placed.some(p=>p.row===row && Math.abs(p.left-left)<5.5)) row++;
+    let left=50+50*Math.max(-1,Math.min(1,lg)), row=0;
+    /* Up to three high, then the next column in (only far-off markers ever pile up that much) */
+    while(placed.some(p=>p.row===row && Math.abs(p.left-left)<5.5)){
+      row++;
+      if(row>2){ row=0; left += lg<0 ? 5.5 : -5.5; }
+    }
     placed.push({left,row});
     const m=document.createElement('span');
     m.className='mark'; m.dataset.team=r.k%6; m.dataset.edge=String(edge);
@@ -1129,8 +1132,10 @@ function openScores(){
 /* ---------- printing answer sheets ---------- */
 function printSheets(){
   const teams=FF.teamsFrom(settings.names,settings.teams,k=>`Team ${k+1}`);
-  const rows=Array.from({length:settings.length},(_,i)=>`<tr><td>${i+1}</td><td style="height:38pt"></td><td></td></tr>`).join('')+
-    (settings.jar ? '<tr><td>Jar</td><td style="height:38pt"></td><td></td></tr>' : '');
+  /* Rows tall enough to show working, and all on one page of Letter or A4 */
+  const n=settings.length+(settings.jar?1:0), h=Math.max(38,Math.min(72,Math.floor(560/n)));
+  const rows=Array.from({length:settings.length},(_,i)=>`<tr><td>${i+1}</td><td style="height:${h}pt"></td><td></td></tr>`).join('')+
+    (settings.jar ? `<tr><td>Jar</td><td style="height:${h}pt"></td><td></td></tr>` : '');
   FF.print(teams.map(t=>`<section class="p-page">${FF.printHead(`Team: ${t.name}`,'Fermi Estimation Olympics')}`+
     '<p class="p-note">Break each question into small steps. Write every number you use, then your estimate.</p>'+
     `<table class="p-table"><thead><tr><th style="width:8%">#</th><th>Our steps</th><th style="width:26%">Our estimate</th></tr></thead><tbody>${rows}</tbody></table>`+

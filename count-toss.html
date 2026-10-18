@@ -46,7 +46,6 @@
 .sock svg{width:26px;height:26px}
 .sock[data-state="now"]{border-style:solid;border-color:var(--tc);background:var(--tc-soft);color:var(--tc-strong)}
 .sock[data-state="done"]{border-style:solid;border-color:var(--line-strong);background:var(--surface);color:var(--ink)}
-.sock .s-k{font-size:.6875rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
 
 /* The sum so far */
 .sum{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--surface);border:1px solid var(--line)}
@@ -115,7 +114,6 @@
   .bowls[data-n="11"] .bowl .b-n{font-size:clamp(2rem,4.4vmin,3.25rem)}
   .sock{min-width:clamp(60px,7vmin,80px);height:clamp(60px,7vmin,80px);font-size:clamp(1.5rem,3vmin,2.25rem)}
   .sock svg{width:clamp(30px,3.6vmin,44px);height:clamp(30px,3.6vmin,44px)}
-  .sock .s-k{font-size:.8125rem}
   .sentence{font-size:clamp(2.25rem,5.4vmin,3.75rem)}
   .need{font-size:clamp(1.125rem,2.2vmin,1.5rem)}
   .tfs{--cell:clamp(20px,3vmin,32px)}
@@ -328,7 +326,7 @@
       <div class="side">
         <div class="socks" id="socks" aria-hidden="true"></div>
         <div class="sum" id="sum">
-          <p class="sentence" id="sentence" aria-live="polite"></p>
+          <p class="sentence" id="sentence"></p>
           <p class="need" id="need" hidden></p>
           <div id="frames"></div>
         </div>
@@ -661,8 +659,8 @@ function totalWords(){
     if(t>10) return {title:`${who} made ${t}.`,lead:`${t} is ${t-10} more than 10. So close! Try again next time.`};
     return {title:`${who} made ${t}.`,lead:`${10-t} more would make 10. Good try!`};
   }
-  const lead = !t ? 'Every throw is good practice!' : g.lions ? 'Yum! The lions say thank you!' : 'Great counting!';
-  return {title:`${who} scored ${t}!`,lead};
+  if(!t) return {title:`${who} scored 0 this time.`,lead:'Every throw is good practice. Try again next turn!'};
+  return {title:`${who} scored ${t}!`,lead:g.lions ? 'Yum! The lions say thank you!' : 'Great counting!'};
 }
 function showTotal(fresh){
   FF.stopSpeech();

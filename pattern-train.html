@@ -36,7 +36,7 @@
 @media (hover:hover){ .big-btn:hover{border-color:var(--line-strong)} .big-btn[aria-pressed="true"]:hover{border-color:var(--tc)} }
 .sub-fields{display:flex;flex-direction:column;gap:var(--s5)}
 .mats{display:flex;justify-content:center;gap:var(--s2);margin-top:var(--s3)}
-.mats svg{width:40px;height:40px}
+.mats svg{width:48px;height:48px;padding:5px;border-radius:var(--r2);background:#fbf5e8;box-shadow:inset 0 0 0 1px var(--card-line)}
 
 /* The train */
 .yard{overflow:hidden;padding:var(--s2) 0 var(--s1)}
@@ -48,6 +48,7 @@
 .train button.car:focus-visible{outline-offset:-2px}
 .train button.car[aria-disabled="true"],.train button.car:disabled{cursor:default}
 .train button.car.found{background:var(--good-soft);box-shadow:inset 0 0 0 3px var(--good)}
+.train .filled{background:var(--good-soft);border-radius:var(--r1)}
 .train button.car[aria-disabled="true"] .cargo{opacity:.45}
 .train .found .cargo,.train .filled .cargo{animation:pop 380ms var(--ease)}
 .train .cargo{transform-box:fill-box;transform-origin:center}
@@ -79,7 +80,6 @@
 /* At the table */
 .big-pic{font-size:5rem;line-height:1;text-align:center}
 .cover .lead{color:var(--ink-2)}
-.who-line{font-size:1.125rem;font-weight:800;text-align:center}
 .answer{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
 .recap{display:flex;flex-direction:column;gap:var(--s1);font-size:1.0625rem;font-weight:700;text-align:center}
 
@@ -94,7 +94,6 @@
   .choice .kb{font-size:.8125rem;top:6px;right:6px}
   .feedback{font-size:clamp(1.375rem,2.8vmin,2.25rem)}
   .big-pic{font-size:clamp(5rem,14vmin,9rem)}
-  .who-line{font-size:clamp(1.25rem,2vmin + 6px,1.75rem)}
   .recap{font-size:clamp(1.125rem,1.8vmin + 6px,1.625rem)}
   .big-btn{min-height:48px;font-size:1rem}
 }
@@ -825,7 +824,8 @@ function showBuild(){
   FF.stopSpeech();
   g.table=newTable(); g.tstars=[];
   const r=roles(), t=g.table, M=MATS[g.mat];
-  tint(['s-build','s-cont','s-sneak','s-spot','s-tdone'],r.maker<0 ? r.partner : r.maker);
+  tint(['s-build','s-sneak','s-tdone'],r.maker<0 ? r.partner : r.maker);
+  tint(['s-cont','s-spot'],r.partner);
   $('build-who').textContent=`Turn ${g.turn+1} of ${total()} · ${r.makerName} builds`;
   $('build-title').textContent=`${r.makerName}, build this train with your ${M.name}!`;
   $('build-lead').textContent = t.unit==='grow' ? 'Make each group in its own little pile, from left to right.' : 'Lay them in a line, from left to right.';
@@ -1067,10 +1067,13 @@ function showMenu(focus){
   if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
 }
 function paintCrest(){
-  const k=168/272, y=(100-70*k)/2;
+  /* Big cargo on little cars, so the pattern reads at crest size */
+  const k=168/272, y=100-70*k-2;
+  const big=t=>`<g transform="translate(5 -18) scale(.84)">${t}</g>`;
   const car=(x,cargo)=>`<g transform="translate(${(x*k).toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(4)})">${carInner(cargo)}</g>`;
   $('crest').innerHTML=`<g transform="translate(0 ${y.toFixed(1)}) scale(${k.toFixed(4)})">${LOCO_INNER}</g>`+
-    car(80,cargoOf({c:'red',s:'circle'}))+car(144,cargoOf({c:'blue',s:'square'}))+car(208,QMARK);
+    car(80,big(tokenInner({c:'red',s:'circle'})))+car(144,big(tokenInner({c:'blue',s:'square'})))+
+    car(208,big('<rect x="6" y="6" width="52" height="52" rx="12" fill="#fffdf8" stroke="#8a8478" stroke-width="3" stroke-dasharray="7 5"/><text x="32" y="45" text-anchor="middle" font-size="38" font-weight="800" fill="#1f3a5f" font-family="Nunito, system-ui, sans-serif">?</text>'));
 }
 
 document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener('change',()=>{ settings.mode=r.value; paintMode(); store(); }));

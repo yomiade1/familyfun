@@ -1342,7 +1342,7 @@ FF.keys({
     if(e.key===' ' && e.target.type==='checkbox') return true;
     if(POE[g.state] && /^[1-9]$/.test(k)){
       e.preventDefault();
-      if(!e.repeat) choose(+k-1);
+      if(!e.repeat){ choose(+k-1); const m=FF.mainButton(); if(m) m.focus({preventScroll:true}); }
       return true;
     }
     return false;

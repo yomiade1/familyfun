@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<title>Paper Bridge Challenge</title>
+<meta name="description" content="Teams build a bridge between two chairs from ten sheets of paper and 30 cm of tape, test it with books, then rebuild it stronger. For ages 8 to 12. Works fully offline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<!-- Webfont is an enhancement, loaded non-blocking; the system stack renders offline -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link rel="stylesheet" href="family.css"/>
+<style>
+/* ============================================================
+   PAPER BRIDGE CHALLENGE
+   Two chairs, a paper bridge, and a stack of books that grows
+   one at a time. The picture is drawn from the count, so it
+   always matches what's on the chairs.
+   ============================================================ */
+.crest .k-wood{fill:#b07a45}
+.crest .k-dark{fill:#8a5a2e}
+.crest .k-paper{fill:#fffdf8;stroke:#cfc8bb;stroke-width:1.2}
+.crest .k-fold{fill:none;stroke:#cfc8bb;stroke-width:1}
+.crest .k-floor{stroke:var(--line-strong);stroke-width:2;stroke-linecap:round}
+
+/* The bridge picture */
+.bridge{display:block;width:100%;height:auto;max-height:100%}
+.bridge .wood{fill:#b07a45}
+.bridge .wood-d{fill:#8a5a2e}
+.bridge .paper{fill:#fffdf8;stroke:#a39b8c;stroke-width:1.5;stroke-linejoin:round}
+.bridge .fold{fill:none;stroke:#cfc8bb;stroke-width:1.2}
+.bridge .floor{stroke:var(--line-strong);stroke-width:3;stroke-linecap:round}
+.bridge .book{stroke:rgba(0,0,0,.35);stroke-width:1}
+.bridge .pages{fill:#fffdf8}
+.bridge .gap{fill:none;stroke:var(--ink-2);stroke-width:1.6;stroke-dasharray:5 4}
+.bridge .gap-end{stroke:var(--ink-2);stroke-width:1.6}
+.bridge .gap-t{fill:var(--ink-2);font-family:var(--ff);font-weight:800;font-size:15px}
+.bridge .more{fill:var(--ink);font-family:var(--ff);font-weight:800;font-size:18px}
+.pic{display:flex;flex-direction:column;align-items:center;gap:var(--s2);min-height:0}
+
+/* The counter */
+.count{display:flex;align-items:baseline;justify-content:center;gap:var(--s2);line-height:1}
+.count .n{font-size:4.5rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--tc-strong,var(--ink))}
+.count .w{font-size:1.25rem;font-weight:800;color:var(--ink-2)}
+.count.bump .n{animation:bump 260ms var(--ease)}
+@keyframes bump{40%{transform:scale(1.18)}}
+
+.rules{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.rules li{display:flex;gap:var(--s3);align-items:flex-start;font-size:1rem;line-height:1.4}
+.rules li::before{content:"";flex:none;width:10px;height:10px;margin-top:.45em;border-radius:3px;background:var(--gold)}
+.limits{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.limit{padding:var(--s1) var(--s3);border-radius:var(--rf);background:var(--surface);border:1px solid var(--line);font-size:.875rem;font-weight:800}
+
+/* What failed? */
+.why{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.why-b{
+  min-height:44px;padding:var(--s2) var(--s3);border-radius:var(--rf);cursor:pointer;
+  background:var(--surface);border:1.5px solid var(--line-strong);font-size:.9375rem;font-weight:700;color:var(--ink);
+}
+.why-b[aria-pressed="true"]{background:var(--tc-soft);border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc)}
+.why-b .kb{margin-left:.4em}
+@media (hover:hover){ .why-b:hover{border-color:var(--ink-3)} }
+
+/* Improve: each team's first test and an idea */
+.teams-list{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.teams-list li{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3);border-radius:var(--r2);background:var(--surface);border:1px solid var(--line)}
+.teams-list .dot{width:12px;height:12px;margin-top:.4em;border-radius:var(--rf);background:var(--tc);flex:none}
+.teams-list .tl-t{display:block;font-weight:800}
+.teams-list .tl-d{display:block;font-size:.875rem;color:var(--ink-2)}
+.prompts{padding-left:1.2em;display:flex;flex-direction:column;gap:var(--s2);font-size:1rem}
+
+/* Results: test 1 and test 2 for each team */
+.legend{display:flex;gap:var(--s4);font-size:.8125rem;font-weight:700;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:22px;height:12px;border-radius:var(--rf)}
+.duos{display:flex;flex-direction:column;gap:var(--s3)}
+.duo{display:grid;grid-template-columns:minmax(0,6.5em) 1fr auto;align-items:center;gap:var(--s2) var(--s3)}
+.duo .d-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duo .d-bars{display:flex;flex-direction:column;gap:4px}
+.duo .d-track{display:block;height:14px;border-radius:var(--rf);background:var(--sunken);overflow:hidden}
+.duo .d-fill{display:block;height:100%;width:0;border-radius:var(--rf);transition:width 400ms var(--ease)}
+.duo .d1 .d-fill{background:var(--tc-soft);box-shadow:inset 0 0 0 2px var(--tc)}
+.duo .d2 .d-fill{background:var(--tc)}
+.duo .d-val{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.duo .up{display:block;font-size:.8125rem;color:var(--good)}
+.duo .down{display:block;font-size:.8125rem;color:var(--ink-2)}
+.awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.award{display:flex;flex-direction:column;gap:2px;padding:var(--s3);border-radius:var(--r2);background:var(--surface);border:1px solid var(--line)}
+.award .label{margin:0}
+.award .a-t{font-size:1.125rem;font-weight:800;line-height:1.25}
+.award .a-d{font-size:.875rem;color:var(--ink-2)}
+
+/* Engineer's tips */
+.tips-list{list-style:none;display:flex;flex-direction:column;gap:var(--s3)}
+.tips-list li{display:flex;gap:var(--s3);align-items:flex-start}
+.tips-list svg{flex:none;width:72px;height:48px;border-radius:var(--r1);background:var(--sunken);color:var(--ink)}
+.tips-list .tt{display:block;font-weight:800}
+.tips-list .td{display:block;font-size:.9375rem;color:var(--ink-2)}
+.timer-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+
+/* Planning sheet on paper */
+.ps-rules{display:flex;gap:10pt;flex-wrap:wrap;font-size:10.5pt;margin-bottom:8pt}
+.ps-rules b{font-weight:800}
+.ps-box{border:1.2pt dashed #888;border-radius:6pt;height:105mm;position:relative;margin:4pt 0 10pt}
+.ps-box .ps-lab{position:absolute;top:5pt;left:8pt;font-size:10pt;font-weight:800;color:#555}
+.ps-box svg{position:absolute;left:0;right:0;bottom:6pt;width:100%;height:40mm}
+.ps-sec{font-size:11pt;font-weight:800;margin-top:8pt}
+.ps-sheets{display:flex;gap:6pt;margin:4pt 0}
+.ps-sheets span{width:14pt;height:18pt;border:1pt solid #777;border-radius:2pt}
+
+@media (max-width:480px){ .row .kb,.timer-row .kb{display:none} }
+@media (max-width:380px){
+  .count .n{font-size:3.75rem}
+  .awards{grid-template-columns:1fr}
+}
+@media (min-width:700px) and (min-height:600px){
+  .count .n{font-size:clamp(5rem,13vmin,9rem)}
+  .count .w{font-size:clamp(1.25rem,2.4vmin,2rem)}
+  .rules li{font-size:clamp(1.0625rem,1.4vmin + 6px,1.375rem)}
+  .limit{font-size:clamp(.9375rem,1vmin + 6px,1.125rem);padding:var(--s2) var(--s4)}
+  .why-b{min-height:52px;font-size:clamp(1rem,1vmin + 7px,1.25rem);padding:var(--s2) var(--s4)}
+  .teams-list .tl-t{font-size:1.125rem}
+  .teams-list .tl-d{font-size:1rem}
+  .prompts{font-size:clamp(1.0625rem,1.3vmin + 6px,1.3125rem)}
+  .duo{grid-template-columns:minmax(0,9em) 1fr auto}
+  .duo .d-name{font-size:clamp(1rem,1vmin + 8px,1.25rem)}
+  .duo .d-track{height:clamp(14px,2.4vmin,24px)}
+  .duo .d-val{font-size:clamp(1.0625rem,1.2vmin + 8px,1.375rem)}
+  .award .a-t{font-size:clamp(1.25rem,2vmin,1.625rem)}
+  .award .a-d{font-size:1rem}
+  .legend{font-size:.9375rem}
+  #s-test .bridge,#s-held .bridge{max-height:max(220px,calc(100dvh - 720px))}
+}
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .pic{height:100%;justify-content:center}
+  #s-test .bridge,#s-held .bridge{max-height:calc(100dvh - 380px)}
+  #s-improve,#s-results{grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr)}
+}
+@media (prefers-reduced-motion: reduce){ .count.bump .n{animation:none} }
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<main id="menu" class="view">
+  <div class="wrap">
+    <div class="menu-side" id="menu-side">
+      <a class="btn btn-quiet home" href="ages-8-12.html">&larr; Ages 8 to 12</a>
+
+      <header class="masthead">
+        <!-- Two chairs, a folded paper bridge, and a stack of books -->
+        <svg class="crest" id="crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false">
+          <path class="k-floor" d="M4 95H164"/>
+          <rect class="k-dark" x="10" y="22" width="5" height="42" rx="2"/>
+          <rect class="k-wood" x="8" y="60" width="50" height="6" rx="2"/>
+          <rect class="k-dark" x="11" y="66" width="4" height="29"/><rect class="k-dark" x="51" y="66" width="4" height="29"/>
+          <rect class="k-dark" x="153" y="22" width="5" height="42" rx="2"/>
+          <rect class="k-wood" x="110" y="60" width="50" height="6" rx="2"/>
+          <rect class="k-dark" x="113" y="66" width="4" height="29"/><rect class="k-dark" x="153" y="66" width="4" height="29"/>
+          <path class="k-paper" d="M40 54H128V60H40Z"/>
+          <path class="k-fold" d="M44 60 48 54 52 60 56 54 60 60 64 54 68 60 72 54 76 60 80 54 84 60 88 54 92 60 96 54 100 60 104 54 108 60 112 54 116 60 120 54 124 60"/>
+          <rect x="66" y="45" width="36" height="9" rx="1.5" fill="#3d8fd6"/>
+          <rect x="69" y="36" width="31" height="9" rx="1.5" fill="#e5484d"/>
+          <rect x="67" y="27" width="34" height="9" rx="1.5" fill="#4fb35b"/>
+          <rect x="70" y="18" width="29" height="9" rx="1.5" fill="#f2c230"/>
+        </svg>
+        <h1>Paper Bridge Challenge</h1>
+        <p class="lede">Ten sheets of paper and 30 cm of tape. Can your team build a bridge between two chairs that holds a stack of books?</p>
+        <ul class="teaches" aria-label="What it teaches">
+          <li>Engineering</li><li>Teamwork</li><li>Testing</li><li>Improving</li>
+        </ul>
+        <blockquote class="opening">
+          “For which of you, intending to build a tower, sitteth not down first, and counteth the cost, whether he have sufficient to finish it?”
+          <cite>Luke 14:28</cite>
+        </blockquote>
+      </header>
+
+      <section class="resume" id="resume" aria-labelledby="resume-title" hidden>
+        <div>
+          <h2 class="label" id="resume-title">Challenge in progress</h2>
+          <p class="resume-score" id="resume-score"></p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="resume-btn">Continue</button>
+      </section>
+    </div>
+
+    <form id="setup" novalidate>
+      <fieldset>
+        <legend>Teams</legend>
+        <div class="nlist two" id="tlist"></div>
+        <button class="btn btn-quiet add" type="button" id="add-team">+ Add a team</button>
+        <p class="hint">Two to four builders on a team works best. Mix the ages!</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Gap between the chairs</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="gap" id="g20" value="20"/><label for="g20">20 cm</label>
+          <input type="radio" name="gap" id="g30" value="30"/><label for="g30">30 cm</label>
+          <input type="radio" name="gap" id="g40" value="40"/><label for="g40">40 cm</label>
+        </div>
+        <p class="hint" id="gap-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Build time</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="build" id="b10" value="10"/><label for="b10">10 min</label>
+          <input type="radio" name="build" id="b15" value="15"/><label for="b15">15 min</label>
+          <input type="radio" name="build" id="b20" value="20"/><label for="b20">20 min</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rebuild time</legend>
+        <div class="seg" style="--n:3">
+          <input type="radio" name="rebuild" id="r5" value="5"/><label for="r5">5 min</label>
+          <input type="radio" name="rebuild" id="r10" value="10"/><label for="r10">10 min</label>
+          <input type="radio" name="rebuild" id="r15" value="15"/><label for="r15">15 min</label>
+        </div>
+        <p class="hint">After the first test, each team gets one chance to make its bridge stronger.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch" for="sw-sound">
+          <span class="sw-text">
+            <span class="sw-t">Sounds</span>
+            <span class="sw-d">Ticks as time runs out, a buzzer for “Hands off!”, and a chime for every book.</span>
+          </span>
+          <input type="checkbox" id="sw-sound" role="switch"/>
+          <span class="sw-track" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+    </form>
+
+    <div class="menu-go">
+      <div class="needs">
+        <span class="label">You’ll need, for each team</span>
+        <ul>
+          <li>10 sheets of paper (printer paper is fine)</li>
+          <li>30 cm of tape, measured with a ruler (a school ruler is 30 cm long)</li>
+          <li>Two sturdy chairs the same height, and a stack of books about the same size, like paperbacks</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" type="submit" form="setup" id="start-btn">Start the challenge</button>
+      <div class="menu-links">
+        <button class="btn btn-quiet howto-btn" type="button" id="howto-open" aria-keyshortcuts="H">How to play<kbd class="kb" aria-hidden="true">H</kbd></button>
+        <button class="btn btn-quiet" type="button" id="menu-tips">Engineer’s tips</button>
+        <button class="btn btn-quiet" type="button" id="menu-print">Print planning sheets</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ================= GAME ================= -->
+<main id="game" class="view" hidden>
+  <div class="topbar">
+    <button class="btn btn-quiet" type="button" id="to-menu">Menu</button>
+    <h1>Paper Bridge</h1>
+    <button class="btn btn-quiet" type="button" id="open-scores">Scores</button>
+  </div>
+
+  <div class="scoreboard" id="board"></div>
+
+  <div class="panel">
+    <!-- The challenge -->
+    <section class="step" id="s-rules" aria-labelledby="rules-title" hidden>
+      <div class="hero pic" id="rules-pic"></div>
+      <div class="side">
+        <p class="kicker">The challenge</p>
+        <h2 id="rules-title">Build a bridge between two chairs that holds the most books</h2>
+        <ul class="rules" id="rules"></ul>
+        <button class="btn btn-primary big" type="button" id="rules-go"><span class="bl">Start planning</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Plan, build and rebuild: a timer -->
+    <section class="step fill" id="s-clock" aria-labelledby="clock-title" hidden>
+      <div class="stage hero">
+        <div class="timer" id="timer" data-low="false"></div>
+      </div>
+      <div class="side">
+        <p class="kicker" id="clock-kicker"></p>
+        <h2 id="clock-title"></h2>
+        <p class="lead" id="clock-lead"></p>
+        <div class="limits" id="limits"></div>
+        <div class="row" id="plan-tools">
+          <button class="btn btn-secondary" type="button" id="tips-btn" aria-keyshortcuts="T"><span class="bl">Engineer’s tips</span><kbd class="kb" aria-hidden="true">T</kbd></button>
+          <button class="btn btn-secondary" type="button" id="sheet-btn" aria-keyshortcuts="P"><span class="bl">Planning sheet</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        </div>
+        <div class="timer-row" id="build-tools">
+          <button class="btn btn-secondary" type="button" id="pause-btn" aria-keyshortcuts="K"><span class="bl">Pause</span><kbd class="kb" aria-hidden="true">K</kbd></button>
+          <button class="btn btn-secondary" type="button" id="more-btn" aria-keyshortcuts="M"><span class="bl">+1 minute</span><kbd class="kb" aria-hidden="true">M</kbd></button>
+        </div>
+        <button class="btn btn-primary big" type="button" id="clock-go"><span class="bl">Start building</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- A test: one book at a time -->
+    <section class="step" id="s-test" aria-labelledby="test-title" hidden>
+      <div class="hero pic">
+        <p class="count" id="count" aria-live="polite"><span class="n" id="count-n">0</span><span class="w" id="count-w">books</span></p>
+        <div id="test-pic" style="width:100%;display:flex;justify-content:center"></div>
+      </div>
+      <div class="side">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="test-kicker"></span></p>
+        <h2 id="test-title"></h2>
+        <p class="lead" id="test-lead">Add one book at a time, gently, in the middle. Hands and feet out from under the bridge!</p>
+        <button class="btn btn-team big" type="button" id="add-book"><span class="bl">Add a book… it holds!</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="fell" aria-keyshortcuts="F"><span class="bl">It fell!</span><kbd class="kb" aria-hidden="true">F</kbd></button>
+          <button class="btn btn-secondary" type="button" id="less" aria-keyshortcuts="B"><span class="bl">Take one off</span><kbd class="kb" aria-hidden="true">B</kbd></button>
+        </div>
+        <button class="btn btn-quiet" type="button" id="stop" style="align-self:center">Out of books? Stop here</button>
+      </div>
+    </section>
+
+    <!-- The result of a test -->
+    <section class="step" id="s-held" aria-labelledby="held-title" hidden>
+      <div class="hero pic" id="held-pic"></div>
+      <div class="side">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span id="held-kicker"></span></p>
+        <h2 id="held-title"></h2>
+        <p class="lead" id="held-lead"></p>
+        <div id="why-wrap">
+          <p class="label">What happened?</p>
+          <div class="why" id="why" role="group" aria-label="What happened?"></div>
+        </div>
+        <button class="btn btn-primary big" type="button" id="held-go"><span class="bl">Next team</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+        <button class="btn btn-quiet" type="button" id="held-back" style="align-self:center">Back to the count</button>
+      </div>
+    </section>
+
+    <!-- Improve -->
+    <section class="step" id="s-improve" aria-labelledby="improve-title" hidden>
+      <ul class="hero teams-list" id="improve-list"></ul>
+      <div class="side">
+        <p class="kicker">Test, learn, improve</p>
+        <h2 id="improve-title">What will you change?</h2>
+        <ol class="prompts">
+          <li>Where did your bridge bend, tear or slide first?</li>
+          <li>Which bridge held the most? What did they do differently?</li>
+          <li>Choose one big change, and plan it before you build.</li>
+        </ol>
+        <div class="row">
+          <button class="btn btn-secondary" type="button" id="improve-tips" aria-keyshortcuts="T"><span class="bl">Engineer’s tips</span><kbd class="kb" aria-hidden="true">T</kbd></button>
+          <button class="btn btn-secondary" type="button" id="improve-sheet" aria-keyshortcuts="P"><span class="bl">Planning sheet</span><kbd class="kb" aria-hidden="true">P</kbd></button>
+        </div>
+        <button class="btn btn-primary big" type="button" id="improve-go"><span class="bl">Start the rebuild</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="step" id="s-results" aria-labelledby="results-title" hidden>
+      <div class="hero" style="display:flex;flex-direction:column;gap:var(--s3)">
+        <h2 id="results-title">How the bridges did</h2>
+        <div class="legend" aria-hidden="true"><span><i style="background:var(--sunken);box-shadow:inset 0 0 0 2px var(--ink-3)"></i>Test 1</span><span><i style="background:var(--ink-2)"></i>Test 2</span></div>
+        <div class="duos" id="duos"></div>
+      </div>
+      <div class="side">
+        <div class="awards" id="awards"></div>
+        <div class="tip">
+          <span class="label">What engineers do</span>
+          Engineers test, learn and improve. Every bridge that falls shows you where to make the next one stronger.
+        </div>
+        <button class="btn btn-primary big" type="button" id="results-go"><span class="bl">Finish</span><kbd class="kb" aria-hidden="true">Enter</kbd></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= ENGINEER'S TIPS ================= -->
+<div class="scrim" id="tips" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tips-title" aria-describedby="tips-sub">
+    <h2 id="tips-title">Engineer’s tips</h2>
+    <p class="sub" id="tips-sub">A flat sheet of paper bends easily. Change its shape, and it gets much stronger.</p>
+    <div class="scroll" style="margin-top:var(--s4)">
+      <ul class="tips-list" id="tips-list"></ul>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="tips-close" data-close>Got it</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCORES ================= -->
+<div class="scrim" id="scores" data-back="main" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scores-title" aria-describedby="scores-sub">
+    <h2 id="scores-title">Books held</h2>
+    <p class="sub" id="scores-sub">Use − and + to fix a count.</p>
+    <div class="scroll">
+      <div id="scores-1"><p class="label" style="margin:var(--s4) 0 0">Test 1</p><div class="srows" id="srows-1" style="margin-top:var(--s2)"></div></div>
+      <div id="scores-2"><p class="label" style="margin:var(--s2) 0 0">Test 2</p><div class="srows" id="srows-2" style="margin-top:var(--s2)"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-close>Keep going</button>
+      <button class="btn btn-secondary" type="button" id="scores-end">See the results</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FINAL ================= -->
+<div class="scrim" id="final" data-locked hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="final-title" aria-describedby="final-sub">
+    <div class="scroll">
+      <div class="final-head">
+        <svg class="crest" id="final-crest" viewBox="0 0 168 100" aria-hidden="true" focusable="false"></svg>
+        <h2 id="final-title"></h2>
+        <p class="sub" id="final-sub"></p>
+      </div>
+      <ol class="frows" id="frows"></ol>
+      <p class="verse">“For which of you, intending to build a tower, sitteth not down first, and counteth the cost, whether he have sufficient to finish it?” <cite>Luke 14:28</cite></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="again">Build again</button>
+      <button class="btn btn-secondary" type="button" id="final-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="scrim" id="howto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <div class="scroll howto-body">
+      <div class="howto-col">
+        <ol class="steps">
+          <li>Set two chairs facing each other with a gap between the seats. Measure it with a ruler.</li>
+          <li>Give each team 10 sheets of paper and 30 cm of tape. Fold, roll and tear the paper any way you like.</li>
+          <li><b>Plan</b> for 2 minutes: talk first, touch the paper after. Open the engineer’s tips for ideas.</li>
+          <li><b>Build</b> before the timer runs out. The bridge rests on the chairs: tape joins paper to paper, never to the chairs.</li>
+          <li><b>Test</b> one team at a time: add books one by one in the middle, and count how many it holds.</li>
+          <li><b>Improve</b>: talk about what failed, then <b>rebuild</b> and test again. The biggest improvement wins a prize too!</li>
+        </ol>
+        <h3 class="label">Safe testing</h3>
+        <ul class="tips">
+          <li>Use sturdy chairs that don’t roll or tip, on a flat floor.</li>
+          <li>Paperbacks are best. Put each book down gently; no dropping.</li>
+          <li>Keep hands, feet and faces out from under the bridge.</li>
+          <li>Using scissors? A grown-up stays close by.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h3 class="label">For mixed ages</h3>
+        <ul class="tips">
+          <li>Put a younger builder with older ones. Little hands are great at rolling tubes and counting books.</li>
+          <li>Teens can try a wider gap, less tape, or a rule like “no tape touching the books”.</li>
+          <li>Grown-ups: ask questions instead of giving answers. “Why do you think it bent there?”</li>
+        </ul>
+        <h3 class="label">No printer?</h3>
+        <ul class="tips">
+          <li>Draw your plan on any sheet of paper: sketch the bridge from the side, then write what you’ll change after the first test.</li>
+        </ul>
+        <h3 class="label kb-only">Keys on a computer</h3>
+        <ul class="tips kb-only">
+          <li><b>Enter</b> or <b>Space</b> presses the main button. <b>K</b> pauses the timer, <b>M</b> adds a minute, <b>T</b> shows tips.</li>
+          <li>Testing: <b>Enter</b> adds a book, <b>F</b> means it fell, <b>B</b> takes one off. Then <b>1</b> to <b>6</b> choose what happened.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" id="howto-close" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="family.js"></script>
+<script>
+(function(){
+'use strict';
+const {$}=FF;
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+const SHEETS=10, TAPE=30, PLAN_SECS=120;
+const GAPS={
+  20:'About two-thirds of a school ruler. A good start for a first try.',
+  30:'One school ruler long. A real challenge!',
+  40:'A ruler and a third. For experienced engineers.'
+};
+const BUILDS=[10,15,20], REBUILDS=[5,10,15], MAX_TEAMS=6;
+/* What happened in a test, and an idea to try next */
+const WHY=[
+  {id:'sag',  t:'It sagged in the middle', idea:'Fold beams or roll tubes to go underneath.'},
+  {id:'slide',t:'It slid off a chair',     idea:'Make it longer, so each end sits well onto a chair.'},
+  {id:'tape', t:'The tape let go',         idea:'Overlap the paper more where pieces join.'},
+  {id:'tear', t:'The paper tore',          idea:'Add a flat deck on top to spread the weight.'},
+  {id:'tip',  t:'It twisted or tipped',    idea:'Make it wider, with two beams side by side.'},
+  {id:'none', t:'It never fell!',          idea:'Can you make it hold even more?'}
+];
+const WHY_BY={};
+WHY.forEach(w=>{ WHY_BY[w.id]=w; });
+const TIPS=[
+  {t:'Fold it into beams', d:'Fold a sheet the long way into an L, a U or a triangle. A folded edge is much stiffer than a flat sheet.',
+   svg:'<path d="M8 36h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M30 20v16h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 20v16h14V20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'},
+  {t:'Roll tubes', d:'Roll sheets tightly around a pencil or marker and tape them. Tubes are strong, like the bones in your body.',
+   svg:'<ellipse cx="16" cy="24" rx="7" ry="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 13h42M16 35h42" stroke="currentColor" stroke-width="3"/><path d="M58 13a7 11 0 0 1 0 22" fill="none" stroke="currentColor" stroke-width="3"/>'},
+  {t:'Make triangles', d:'Triangles keep their shape when you push on them. Real bridges use them along their sides.',
+   svg:'<path d="M6 38h60M6 38 18 12 30 38 42 12 54 38 66 12M18 12h48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'},
+  {t:'Accordion folds', d:'Fold back and forth like a fan. Cardboard boxes are strong the same way, with a wavy layer inside.',
+   svg:'<path d="M6 30 12 18 18 30 24 18 30 30 36 18 42 30 48 18 54 30 60 18 66 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'},
+  {t:'Spread the load', d:'Lay a flat sheet on top as a deck, so the books press on the whole bridge, not just one spot.',
+   svg:'<rect x="26" y="8" width="20" height="10" rx="2" fill="currentColor" opacity=".55"/><path d="M6 21h60" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M10 25h52M10 31h52" stroke="currentColor" stroke-width="3" stroke-dasharray="5 3"/>'},
+  {t:'Rest well on the chairs', d:'Make the bridge longer than the gap, so each end sits well onto a seat and can’t slide off.',
+   svg:'<rect x="4" y="26" width="18" height="5" fill="currentColor" opacity=".55"/><rect x="50" y="26" width="18" height="5" fill="currentColor" opacity=".55"/><path d="M10 23h52" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'},
+  {t:'Use tape where it counts', d:'30 cm goes fast! Cut small pieces for the joins that do the most work.',
+   svg:'<rect x="8" y="16" width="26" height="16" fill="none" stroke="currentColor" stroke-width="3"/><rect x="38" y="16" width="26" height="16" fill="none" stroke="currentColor" stroke-width="3"/><rect x="29" y="20" width="14" height="8" rx="1" fill="currentColor" opacity=".55"/>'}
+];
+const BOOKS=['#3d8fd6','#e5484d','#4fb35b','#f2c230','#8e5bd0','#f1843a','#1d8584','#c0463a'];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY='paperBridge';
+const settings={names:[],teams:2,gap:30,build:15,rebuild:10,sound:true};
+let saved=null;
+const PHASES=['rules','plan','build','test','held','improve','rebuild','results'];
+const g={live:false,state:'',phase:'rules',teams:[],round:1,at:0,count:0,left:0,fell:true,gap:30,build:15,rebuild:10,done:false};
+
+const okCount=v=>v===null || (Number.isInteger(v) && v>=0 && v<=99);
+function validGame(d){
+  return !!d && PHASES.includes(d.phase) && [20,30,40].includes(d.gap) && BUILDS.includes(d.build) && REBUILDS.includes(d.rebuild) &&
+    Array.isArray(d.teams) && d.teams.length>=2 && d.teams.length<=MAX_TEAMS &&
+    d.teams.every(t=>t && typeof t.name==='string' && t.name.length<=16 && okCount(t.t1) && okCount(t.t2) && (t.why==='' || !!WHY_BY[t.why])) &&
+    (d.round===1 || d.round===2) && Number.isInteger(d.at) && d.at>=0 && d.at<d.teams.length &&
+    Number.isInteger(d.count) && d.count>=0 && d.count<=99 && Number.isInteger(d.left) && d.left>=0 && d.left<=3600 &&
+    (d.phase!=='held' || (d.round===1 ? d.teams[d.at].t1 : d.teams[d.at].t2)!==null);
+}
+function load(){
+  const d=FF.load(KEY);
+  if(d.s) Object.assign(settings,d.s);
+  if(validGame(d.game)) saved=d.game;
+  settings.names=FF.names(settings.names,MAX_TEAMS,14);
+  settings.teams=FF.int(settings.teams,2,MAX_TEAMS,2);
+  settings.gap=FF.oneOf(+settings.gap,[20,30,40],30);
+  settings.build=FF.oneOf(+settings.build,BUILDS,15);
+  settings.rebuild=FF.oneOf(+settings.rebuild,REBUILDS,10);
+  settings.sound=settings.sound!==false;
+  FF.soundOn=settings.sound;
+}
+function store(){ FF.save(KEY,{s:settings,game:saved}); }
+function saveGame(){
+  if(['plan','build','rebuild'].includes(g.phase)) g.left=Math.round(timer.left()/1000) || g.left;
+  saved={phase:g.phase,teams:g.teams.map(t=>({name:t.name,t1:t.t1,t2:t.t2,why:t.why})),round:g.round,at:g.at,count:g.count,
+    left:Math.max(0,Math.min(3600,g.left|0)),fell:g.fell,gap:g.gap,build:g.build,rebuild:g.rebuild};
+  store();
+}
+
+/* ============================================================
+   THE PICTURE
+   Two chairs, the gap, the paper bridge and the books on it.
+   ============================================================ */
+function bridgeSVG(n,fell,gapCm,label){
+  const shown=Math.min(n,14), sag=fell ? 0 : Math.min(n*1.1,12);
+  const L=150, R=290, mid=220, top=176;            // the gap runs from L to R
+  let s=`<svg class="bridge" viewBox="0 0 440 290" role="img" aria-label="${FF.esc(label)}" focusable="false">`;
+  s+='<path class="floor" d="M10 280H430"/>';
+  /* chairs: backs on the outside, seats facing each other */
+  s+=`<rect class="wood-d" x="22" y="78" width="10" height="110" rx="3"/><rect class="wood" x="18" y="${top}" width="${L-18}" height="12" rx="3"/>`+
+     `<rect class="wood-d" x="26" y="188" width="8" height="92"/><rect class="wood-d" x="${L-16}" y="188" width="8" height="92"/>`;
+  s+=`<rect class="wood-d" x="408" y="78" width="10" height="110" rx="3"/><rect class="wood" x="${R}" y="${top}" width="${422-R}" height="12" rx="3"/>`+
+     `<rect class="wood-d" x="${R+8}" y="188" width="8" height="92"/><rect class="wood-d" x="406" y="188" width="8" height="92"/>`;
+  /* the gap, measured (unless the bridge is lying in it) */
+  if(!fell) s+=`<path class="gap" d="M${L+6} 214H${R-6}"/><path class="gap-end" d="M${L} 206V222M${R} 206V222"/>`+
+     `<text class="gap-t" x="${mid}" y="238" text-anchor="middle">${gapCm} cm</text>`;
+  if(fell){
+    /* broken in the middle, books on the floor */
+    s+=`<path class="paper" d="M112 ${top-6}H${L}L${mid-6} 262L${mid-12} 266L${L-4} ${top}H112Z"/>`+
+       `<path class="paper" d="M328 ${top-6}H${R}L${mid+6} 262L${mid+12} 266L${R+4} ${top}H328Z"/>`;
+    const lay=[[150,262,-8],[196,270,6],[246,264,-4],[290,270,10],[176,252,22]];
+    for(let i=0;i<Math.min(Math.max(n,1),5);i++){
+      const [x,y,r]=lay[i];
+      s+=`<g transform="rotate(${r} ${x+22} ${y+5})"><rect class="book" x="${x}" y="${y}" width="46" height="10" rx="2" fill="${BOOKS[i%BOOKS.length]}"/></g>`;
+    }
+  }else{
+    /* the bridge, sagging a little under the weight */
+    s+=`<path class="paper" d="M112 ${top-7}H${L}Q${mid} ${top-7+sag*2} ${R} ${top-7}H328V${top}H${R}Q${mid} ${top+sag*2} ${L} ${top}H112Z"/>`;
+    let zig=`M118 ${top}`;
+    for(let x=124;x<=322;x+=6) zig+=`L${x} ${top-7+((x/6)%2 ? 7 : 0)}`;
+    if(!sag) s+=`<path class="fold" d="${zig}"/>`;
+    const base=top-7+sag;
+    for(let i=0;i<shown;i++){
+      const w=78-(i%3)*6, x=mid-w/2+((i*7)%5)-2, y=base-(i+1)*11;
+      s+=`<rect class="book" x="${x}" y="${y}" width="${w}" height="11" rx="2" fill="${BOOKS[i%BOOKS.length]}"/>`+
+         `<rect class="pages" x="${x+w-6}" y="${y+2}" width="4" height="7" rx="1"/>`;
+    }
+    if(n>shown) s+=`<text class="more" x="${mid}" y="${base-shown*11-10}" text-anchor="middle">+${n-shown} more</text>`;
+  }
+  return s+'</svg>';
+}
+
+/* ============================================================
+   SCREENS
+   rules → plan → build → test (each team) → improve →
+   rebuild → test (each team) → results
+   ============================================================ */
+const timer=FF.timer($('timer'),{ticks:10,onEnd:timeUp,onSecond:s=>{ if(s%5===0 && g.live) { g.left=s; saveGame(); } }});
+const best=t=>Math.max(t.t1||0,t.t2||0);
+/* "Lions’ bridge", "Ava’s bridge": team names are often plural */
+const poss=name=>/s$/i.test(name) ? name+'’' : name+'’s';
+const books=n=>FF.plural(n,'book','books');
+
+function setState(name,focusEl){
+  g.state=name;
+  FF.step(name,focusEl);
+  $('open-scores').disabled = !g.teams.some(t=>t.t1!==null) || name==='results';
+  paintBoard();
+}
+function paintBoard(){
+  const show=!['rules','results'].includes(g.phase);
+  $('board').hidden=!show;
+  if(show) FF.chips($('board'),g.teams.map(t=>({name:t.name,score:best(t)})),g.phase==='test' || g.phase==='held' ? g.at : -1,['book','books']);
+}
+FF.mainButton=()=>{
+  const id={rules:'rules-go',clock:'clock-go',test:'add-book',held:'held-go',improve:'improve-go',results:'results-go'}[g.state];
+  const b=id && $(id);
+  return FF.usable(b) ? b : null;
+};
+
+function showRules(){
+  g.phase='rules';
+  $('rules-pic').innerHTML=bridgeSVG(4,false,g.gap,`Two chairs ${g.gap} cm apart, with a paper bridge holding four books`);
+  $('rules').innerHTML=[
+    `Each team gets <b>${SHEETS} sheets of paper</b> and <b>${TAPE} cm of tape</b>. Nothing else!`,
+    `Set the chairs <b>${g.gap} cm apart</b>. The bridge rests on both seats, with no tape on the chairs.`,
+    'Fold, roll and tear the paper any way you like.',
+    'Plan, build, then test with books. Then improve your bridge and test it again!'
+  ].map(t=>`<li><span>${t}</span></li>`).join('');
+  setState('rules',$('rules-go'));
+}
+
+/* ---------- the clock: plan, build and rebuild ---------- */
+function showClock(phase,resuming){
+  g.phase=phase;
+  const secs = phase==='plan' ? PLAN_SECS : (phase==='build' ? g.build : g.rebuild)*60;
+  const kick={plan:'Plan · 2 minutes',build:`Build · ${g.build} minutes`,rebuild:`Rebuild · ${g.rebuild} minutes`}[phase];
+  $('clock-kicker').textContent=kick;
+  $('clock-title').textContent={plan:'Plan together',build:'Build your bridges!',rebuild:'Rebuild and improve!'}[phase];
+  $('clock-lead').textContent={
+    plan:'Talk it over before you touch the paper. What shape makes paper strong?',
+    build:'Fold, roll and tape. Test small pieces as you go.',
+    rebuild:'Fix your bridge or start fresh with the same limits. Make your one big change!'
+  }[phase];
+  $('limits').innerHTML=[`${SHEETS} sheets`,`${TAPE} cm of tape`,`${g.gap} cm gap`].map(t=>`<span class="limit">${t}</span>`).join('');
+  $('plan-tools').hidden = phase!=='plan';
+  $('build-tools').hidden = phase==='plan';
+  FF.setLabel($('clock-go'), phase==='plan' ? 'Start building' : 'Test the bridges');
+  FF.setLabel($('pause-btn'),'Pause');
+  setState('clock',$('clock-go'));
+  const left = resuming ? Math.min(g.left,secs+3540) : secs;
+  g.left=left;
+  if(resuming && left<=0){ timer.show(0); timesUpWords(); }
+  else{
+    timer.start(left);
+    if(resuming){ timer.pause(); FF.setLabel($('pause-btn'),'Resume'); $('clock-lead').textContent='Paused. Press Resume when everyone’s ready.'; }
+    else FF.sfx('go');
+  }
+  saveGame();
+  FF.announce(`${$('clock-title').textContent} ${FF.fmt(left)} on the clock.`);
+}
+function timeUp(){
+  if(g.state!=='clock') return;
+  g.left=0;
+  FF.sfx('buzz'); FF.vibrate();
+  timesUpWords();
+  saveGame();
+  FF.announce($('clock-title').textContent);
+}
+function timesUpWords(){
+  if(g.phase==='plan'){
+    $('clock-title').textContent='Time to build!';
+    $('clock-lead').textContent='Planning’s over. Pick up your paper!';
+  }else{
+    $('clock-title').textContent='Hands off! Time’s up.';
+    $('clock-lead').textContent='Step back from your bridges. Time to test them!';
+  }
+}
+function togglePause(){
+  if(g.state!=='clock' || g.phase==='plan') return;
+  if(timer.paused()){
+    timer.resume();
+    FF.setLabel($('pause-btn'),'Pause');
+    $('clock-lead').textContent = g.phase==='build' ? 'Fold, roll and tape. Test small pieces as you go.' : 'Make your one big change!';
+    FF.announce('Timer running.');
+  }else if(timer.running()){
+    timer.pause();
+    FF.setLabel($('pause-btn'),'Resume');
+    FF.announce('Timer paused.');
+  }
+  saveGame();
+}
+function addMinute(){
+  if(g.state!=='clock' || g.phase==='plan') return;
+  const wasPaused=timer.paused();
+  const left=Math.ceil(timer.left()/1000)+60;
+  timer.start(left);
+  if(wasPaused) timer.pause();
+  if(!wasPaused && $('clock-title').textContent.startsWith('Hands off')) showClockWords();
+  g.left=left; saveGame();
+  FF.sfx('tap');
+  FF.announce(`One more minute. ${FF.fmt(left)} left.`);
+}
+function showClockWords(){
+  $('clock-title').textContent = g.phase==='build' ? 'Build your bridges!' : 'Rebuild and improve!';
+  $('clock-lead').textContent = g.phase==='build' ? 'Fold, roll and tape. Test small pieces as you go.' : 'Make your one big change!';
+}
+function clockGo(){
+  if(g.state!=='clock') return;
+  timer.stop();
+  if(g.phase==='plan'){ showClock('build'); return; }
+  g.round = g.phase==='build' ? 1 : 2;
+  startTests();
+}
+
+/* ---------- tests ---------- */
+function startTests(){
+  g.at=0; g.count=0;
+  showTest();
+}
+function showTest(){
+  g.phase='test';
+  const t=g.teams[g.at], team=g.at%6;
+  $('s-test').dataset.team=team;
+  $('test-kicker').textContent=`Test ${g.round} · ${t.name}`;
+  $('test-title').textContent=`${t.name}, test your bridge!`;
+  paintCount(false);
+  setState('test',$('add-book'));
+  saveGame();
+  FF.announce(`${t.name}, test your bridge. Add one book at a time.`);
+}
+function paintCount(bump){
+  const n=g.count, t=g.teams[g.at];
+  $('count-n').textContent=n;
+  $('count-w').textContent=n===1 ? 'book' : 'books';
+  $('test-pic').innerHTML=bridgeSVG(n,false,g.gap,`${poss(t.name)} bridge holding ${books(n)}`);
+  $('less').disabled = n===0;
+  FF.setLabel($('add-book'), n===0 ? 'First book… it holds!' : 'Add a book… it holds!');
+  const c=$('count');
+  if(bump){ c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+}
+function addBook(){
+  if(g.state!=='test' || g.count>=99) return;
+  g.count++;
+  paintCount(true);
+  FF.sfx('count');
+  saveGame();
+  FF.announce(`${books(g.count)}. It holds!`);
+}
+function lessBook(){
+  if(g.state!=='test' || g.count<=0) return;
+  g.count--;
+  paintCount(false);
+  saveGame();
+  FF.announce(`${books(g.count)}.`);
+}
+function recordTest(fell){
+  if(g.state!=='test') return;
+  const t=g.teams[g.at];
+  if(g.round===1){ t.t1=g.count; t.why = fell ? (t.why==='none' ? '' : t.why) : 'none'; }
+  else t.t2=g.count;
+  if(fell){ FF.sfx('no'); FF.vibrate([120]); } else FF.sfx('yes');
+  g.fell=fell;
+  showHeld();
+}
+function paintHeld(){
+  const t=g.teams[g.at], n = g.round===1 ? t.t1 : t.t2, team=g.at%6, fell=g.fell;
+  $('s-held').dataset.team=team;
+  $('held-kicker').textContent=`Test ${g.round} · ${t.name}`;
+  $('held-pic').innerHTML=bridgeSVG(n,fell,g.gap,fell ? `${poss(t.name)} bridge fell after ${books(n)}` : `${poss(t.name)} bridge holding ${books(n)}`);
+  $('held-title').textContent = n===0 ? `${poss(t.name)} bridge didn’t hold a book this time.` : `${poss(t.name)} bridge held ${books(n)}!`;
+  let lead='';
+  if(g.round===1) lead = n===0 ? 'That’s all right: now you know where to start.' : 'Great first test! What happened?';
+  else{
+    const d=n-(t.t1||0);
+    lead = d>0 ? `That’s ${books(d)} more than the first test!` : d===0 ? 'The same as the first test. Steady!' : `That’s ${d===-1 ? 'one fewer' : `${-d} fewer`} than last time. That happens to engineers too!`;
+  }
+  $('held-lead').textContent=lead;
+  $('why-wrap').hidden = g.round!==1;
+  if(g.round===1) paintWhy();
+  const last=g.at>=g.teams.length-1;
+  FF.setLabel($('held-go'), !last ? `Next team: ${g.teams[g.at+1].name}` : g.round===1 ? 'Improve the bridges' : 'See the results');
+  return lead;
+}
+function showHeld(){
+  g.phase='held';
+  const lead=paintHeld();
+  setState('held',$('held-go'));
+  saveGame();
+  FF.announce($('held-title').textContent+' '+lead);
+}
+function paintWhy(){
+  const t=g.teams[g.at];
+  $('why').innerHTML=WHY.map((w,k)=>`<button class="why-b" type="button" data-id="${w.id}" aria-pressed="${t.why===w.id}">${FF.esc(w.t)}<kbd class="kb" aria-hidden="true">${k+1}</kbd></button>`).join('');
+}
+function pickWhy(id){
+  if(g.state!=='held' || g.round!==1 || !WHY_BY[id]) return;
+  const t=g.teams[g.at];
+  t.why = t.why===id ? '' : id;
+  [...$('why').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===t.why)));
+  FF.sfx('tap');
+  saveGame();
+}
+function heldGo(){
+  if(g.state!=='held') return;
+  if(g.at<g.teams.length-1){ g.at++; g.count=0; showTest(); return; }
+  if(g.round===1) showImprove(); else showResults();
+}
+function heldBack(){
+  if(g.state!=='held') return;
+  const t=g.teams[g.at];
+  g.count = (g.round===1 ? t.t1 : t.t2)||0;
+  if(g.round===1) t.t1=null; else t.t2=null;
+  showTest();
+}
+
+/* ---------- improve ---------- */
+function showImprove(){
+  g.phase='improve';
+  $('improve-list').innerHTML=g.teams.map((t,k)=>{
+    const w=WHY_BY[t.why];
+    return `<li data-team="${k%6}"><span class="dot" aria-hidden="true"></span><span><span class="tl-t">${FF.esc(t.name)}: ${books(t.t1||0)}${w ? ` · ${FF.esc(w.t.charAt(0).toLowerCase()+w.t.slice(1))}` : ''}</span>`+
+      `<span class="tl-d">${FF.esc(w ? w.idea : 'What will you change? Pick one big idea.')}</span></span></li>`;
+  }).join('');
+  setState('improve',$('improve-go'));
+  saveGame();
+  FF.announce('Test one is done. What will you change?');
+}
+
+/* ---------- results ---------- */
+function awards(){
+  const strongest=Math.max(...g.teams.map(best));
+  const strong=g.teams.filter(t=>best(t)===strongest);
+  const gains=g.teams.map(t=>t.t2===null ? -Infinity : t.t2-(t.t1||0)), top=Math.max(...gains);
+  const improved = top>0 ? g.teams.filter((t,k)=>gains[k]===top) : [];
+  return {strongest,strong,top,improved};
+}
+function showResults(){
+  g.phase='results';
+  const max=Math.max(1,...g.teams.map(best));
+  $('duos').innerHTML=g.teams.map((t,k)=>{
+    const a=t.t1||0, b=t.t2||0, d=b-a, none=t.t2===null;
+    return `<div class="duo" data-team="${k%6}" role="img" aria-label="${FF.esc(`${t.name}: ${books(a)} in test 1, ${none ? 'no second test' : books(b)+' in test 2'}`)}">`+
+      `<span class="d-name" aria-hidden="true">${FF.esc(t.name)}</span>`+
+      `<span class="d-bars" aria-hidden="true"><span class="d-track d1"><span class="d-fill" data-w="${a/max*100}"></span></span><span class="d-track d2"><span class="d-fill" data-w="${b/max*100}"></span></span></span>`+
+      `<span class="d-val" aria-hidden="true">${a} → ${none ? '–' : b}<span class="${d>0 && !none?'up':'down'}">${none ? 'not tested' : d>0 ? '+'+d : d===0 ? 'same' : '−'+(-d)}</span></span></div>`;
+  }).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ $('duos').querySelectorAll('.d-fill').forEach(f=>{ f.style.width=f.dataset.w+'%'; }); }));
+  const a=awards();
+  $('awards').innerHTML=
+    `<div class="award"><span class="label">Strongest bridge</span><span class="a-t">${FF.esc(FF.listNames(a.strong.map(t=>t.name)))}</span><span class="a-d">${books(a.strongest)}</span></div>`+
+    `<div class="award"><span class="label">Biggest improvement</span>`+
+    (a.improved.length ? `<span class="a-t">${FF.esc(FF.listNames(a.improved.map(t=>t.name)))}</span><span class="a-d">${books(a.top)} more</span>`
+                       : '<span class="a-t">Not this time</span><span class="a-d">Talk about why, and try again!</span>')+'</div>';
+  setState('results',$('results-go'));
+  saveGame();
+  FF.sfx('bonus');
+  FF.announce(`Strongest bridge: ${FF.listNames(a.strong.map(t=>t.name))}, ${books(a.strongest)}.`+
+    (a.improved.length ? ` Biggest improvement: ${FF.listNames(a.improved.map(t=>t.name))}, ${books(a.top)} more.` : ''));
+}
+
+/* ---------- engineer's tips and the planning sheet ---------- */
+function openTips(){
+  $('tips-list').innerHTML=TIPS.map(t=>`<li><svg viewBox="0 0 72 48" aria-hidden="true" focusable="false">${t.svg}</svg><span><span class="tt">${FF.esc(t.t)}</span><span class="td">${FF.esc(t.d)}</span></span></li>`).join('');
+  FF.openDialog($('tips'),$('tips-close'));
+}
+function printSheets(){
+  const teams = g.teams.length && g.live ? g.teams.map(t=>t.name) : FF.teamsFrom(settings.names,settings.teams,k=>`Team ${k+1}`).map(t=>t.name);
+  const gap = g.live ? g.gap : settings.gap;
+  const chairs='<svg viewBox="0 0 440 110" preserveAspectRatio="xMidYMax meet"><g fill="none" stroke="#bbb" stroke-width="2.5">'+
+    '<path d="M24 0V108M24 60H150M34 60V108M140 60V108M416 0V108M290 60H416M300 60V108M406 60V108"/></g>'+
+    '<path d="M156 84H284" stroke="#999" stroke-width="2" stroke-dasharray="6 5"/>'+
+    `<text x="220" y="102" text-anchor="middle" font-size="16" font-weight="700" fill="#888">${gap} cm</text></svg>`;
+  const lines=n=>`<div class="p-lines">${'<span></span>'.repeat(n)}</div>`;
+  const html=teams.map(name=>`<div class="p-page">${FF.printHead('Paper Bridge Challenge',`Planning sheet · ${name}`)}`+
+    `<div class="ps-rules"><span><b>${SHEETS}</b> sheets of paper</span><span><b>${TAPE} cm</b> of tape</span><span><b>${gap} cm</b> gap between the chairs</span><span>No tape on the chairs</span></div>`+
+    `<div class="ps-sec">Paper used (tick one for each sheet)</div><div class="ps-sheets">${'<span></span>'.repeat(SHEETS)}</div>`+
+    `<div class="ps-box"><span class="ps-lab">Our plan: draw the bridge from the side</span>${chairs}</div>`+
+    `<div class="ps-sec">Test 1: ______ books. What happened?</div>${lines(2)}`+
+    `<div class="ps-sec">What we’ll change</div>${lines(3)}`+
+    `<div class="ps-sec">Test 2: ______ books. Did it work?</div>${lines(2)}`+
+    '<p class="p-foot">Engineers test, learn and improve. · Family Fun</p></div>').join('');
+  FF.print(html);
+}
+
+/* ============================================================
+   GAMES
+   ============================================================ */
+function newGame(){
+  Object.assign(g,{teams:FF.teamsFrom(settings.names,settings.teams,k=>`Team ${k+1}`).map(t=>({name:t.name,t1:null,t2:null,why:''})),
+    round:1,at:0,count:0,left:0,gap:settings.gap,build:settings.build,rebuild:settings.rebuild,done:false,phase:'rules'});
+  begin();
+}
+function resumeGame(){
+  if(!saved) return;
+  Object.assign(g,{teams:saved.teams.map(t=>({name:t.name,t1:t.t1,t2:t.t2,why:t.why})),round:saved.round,at:saved.at,count:saved.count,
+    left:saved.left,fell:saved.fell!==false,gap:saved.gap,build:saved.build,rebuild:saved.rebuild,done:false,phase:saved.phase});
+  begin();
+}
+function begin(){
+  g.live=true;
+  FF.closeAll();
+  FF.view('game');
+  FF.unlock();
+  FF.keepAwake();
+  const p=g.phase;
+  if(p==='plan' || p==='build' || p==='rebuild') showClock(p,true);
+  else if(p==='test') showTest();
+  else if(p==='held') showHeld();
+  else if(p==='improve') showImprove();
+  else if(p==='results') showResults();
+  else showRules();
+  saveGame();
+}
+function leaveGame(){
+  if(g.live && !g.done) saveGame();
+  timer.stop();
+  g.live=false;
+  FF.letSleep();
+  showMenu(true);
+}
+function finish(){
+  timer.stop();
+  g.live=false; g.done=true; saved=null; store(); FF.letSleep();
+  const rows=g.teams.map(t=>({name:t.name,score:best(t)}));
+  const res=FF.finalRows($('frows'),rows,['book','books']);
+  const a=awards();
+  $('final-title').textContent = res.top>0 ? (res.allTied ? 'It’s a tie!' : `Strongest bridge: ${FF.listNames(res.winners.map(k=>rows[k].name))}!`) : 'Every engineer starts somewhere!';
+  $('final-sub').textContent=(a.improved.length ? `Biggest improvement: ${FF.listNames(a.improved.map(t=>t.name))}, ${books(a.top)} more after the rebuild. ` : '')+
+    'Each team’s best test is shown.';
+  FF.closeAll();
+  FF.openDialog($('final'),$('again'));
+  FF.announce(`${$('final-title').textContent} ${$('final-sub').textContent}`);
+  FF.sfx('end');
+  FF.celebrate(FF.teamVars(res.allTied || !res.top ? g.teams.map((t,k)=>k) : res.winners));
+}
+
+/* ---------- scores ---------- */
+let rows1=[], rows2=[];
+function openScores(){
+  if(!g.live || $('open-scores').disabled) return;
+  /* Teams test in order, so the tested ones are always the first few and keep their colours */
+  rows1=g.teams.filter(t=>t.t1!==null).map(t=>({name:t.name,score:t.t1}));
+  rows2=g.teams.filter(t=>t.t2!==null).map(t=>({name:t.name,score:t.t2}));
+  const after=()=>{
+    rows1.forEach((r,k)=>{ g.teams[k].t1=r.score; });
+    rows2.forEach((r,k)=>{ g.teams[k].t2=r.score; });
+    saveGame(); paintBoard();
+    if(g.state==='held') paintHeld();
+  };
+  FF.scoreRows($('srows-1'),rows1,after,['book','books']);
+  FF.scoreRows($('srows-2'),rows2,after,['book','books']);
+  $('scores-2').hidden=!rows2.length;
+  $('scores-end').hidden = g.round!==2 || g.phase==='results';
+  FF.openDialog($('scores'),$('scores').querySelector('[data-close]'));
+}
+
+/* ============================================================
+   KEYS
+   ============================================================ */
+FF.keys({
+  map:{
+    rules:  {enter:'rules-go'},
+    clock:  {enter:'clock-go', t:'tips-btn', p:'sheet-btn', k:'pause-btn', m:'more-btn', '+':'more-btn'},
+    test:   {enter:'add-book', f:'fell', b:'less', s:'stop'},
+    held:   {enter:'held-go'},
+    improve:{enter:'improve-go', t:'improve-tips', p:'improve-sheet'},
+    results:{enter:'results-go'}
+  },
+  state:()=>g.state,
+  live:()=>g.live,
+  extra(k,e){
+    if(g.state==='test' && (k==='Backspace' || k==='-')){ e.preventDefault(); if(!e.repeat && !FF.armed()) lessBook(); return true; }
+    if(g.state==='held' && g.round===1 && /^[1-6]$/.test(k)){
+      e.preventDefault();
+      if(!e.repeat) pickWhy(WHY[+k-1].id);
+      return true;
+    }
+    return false;
+  }
+});
+
+/* ============================================================
+   MENU
+   ============================================================ */
+const names=FF.nameList({
+  box:$('tlist'), add:$('add-team'), names:()=>settings.names, max:MAX_TEAMS, min:2, maxLen:14, teams:true,
+  count:()=>settings.teams, setCount:n=>{ settings.teams=n; },
+  placeholder:k=>`Team ${k+1}`, onChange:store, next:()=>$('start-btn')
+});
+function paintHints(){ $('gap-hint').textContent=GAPS[settings.gap]; }
+function paintResume(){
+  $('resume').hidden=!saved;
+  $('menu-side').classList.toggle('has-resume',!!saved);
+  if(!saved) return;
+  const where={rules:'The challenge',plan:'Planning',build:'Building',test:`Test ${saved.round}`,held:`Test ${saved.round}`,improve:'Improving',rebuild:'Rebuilding',results:'Results'}[saved.phase];
+  const done=saved.teams.filter(t=>t.t1!==null);
+  $('resume-score').textContent=(done.length ? saved.teams.map(t=>`${t.name} ${Math.max(t.t1||0,t.t2||0)}`).join(' · ')+' · ' : '')+where;
+}
+function paintMenu(){
+  document.querySelector(`input[name="gap"][value="${settings.gap}"]`).checked=true;
+  document.querySelector(`input[name="build"][value="${settings.build}"]`).checked=true;
+  document.querySelector(`input[name="rebuild"][value="${settings.rebuild}"]`).checked=true;
+  $('sw-sound').checked=settings.sound;
+  names.paint(); paintHints(); paintResume();
+}
+function showMenu(focus){
+  FF.closeAll();
+  FF.view('menu');
+  paintMenu();
+  if(focus===true) $(saved ? 'resume-btn' : 'start-btn').focus({preventScroll:true});
+}
+
+document.querySelectorAll('input[name="gap"]').forEach(r=>r.addEventListener('change',()=>{ settings.gap=+r.value; paintHints(); store(); }));
+document.querySelectorAll('input[name="build"]').forEach(r=>r.addEventListener('change',()=>{ settings.build=+r.value; store(); }));
+document.querySelectorAll('input[name="rebuild"]').forEach(r=>r.addEventListener('change',()=>{ settings.rebuild=+r.value; store(); }));
+$('sw-sound').addEventListener('change',e=>{ settings.sound=e.target.checked; FF.soundOn=settings.sound; store(); if(settings.sound) FF.sfx('count'); });
+$('resume-btn').addEventListener('click',resumeGame);
+$('setup').addEventListener('submit',e=>{ e.preventDefault(); newGame(); });
+$('howto-open').addEventListener('click',()=>FF.openDialog($('howto'),$('howto-close')));
+$('menu-tips').addEventListener('click',openTips);
+$('menu-print').addEventListener('click',printSheets);
+
+/* ---------- game controls ---------- */
+$('to-menu').addEventListener('click',leaveGame);
+$('open-scores').addEventListener('click',openScores);
+$('rules-go').addEventListener('click',()=>{ if(g.state==='rules') showClock('plan'); });
+$('clock-go').addEventListener('click',clockGo);
+$('tips-btn').addEventListener('click',openTips);
+$('improve-tips').addEventListener('click',openTips);
+$('sheet-btn').addEventListener('click',e=>{ printSheets(); FF.backToMain(e); });
+$('improve-sheet').addEventListener('click',e=>{ printSheets(); FF.backToMain(e); });
+$('pause-btn').addEventListener('click',e=>{ togglePause(); FF.backToMain(e); });
+$('more-btn').addEventListener('click',e=>{ addMinute(); FF.backToMain(e); });
+$('add-book').addEventListener('click',addBook);
+$('less').addEventListener('click',e=>{ lessBook(); if($('less').disabled) $('add-book').focus({preventScroll:true}); else FF.backToMain(e); });
+$('fell').addEventListener('click',()=>recordTest(true));
+$('stop').addEventListener('click',()=>recordTest(false));
+$('why').addEventListener('click',e=>{ const b=e.target.closest('.why-b'); if(b){ pickWhy(b.dataset.id); FF.backToMain(e); } });
+$('held-go').addEventListener('click',heldGo);
+$('held-back').addEventListener('click',heldBack);
+$('improve-go').addEventListener('click',()=>{ if(g.state==='improve') showClock('rebuild'); });
+$('results-go').addEventListener('click',()=>{ if(g.state==='results') finish(); });
+$('scores-end').addEventListener('click',()=>{
+  FF.closeDialog($('scores'));
+  timer.stop(); showResults();
+});
+$('again').addEventListener('click',()=>{ FF.closeAll(); newGame(); });
+$('final-menu').addEventListener('click',()=>showMenu(true));
+
+/* ---------- init ---------- */
+$('final-crest').innerHTML=$('crest').innerHTML;
+load();
+showMenu();
+})();
+</script>
+</body>
+</html>
