@@ -122,6 +122,7 @@ FF.openFile=function(accept){
   return new Promise(resolve=>{
     const input=document.createElement('input');
     input.type='file'; input.accept=accept||'.json,application/json';
+    input.addEventListener('cancel',()=>resolve(null));
     input.addEventListener('change',()=>{
       const f=input.files && input.files[0];
       if(!f){ resolve(null); return; }
@@ -234,14 +235,18 @@ FF.say=function(text,opts,onend){
   if(!FF.canSpeak) return false;
   FF.stopSpeech();
   const id=speakId, o=opts||{};
-  const parts=FF.forSpeech(text).match(/[^.!?]+[.!?]*/g)||[];
+  const spoken=FF.forSpeech(text), parts=spoken.match(/[^.!?]+[.!?]*/g)||[];
+  let done=false;
+  const finish=()=>{ if(!done && id===speakId){ done=true; if(onend) onend(); } };
   parts.forEach((p,k)=>{
     const u=new SpeechSynthesisUtterance(p.trim());
     u.rate=o.rate||.95; u.pitch=o.pitch||1.05;
     if(o.volume!=null) u.volume=o.volume;
-    if(k===parts.length-1 && onend) u.onend=u.onerror=()=>{ if(id===speakId) onend(); };
+    if(k===parts.length-1) u.onend=u.onerror=finish;
     try{ window.speechSynthesis.speak(u); }catch(e){}
   });
+  /* Some voices never say they've finished: a generous backstop so callers always hear back */
+  if(onend) setTimeout(finish,2500+spoken.length*95/(o.rate||.95));
   return true;
 };
 /* A "Read it aloud" button that turns into Stop while it reads */
@@ -589,6 +594,7 @@ FF.nameList=function(o){
     const k=+b.dataset.k;
     list().splice(k,1); list().push('');
     o.setCount(o.count()-1);
+    if(o.onRemove) o.onRemove(k);          // so a page can drop anything else it keeps per row
     paint(); if(o.onChange) o.onChange();
     const f=field(Math.min(k,o.count()-1));
     if(f) f.focus();

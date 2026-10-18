@@ -737,8 +737,10 @@ textarea.input{resize:vertical;min-height:96px;line-height:1.5}
 @media (min-width:960px) and (min-height:500px){
   .page{padding:clamp(16px,3vh,48px) clamp(20px,2.6vw,48px) var(--s6)}
   .page > .wrap{max-width:1400px;gap:clamp(16px,2.6vh,32px)}
-  .page .masthead{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);column-gap:var(--s7);align-items:end}
+  .page .masthead{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);column-gap:var(--s7);align-items:end;gap:0 var(--s7)}
   .page .masthead > *{grid-column:1}
+  .page .masthead .home{margin-bottom:0}
+  .page .masthead .lede{max-width:none;margin-top:var(--s1)}
   .page .masthead .opening{grid-column:2;grid-row:1 / span 3;align-self:end;margin-top:0;max-width:44ch}
   .page .masthead h1{font-size:clamp(2.875rem,.5rem + 5.6vh,4.25rem)}
   .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vh,16px)}
