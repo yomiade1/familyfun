@@ -48,6 +48,7 @@
   --hot:#c2412d;  --hot-soft:#fbe6e3;
   /* An outline that keeps white things visible in light mode and black ones in dark */
   --edge:rgba(23,22,26,.25);
+  --seg-on:#ffffff;
 
   --dur:160ms;
   --ease:cubic-bezier(.2,0,0,1);
@@ -69,7 +70,7 @@
     --on-team:#121214;
     --good:#6cc28a; --good-soft:#13291b;
     --hot:#ec7a66;  --hot-soft:#33171a;
-    --edge:rgba(255,255,255,.45);
+    --edge:rgba(255,255,255,.45); --seg-on:#2e2e35;
     color-scheme:dark;
   }
 }
@@ -88,7 +89,7 @@
   --on-team:#121214;
   --good:#6cc28a; --good-soft:#13291b;
   --hot:#ec7a66;  --hot-soft:#33171a;
-  --edge:rgba(255,255,255,.45);
+  --edge:rgba(255,255,255,.45); --seg-on:#2e2e35;
   color-scheme:dark;
 }
 /* Anything tagged with a team picks up that team's colours. */
@@ -258,7 +259,7 @@ textarea.input{resize:vertical;min-height:96px;line-height:1.5}
   transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
 }
 @media (hover:hover){ .seg label:hover{color:var(--ink)} }
-.seg input:checked + label{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(23,22,26,.08)}
+.seg input:checked + label{background:var(--seg-on);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong),0 1px 2px rgba(23,22,26,.08)}
 .seg input:focus-visible + label{outline:2px solid var(--focus);outline-offset:2px}
 
 .switch{

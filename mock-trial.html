@@ -206,6 +206,7 @@
   .sent{font-size:clamp(1rem,.8vmin + 8px,1.1875rem)}
   #s-roles,#s-vote{max-width:820px;width:100%;margin:0 auto}
   .roles-go{grid-template-columns:auto auto minmax(0,1fr)}
+  #s-roles .rlist{grid-template-columns:1fr 1fr}
   .roles-go .btn-primary{grid-column:auto}
 }
 @media (min-width:760px) and (min-height:600px) and (orientation:landscape){
@@ -217,7 +218,6 @@
   #s-phase > .ideas{grid-row:3}
   #s-phase > .clockrow{grid-row:4}
   #s-phase > .phnav{grid-row:5;position:static;margin:0;padding:0;border:0;background:none}
-  #s-roles .rlist{grid-template-columns:1fr 1fr}
 }
 </style>
 </head>
@@ -1226,7 +1226,7 @@ function leaveGame(){
 }
 function openRoles(){
   if(!g.live) return;
-  $('roles-dlg-list').innerHTML=g.people.map((p,i)=>`<li data-role="${kindOf(g.roles[i])}"><span class="rt">${FF.esc(roleTitle(g.roles[i]))}:</span> ${FF.esc(p.name)}</li>`).join('');
+  $('roles-dlg-list').innerHTML=g.people.map((p,i)=>`<li data-role="${kindOf(g.roles[i])}">${FF.esc(p.name)} <span class="rt">· ${FF.esc(roleTitle(g.roles[i]))}</span></li>`).join('');
   FF.openDialog($('roles'),$('roles').querySelector('[data-close]'));
 }
 
