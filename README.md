@@ -6,6 +6,9 @@ Nunito is hosted locally under `assets/fonts/`, including its SIL Open Font Lice
 
 ## Cloudflare Pages
 
+For step-by-step setup, live checks, and troubleshooting, see the
+[plain-language deployment guide](DEPLOYMENT.md).
+
 Connect the repository with these build settings:
 
 - Framework preset: None
