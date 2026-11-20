@@ -16,6 +16,9 @@ would be built (Laravel, Reverb and Filament on a Coolify server). A family name
 and colours chosen in its Studio are saved in the browser and also appear on the
 home page.
 
+The milestone-by-milestone plan for building the real platform is in
+[docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
+
 ## Cloudflare Pages
 
 For step-by-step setup, live checks, and troubleshooting, see the

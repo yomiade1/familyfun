@@ -74,7 +74,7 @@ h1,h2,h3{line-height:1.12;letter-spacing:-.02em;font-weight:800;text-wrap:balanc
 .brand small{display:block;font-size:.6875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);line-height:1.1}
 .top a.link{font-weight:800;text-decoration:none;padding:10px 12px;border-radius:var(--rf)}
 .top a.link:hover{background:var(--sunken)}
-@media (max-width:520px){ .top a.link{display:none} }
+@media (max-width:700px){ .top a.link{display:none} }
 
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;
@@ -118,6 +118,31 @@ h1,h2,h3{line-height:1.12;letter-spacing:-.02em;font-weight:800;text-wrap:balanc
 .fine{font-size:.75rem;color:var(--on-night-2);font-weight:600;text-align:center}
 @media (min-width:880px){
   .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;padding:52px 48px 44px;gap:32px}
+}
+
+.join{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:20px;font-weight:800;font-size:.9375rem}
+.join label{color:var(--on-night-2)}
+.join input{
+  width:128px;min-height:48px;padding:6px 16px;border-radius:var(--rf);border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);
+  color:#fff;font:inherit;font-size:1.0625rem;letter-spacing:.12em;
+}
+.join input::placeholder{color:rgba(255,255,255,.6);letter-spacing:.02em}
+.shelves>li>div{height:100%;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:var(--r3);background:var(--sunken)}
+.own{
+  display:grid;gap:20px;padding:28px 20px;border-radius:var(--r3);color:#fff;
+  background:radial-gradient(120% 90% at 0% 100%,var(--night-2),transparent 60%),var(--night);
+}
+.own .eyebrow{color:var(--on-night-2)}
+.own h2{font-size:clamp(1.5rem,4vw,2.25rem);margin:6px 0 10px}
+.own p{color:var(--on-night-2);max-width:56ch}
+.own ul{list-style:none;display:grid;gap:12px}
+.own li{padding:14px 16px;border-radius:var(--r2);background:rgba(255,255,255,.08);color:var(--on-night-2);font-size:.9375rem}
+.own li b{display:block;color:#fff;font-size:1.0625rem}
+.own .btn{justify-self:start}
+.own :focus-visible{outline-color:#fff}
+@media (min-width:880px){
+  .own{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:44px 48px;gap:20px 40px;align-items:center}
+  .own ul{grid-row:1 / span 2;grid-column:2}
 }
 
 /* What's coming ---------------------------------------------- */
@@ -220,44 +245,62 @@ main.wrap{display:flex;flex-direction:column;gap:44px;padding-bottom:40px}
     <span>Family Fun<small data-family hidden></small></span>
   </a>
   <a class="link" href="#games">Games</a>
-  <a class="link" href="#coming">What’s coming</a>
-  <a class="btn" href="platform.html">Play together</a>
+  <a class="link" href="#together">Play together</a>
+  <a class="link" href="#own">For your family</a>
+  <a class="btn" href="platform.html">Enter</a>
 </header>
 
 <main class="wrap">
   <section class="hero" aria-labelledby="title">
     <div>
-      <p class="eyebrow">Games for the whole family, from 3&nbsp;to&nbsp;99</p>
+      <p class="eyebrow">A Christian family’s place to play, from 3&nbsp;to&nbsp;99</p>
       <h1 id="title">One family. Every time zone. <em>One game night.</em></h1>
-      <p class="lede">Thirty-one games to play around one table today. Next, a private place where grandparents, cousins and grandchildren play together from Africa to North America.</p>
+      <p class="lede">Games that teach the Bible and the Message of the hour, and a private place where grandparents, cousins and grandchildren play together from Lagos to London to Vancouver.</p>
       <div class="cta">
-        <a class="btn gold big" href="#games">Play a game now</a>
-        <a class="btn ghost big" href="platform.html">Preview the new platform <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn gold big" href="platform.html">Enter the family space <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn ghost big" href="#games">Play a game now</a>
       </div>
+      <form class="join" id="join">
+        <label for="code">Got a game code?</label>
+        <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="6 digits"/>
+        <button class="btn">Join</button>
+      </form>
       <blockquote class="opening">
         “Behold, how good and how pleasant it is for brethren to dwell together in unity!”
         <cite>Psalm 133:1</cite>
       </blockquote>
     </div>
     <div class="sky">
-      <canvas class="globe" id="globe" role="img" aria-label="A turning globe with lines joining family homes in Africa, Europe and North America, shaded to show where it is day and night right now"></canvas>
-      <ul class="clocks" id="clocks" aria-label="The time right now in each city"></ul>
-      <p class="fine">Live local times. Sample cities, to be replaced with your family’s.</p>
+      <canvas class="globe" id="globe" role="img" aria-label="A turning globe with lines joining family homes in Nigeria, Ghana, Britain, the United States and Canada, shaded to show where it is day and night right now"></canvas>
+      <ul class="clocks" id="clocks" aria-label="The time right now in each family home"></ul>
+      <p class="fine">Live local time in each family home.</p>
     </div>
   </section>
 
-  <section id="coming" aria-labelledby="coming-title">
+  <section id="together" aria-labelledby="together-title">
     <div class="sec-head">
-      <h2 class="label" id="coming-title">Coming next: play together <span class="pill">Preview</span></h2>
+      <h2 class="label" id="together-title">Play together, wherever you are <span class="pill">Preview</span></h2>
       <p class="sub">A working design prototype. Try it on your phone.</p>
     </div>
     <ul class="next">
       <li><a href="platform.html#/play"><span class="pic" style="--c:#fde3dc" aria-hidden="true">🎉</span><h3>Live quiz nights</h3>
-        <p>One person hosts, everyone joins with a six-digit code on their own phone. Fast, loud and fair on slow connections.</p><span class="more">Host a sample game →</span></a></li>
+        <p>One person hosts, everyone joins with a six-digit code on their own phone. Bible quizzes show the Scripture behind every answer.</p><span class="more">Host a sample game →</span></a></li>
       <li><a href="platform.html#/village"><span class="pic" style="--c:#dff2e3" aria-hidden="true">🏡</span><h3>The family village</h3>
         <p>A little shared world where every house is a real home. Walk over, knock, and see who is awake on the other side of the ocean.</p><span class="more">Take a walk →</span></a></li>
       <li><a href="platform.html#/studio"><span class="pic" style="--c:#fdf0cc" aria-hidden="true">🪄</span><h3>The studio</h3>
-        <p>Make your own quizzes about your own family, rename things and change the colours. Forms and buttons, never code.</p><span class="more">Build a quiz →</span></a></li>
+        <p>Write your own quizzes from the Bible and the Message, name your family and choose its colours. Forms and buttons, never code.</p><span class="more">Build a quiz →</span></a></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="shelves-title">
+    <div class="sec-head">
+      <h2 class="label" id="shelves-title">Three shelves, one purpose</h2>
+      <p class="sub">Everything here is meant to teach as well as entertain.</p>
+    </div>
+    <ul class="next shelves">
+      <li><div><span class="pic" style="--c:#e6e1fa" aria-hidden="true">📖</span><h3>The Bible</h3><p>Stories, characters and verses from Genesis to Revelation, with the reference beside every answer.</p></div></li>
+      <li><div><span class="pic" style="--c:#fdf0cc" aria-hidden="true">🕊️</span><h3>The Message</h3><p>The Message of the hour, written and approved by your own family’s content steward, each item with its sermon title, date and paragraph.</p></div></li>
+      <li><div><span class="pic" style="--c:#dff2e3" aria-hidden="true">🌍</span><h3>Learning</h3><p>Geography, science, numbers and history for curious minds, in the spirit of the family encyclopedia.</p></div></li>
     </ul>
   </section>
 
@@ -537,10 +580,24 @@ main.wrap{display:flex;flex-direction:column;gap:44px;padding-bottom:40px}
     </section>
     </div>
   </div>
+
+  <section id="own" class="own" aria-labelledby="own-title">
+    <div>
+      <p class="eyebrow">For your family too</p>
+      <h2 id="own-title">Your own Family Fun, at your own address</h2>
+      <p>Every family gets its own private copy: its own web address, its own homes and cities on the globe, its own relatives and its own approved content. Setting one up takes a short form, not a programmer.</p>
+    </div>
+    <ul>
+      <li><b>Yours alone</b>Nothing is shared between families, and there are no adverts or strangers.</li>
+      <li><b>Yours to shape</b>Name, colours, cities, game nights and quizzes are all set from simple screens.</li>
+      <li><b>Yours to keep</b>The family’s data lives on the family’s own server and can be backed up as one file.</li>
+    </ul>
+    <a class="btn gold" href="platform.html#/blueprint">See how it works</a>
+  </section>
 </main>
 <footer class="wrap foot">
   <div class="weave" aria-hidden="true"></div>
-  <p><span>Scores stay on this device. No accounts and no ads.</span><a href="platform.html#/blueprint">How the new platform would be built</a></p>
+  <p><span>Scores stay on this device. No accounts and no ads.</span><a href="platform.html#/blueprint">How the platform is being built</a></p>
 </footer>
 <script>
 /* ============================================================
@@ -662,6 +719,7 @@ function FFGlobe(cv, places, opts){
     }
     /* cities */
     ctx.font = '700 ' + (W < 340 ? 10 : 12) + 'px Nunito, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    const used = [];
     spots.forEach((sp, i) => {
       const q = rot(sp.v); if (q[2] <= .05) return;
       const x = cx + q[0] * R, y = cy - q[1] * R, pulse = still() ? .5 : (t * .7 + i * .3) % 1;
@@ -671,6 +729,8 @@ function FFGlobe(cv, places, opts){
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
       if (opts.labels !== false) {
         const tw = ctx.measureText(sp.p.name).width, left = q[0] < -.1 || x + 16 + tw > W, lx = left ? x - 10 - tw : x + 10;
+        if (used.some(u => lx - 5 < u[0] + u[2] && lx + tw + 5 > u[0] && y - 9 < u[1] + 18 && y + 9 > u[1])) return;
+        used.push([lx - 5, y - 9, tw + 10]);
         ctx.fillStyle = 'rgba(14,10,40,.72)'; ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(lx - 5, y - 9, tw + 10, 18, 9); else ctx.rect(lx - 5, y - 9, tw + 10, 18);
         ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(sp.p.name, lx, y + .5);
@@ -716,10 +776,11 @@ function FFGlobe(cv, places, opts){
 
   /* Sample cities for the globe and the clocks */
   const CITIES = [
-    { name: 'Lagos', lat: 6.45, lon: 3.4, tz: 'Africa/Lagos' }, { name: 'Nairobi', lat: -1.29, lon: 36.82, tz: 'Africa/Nairobi' },
-    { name: 'Johannesburg', lat: -26.2, lon: 28.05, tz: 'Africa/Johannesburg' }, { name: 'London', lat: 51.5, lon: -0.12, tz: 'Europe/London' },
-    { name: 'Toronto', lat: 43.65, lon: -79.38, tz: 'America/Toronto' }, { name: 'Houston', lat: 29.76, lon: -95.37, tz: 'America/Chicago' },
-    { name: 'Calgary', lat: 51.05, lon: -114.07, tz: 'America/Edmonton' }
+    { name: 'Lagos', lat: 6.45, lon: 3.4, tz: 'Africa/Lagos' }, { name: 'Abuja', lat: 9.06, lon: 7.49, tz: 'Africa/Lagos' },
+    { name: 'Accra', lat: 5.6, lon: -0.19, tz: 'Africa/Accra' }, { name: 'London', lat: 51.5, lon: -0.12, tz: 'Europe/London' },
+    { name: 'Manchester', lat: 53.48, lon: -2.24, tz: 'Europe/London' }, { name: 'Virginia', lat: 37.54, lon: -77.43, tz: 'America/New_York' },
+    { name: 'Maryland', lat: 39.29, lon: -76.61, tz: 'America/New_York' }, { name: 'Vancouver', lat: 49.28, lon: -123.12, tz: 'America/Vancouver' },
+    { name: 'Ibadan', lat: 7.38, lon: 3.95, tz: 'Africa/Lagos' }, { name: 'Epe', lat: 6.58, lon: 3.98, tz: 'Africa/Lagos' }
   ];
   FFGlobe(document.getElementById('globe'), CITIES, { still: lite }).start();
   const clocks = document.getElementById('clocks');
@@ -728,6 +789,13 @@ function FFGlobe(cv, places, opts){
   const spans = clocks.querySelectorAll('span');
   const tick = () => CITIES.forEach((c, i) => { const t = time(c.tz); if (spans[i].textContent !== t) spans[i].textContent = t; });
   tick(); setInterval(tick, 5000);
+  /* A game code typed here opens that game in the family space */
+  document.getElementById('join').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = document.getElementById('code').value.replace(/\D/g, '');
+    if (code.length < 4) { document.getElementById('code').focus(); return; }
+    location.href = 'platform.html#/join';
+  });
 
   const tiles = [...document.querySelectorAll('.game')];
   let going = false;

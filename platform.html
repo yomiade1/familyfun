@@ -254,7 +254,7 @@ button.chip:hover{border-color:var(--ink-3)}
 }
 .inp:focus-visible{border-color:var(--focus);outline-offset:0}
 .form{display:grid;gap:16px}
-@media (min-width:640px){ .form.cols{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)} }
+@media (min-width:640px){ .form.cols{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))} }
 .q{display:grid;gap:12px;border-left:6px solid var(--brand-2)}
 .q-top{display:flex;align-items:center;gap:10px}
 .q-top b{font-size:.8125rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
@@ -601,6 +601,7 @@ function FFGlobe(cv, places, opts){
     }
     /* cities */
     ctx.font = '700 ' + (W < 340 ? 10 : 12) + 'px Nunito, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    const used = [];
     spots.forEach((sp, i) => {
       const q = rot(sp.v); if (q[2] <= .05) return;
       const x = cx + q[0] * R, y = cy - q[1] * R, pulse = still() ? .5 : (t * .7 + i * .3) % 1;
@@ -610,6 +611,8 @@ function FFGlobe(cv, places, opts){
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
       if (opts.labels !== false) {
         const tw = ctx.measureText(sp.p.name).width, left = q[0] < -.1 || x + 16 + tw > W, lx = left ? x - 10 - tw : x + 10;
+        if (used.some(u => lx - 5 < u[0] + u[2] && lx + tw + 5 > u[0] && y - 9 < u[1] + 18 && y + 9 > u[1])) return;
+        used.push([lx - 5, y - 9, tw + 10]);
         ctx.fillStyle = 'rgba(14,10,40,.72)'; ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(lx - 5, y - 9, tw + 10, 18, 9); else ctx.rect(lx - 5, y - 9, tw + 10, 18);
         ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(sp.p.name, lx, y + .5);
@@ -652,59 +655,72 @@ function FFGlobe(cv, places, opts){
    admin screens, never in code.
    ============================================================ */
 const CITIES = {
-  lagos:   { name: 'Lagos',        lat: 6.45,  lon: 3.4,     tz: 'Africa/Lagos',        roof: '#d8432a' },
-  nairobi: { name: 'Nairobi',      lat: -1.29, lon: 36.82,   tz: 'Africa/Nairobi',      roof: '#17803f' },
-  joburg:  { name: 'Johannesburg', lat: -26.2, lon: 28.05,   tz: 'Africa/Johannesburg', roof: '#a42a86' },
-  london:  { name: 'London',       lat: 51.5,  lon: -0.12,   tz: 'Europe/London',       roof: '#2261c9' },
-  toronto: { name: 'Toronto',      lat: 43.65, lon: -79.38,  tz: 'America/Toronto',     roof: '#c93a22' },
-  houston: { name: 'Houston',      lat: 29.76, lon: -95.37,  tz: 'America/Chicago',     roof: '#e08a00' },
-  calgary: { name: 'Calgary',      lat: 51.05, lon: -114.07, tz: 'America/Edmonton',    roof: '#19a08f' }
+  lagos:      { name: 'Lagos',      lat: 6.45,  lon: 3.4,     tz: 'Africa/Lagos',      roof: '#d8432a' },
+  abuja:      { name: 'Abuja',      lat: 9.06,  lon: 7.49,    tz: 'Africa/Lagos',      roof: '#17803f' },
+  accra:      { name: 'Accra',      lat: 5.6,   lon: -0.19,   tz: 'Africa/Accra',      roof: '#a42a86' },
+  london:     { name: 'London',     lat: 51.5,  lon: -0.12,   tz: 'Europe/London',     roof: '#2261c9' },
+  manchester: { name: 'Manchester', lat: 53.48, lon: -2.24,   tz: 'Europe/London',     roof: '#7a4bc2' },
+  virginia:   { name: 'Virginia',   lat: 37.54, lon: -77.43,  tz: 'America/New_York',  roof: '#c93a22' },
+  maryland:   { name: 'Maryland',   lat: 39.29, lon: -76.61,  tz: 'America/New_York',  roof: '#e08a00' },
+  vancouver:  { name: 'Vancouver',  lat: 49.28, lon: -123.12, tz: 'America/Vancouver', roof: '#19a08f' },
+  ibadan:     { name: 'Ibadan',     lat: 7.38,  lon: 3.95,    tz: 'Africa/Lagos',      roof: '#b5651d' },
+  epe:        { name: 'Epe',        lat: 6.58,  lon: 3.98,    tz: 'Africa/Lagos',      roof: '#2f8f9d' }
 };
 const PEOPLE = [
-  { id: 'ruth',  name: 'Grandma Ruth', e: '🦉', city: 'lagos',   pts: 1840, skill: .8 },
-  { id: 'sam',   name: 'Grandpa Sam',  e: '🐘', city: 'lagos',   pts: 1610, skill: .75 },
-  { id: 'ada',   name: 'Auntie Ada',   e: '🦒', city: 'nairobi', pts: 1320, skill: .7 },
-  { id: 'tobi',  name: 'Uncle Tobi',   e: '🦁', city: 'joburg',  pts: 1490, skill: .7 },
-  { id: 'kemi',  name: 'Kemi',         e: '🦊', city: 'london',  pts: 2105, skill: .85, age: 14 },
-  { id: 'dayo',  name: 'Uncle Dayo',   e: '🐻', city: 'toronto', pts: 1275, skill: .65 },
-  { id: 'zara',  name: 'Zara',         e: '🦄', city: 'toronto', pts: 1980, skill: .7, age: 8 },
-  { id: 'ngozi', name: 'Auntie Ngozi', e: '🦜', city: 'houston', pts: 1730, skill: .8 },
-  { id: 'eli',   name: 'Eli',          e: '🐢', city: 'houston', pts: 940,  skill: .5, age: 6 },
-  { id: 'maya',  name: 'Maya',         e: '🐼', city: 'calgary', pts: 2040, skill: .8, age: 11 }
+  { id: 'ruth',  name: 'Grandma Ruth', e: '🦉', city: 'ibadan',     pts: 1840, skill: .8 },
+  { id: 'sam',   name: 'Grandpa Sam',  e: '🐘', city: 'epe',        pts: 1610, skill: .75 },
+  { id: 'ada',   name: 'Auntie Ada',   e: '🦒', city: 'abuja',      pts: 1320, skill: .7 },
+  { id: 'tobi',  name: 'Uncle Tobi',   e: '🦁', city: 'lagos',      pts: 1490, skill: .7 },
+  { id: 'kemi',  name: 'Kemi',         e: '🦊', city: 'london',     pts: 2105, skill: .85, age: 14 },
+  { id: 'dayo',  name: 'Uncle Dayo',   e: '🐻', city: 'manchester', pts: 1275, skill: .65 },
+  { id: 'zara',  name: 'Zara',         e: '🦄', city: 'maryland',   pts: 1980, skill: .7, age: 8 },
+  { id: 'ngozi', name: 'Auntie Ngozi', e: '🦜', city: 'virginia',   pts: 1730, skill: .8 },
+  { id: 'eli',   name: 'Eli',          e: '🐢', city: 'vancouver',  pts: 940,  skill: .5, age: 6 },
+  { id: 'maya',  name: 'Maya',         e: '🐼', city: 'accra',      pts: 2040, skill: .8, age: 11 }
 ];
+/* Every pack sits on a shelf: the Bible, the Message, or general learning.
+   Bible and Message questions carry the reference they come from. */
+const SHELVES = { bible: 'The Bible', message: 'The Message', learning: 'Learning' };
 const PACKS = [
-  { id: 'africa', title: 'Around Africa', e: '🌍', c: '#17803f', by: 'Family Fun', time: 15, desc: 'Rivers, capitals and mountains from Cairo to the Cape.', qs: [
+  { id: 'bible', shelf: 'bible', title: 'Bible Heroes', e: '📖', c: '#2a1c66', by: 'Family Fun', time: 15, desc: 'Noah, Daniel, David and friends. Great for mixed ages.', qs: [
+    { q: 'Who built the ark?', a: ['Moses', 'Noah', 'Abraham', 'Peter'], c: 1, ref: 'Genesis 6:13-14' },
+    { q: 'Who was thrown into the lions’ den?', a: ['Daniel', 'Jonah', 'Samson', 'Paul'], c: 0, ref: 'Daniel 6:16' },
+    { q: 'Who defeated the giant Goliath?', a: ['Saul', 'Joshua', 'Solomon', 'David'], c: 3, ref: '1 Samuel 17:49-50' },
+    { q: 'How many disciples did Jesus choose?', a: ['7', '10', '12', '40'], c: 2, ref: 'Luke 6:13' },
+    { q: 'Who was swallowed by a great fish?', a: ['Jonah', 'Noah', 'Elijah', 'Peter'], c: 0, ref: 'Jonah 1:17' },
+    { q: 'Who led the Israelites out of Egypt?', a: ['Joseph', 'Moses', 'Aaron', 'David'], c: 1, ref: 'Exodus 14:21-22' }
+  ] },
+  { id: 'genesis', shelf: 'bible', title: 'In the Beginning', e: '🌅', c: '#7a4bc2', by: 'Family Fun', time: 15, desc: 'Five questions from the book of Genesis.', qs: [
+    { q: 'On which day did God rest from His work?', a: ['The fifth', 'The sixth', 'The seventh', 'The first'], c: 2, ref: 'Genesis 2:2' },
+    { q: 'Who was the first man God made?', a: ['Adam', 'Noah', 'Abel', 'Seth'], c: 0, ref: 'Genesis 2:7' },
+    { q: 'What did God set in the cloud as the token of His covenant with Noah?', a: ['A star', 'A dove', 'A flame', 'A bow'], c: 3, ref: 'Genesis 9:13' },
+    { q: 'Who was the son God promised to Abraham and Sarah?', a: ['Ishmael', 'Isaac', 'Jacob', 'Esau'], c: 1, ref: 'Genesis 21:1-3' },
+    { q: 'How many sons did Jacob have?', a: ['12', '7', '10', '3'], c: 0, ref: 'Genesis 35:22' }
+  ] },
+  { id: 'africa', shelf: 'learning', title: 'Around Africa', e: '🌍', c: '#17803f', by: 'Family Fun', time: 15, desc: 'Rivers, capitals and mountains from Cairo to the Cape.', qs: [
     { q: 'Which is the longest river in Africa?', a: ['Congo', 'Nile', 'Niger', 'Zambezi'], c: 1 },
     { q: 'Mount Kilimanjaro is in which country?', a: ['Tanzania', 'Uganda', 'Ethiopia', 'Ghana'], c: 0 },
     { q: 'Which African country has the most people?', a: ['Egypt', 'South Africa', 'Nigeria', 'Kenya'], c: 2 },
     { q: 'What is the capital city of Ghana?', a: ['Kumasi', 'Lagos', 'Nairobi', 'Accra'], c: 3 },
     { q: 'Which desert covers much of North Africa?', a: ['Sahara', 'Kalahari', 'Namib', 'Gobi'], c: 0 },
-    { q: 'Which is the largest country in Africa by area?', a: ['Nigeria', 'Kenya', 'Algeria', 'Ghana'], c: 2 }
+    { q: 'What is the capital city of Nigeria?', a: ['Lagos', 'Ibadan', 'Abuja', 'Kano'], c: 2 }
   ] },
-  { id: 'bible', title: 'Bible Heroes', e: '📖', c: '#2a1c66', by: 'Family Fun', time: 15, desc: 'Noah, Daniel, David and friends. Great for mixed ages.', qs: [
-    { q: 'Who built the ark?', a: ['Moses', 'Noah', 'Abraham', 'Peter'], c: 1 },
-    { q: 'Who was thrown into the lions’ den?', a: ['Daniel', 'Jonah', 'Samson', 'Paul'], c: 0 },
-    { q: 'Who defeated the giant Goliath?', a: ['Saul', 'Joshua', 'Solomon', 'David'], c: 3 },
-    { q: 'How many disciples did Jesus choose?', a: ['7', '10', '12', '40'], c: 2 },
-    { q: 'Who was swallowed by a great fish?', a: ['Jonah', 'Noah', 'Elijah', 'Peter'], c: 0 },
-    { q: 'Who led the Israelites out of Egypt?', a: ['Joseph', 'Moses', 'Aaron', 'David'], c: 1 }
-  ] },
-  { id: 'north', title: 'Maple Leaves and Lone Stars', e: '🍁', c: '#c93a22', by: 'Family Fun', time: 15, desc: 'Canada and the United States, for the cousins across the Atlantic.', qs: [
-    { q: 'What is the capital city of Canada?', a: ['Toronto', 'Vancouver', 'Ottawa', 'Montreal'], c: 2 },
-    { q: 'How many states are there in the United States?', a: ['48', '50', '51', '52'], c: 1 },
-    { q: 'Which leaf is on the Canadian flag?', a: ['Maple', 'Oak', 'Palm', 'Birch'], c: 0 },
-    { q: 'Niagara Falls sits on the border of Canada and which country?', a: ['Mexico', 'Greenland', 'Iceland', 'United States'], c: 3 },
-    { q: 'Which ocean lies between Africa and North America?', a: ['Pacific', 'Atlantic', 'Indian', 'Arctic'], c: 1 }
-  ] },
-  { id: 'maths', title: 'Quick Maths', e: '🔢', c: '#2261c9', by: 'Family Fun', time: 12, desc: 'Five fast sums. Grandparents welcome, calculators not.', qs: [
+  { id: 'maths', shelf: 'learning', title: 'Quick Maths', e: '🔢', c: '#2261c9', by: 'Family Fun', time: 12, desc: 'Five fast sums. Grandparents welcome, calculators not.', qs: [
     { q: '7 × 8 = ?', a: ['54', '56', '63', '48'], c: 1 },
     { q: '144 ÷ 12 = ?', a: ['12', '14', '11', '16'], c: 0 },
     { q: '15 + 27 = ?', a: ['32', '41', '43', '42'], c: 3 },
     { q: 'What is half of 90?', a: ['40', '50', '45', '35'], c: 2 },
     { q: '9 × 9 = ?', a: ['81', '72', '99', '89'], c: 0 }
+  ] },
+  { id: 'north', shelf: 'learning', title: 'Across the Atlantic', e: '🍁', c: '#c93a22', by: 'Family Fun', time: 15, desc: 'Canada, the United States and Britain, for cousins on both sides of the ocean.', qs: [
+    { q: 'What is the capital city of Canada?', a: ['Toronto', 'Vancouver', 'Ottawa', 'Montreal'], c: 2 },
+    { q: 'How many states are there in the United States?', a: ['48', '50', '51', '52'], c: 1 },
+    { q: 'Which leaf is on the Canadian flag?', a: ['Maple', 'Oak', 'Palm', 'Birch'], c: 0 },
+    { q: 'Which river flows through London?', a: ['Severn', 'Mersey', 'Tyne', 'Thames'], c: 3 },
+    { q: 'Which ocean lies between Africa and North America?', a: ['Pacific', 'Atlantic', 'Indian', 'Arctic'], c: 1 }
   ] }
 ];
-const TEMPLATE = { title: 'How well do you know our family?', e: '💛', time: 20, qs: [
+const TEMPLATE = { title: 'How well do you know our family?', shelf: 'learning', e: '💛', time: 20, qs: [
   { q: 'Who is the oldest person in our family?', a: ['', '', '', ''], c: 0 },
   { q: 'Which city did Grandma grow up in?', a: ['', '', '', ''], c: 0 },
   { q: 'What dish is always at our family celebrations?', a: ['', '', '', ''], c: 0 }
@@ -740,13 +756,13 @@ const S = Object.assign({ family: 'Our Family', accent: 'sunrise', night: '', li
 S.me = store.get('ff.me', null);
 let custom = store.get('ff.packs', []);
 if (!Array.isArray(custom)) custom = [];
-const allPacks = () => PACKS.concat(custom);
+const allPacks = () => custom.concat(PACKS);
 const saveS = () => store.set('ff.settings', { family: S.family, accent: S.accent, night: S.night, lite: S.lite, sound: S.sound });
 
 function nextNight(){
   if (S.night) { const d = new Date(S.night); if (d > Date.now()) return d; }
-  /* Saturdays at 16:00 UTC: early evening in Lagos, late morning in Toronto */
-  const d = new Date(); d.setUTCHours(16, 0, 0, 0);
+  /* Saturdays at 17:00 UTC: early evening in Lagos and London, midday in Virginia, morning in Vancouver */
+  const d = new Date(); d.setUTCHours(17, 0, 0, 0);
   let add = (6 - d.getUTCDay() + 7) % 7; if (!add && d <= Date.now()) add = 7;
   d.setUTCDate(d.getUTCDate() + add); return d;
 }
@@ -789,9 +805,12 @@ const VIEWS = {};
 function route(first){
   cleanup.splice(0).forEach(f => f());
   const key = location.hash.replace(/^#\/?/, '').split('?')[0];
-  const name = VIEWS[key] ? key : 'home';
+  let name = VIEWS[key] ? key : 'home';
+  /* A join link waits until we know who is playing */
+  if (name === 'join' && !S.me) { VIEWS.home($('#view')); tick(); return; }
   $$('.nav a, #bp-link').forEach(a => { if (a.getAttribute('href') === '#/' + name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   VIEWS[name]($('#view'));
+  if (name === 'join') name = 'home';
   document.title = name.charAt(0).toUpperCase() + name.slice(1) + ' · ' + (S.family || 'Our Family') + ' · Family Fun';
   tick(); scrollTo(0, 0);
   if (first !== true) $('#view').focus({ preventScroll: true });
@@ -814,7 +833,7 @@ const packCard = (p, mine) => `
     <div class="in">
       <h3>${esc(p.title)}</h3>
       <p>${esc(p.desc || 'Made in the Studio by ' + (p.by || 'the family') + '.')}</p>
-      <span class="tag">${p.qs.length} question${p.qs.length === 1 ? '' : 's'} · about ${Math.max(1, Math.round(p.qs.length * (p.time + 9) / 60))} min</span>
+      <span class="tag">${esc(SHELVES[p.shelf] || 'Learning')} · ${p.qs.length} question${p.qs.length === 1 ? '' : 's'} · about ${Math.max(1, Math.round(p.qs.length * (p.time + 9) / 60))} min</span>
       <div class="acts">
         <button class="btn sm" data-act="host" data-id="${esc(p.id)}">Host live${ic('i-go')}</button>
         ${mine ? `<button class="btn sm plain" data-act="edit" data-id="${esc(p.id)}">Edit</button><button class="btn sm plain" data-act="del" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">${ic('i-bin')}</button>` : ''}
@@ -854,9 +873,9 @@ VIEWS.home = el => {
     <section class="card" aria-labelledby="mo">
       <div class="sec-h" style="margin-bottom:4px"><h2 id="mo">Family moments</h2><span class="sample">sample activity</span></div>
       <ul class="feed">
-        <li><span class="av" aria-hidden="true">🦊</span><span><b>Kemi</b> won Around Africa with a 6-answer streak</span><time>2 h ago</time></li>
-        <li><span class="av" aria-hidden="true">🦄</span><span><b>Zara</b> made a new quiz: “Things Grandpa says”</span><time>Yesterday</time></li>
-        <li><span class="av" aria-hidden="true">🦉</span><span><b>Grandma Ruth</b> left a note at the Calgary house</span><time>Yesterday</time></li>
+        <li><span class="av" aria-hidden="true">🦊</span><span><b>Kemi</b> won Bible Heroes with a 6-answer streak</span><time>2 h ago</time></li>
+        <li><span class="av" aria-hidden="true">🦄</span><span><b>Zara</b> made a new quiz: “The Parables of Jesus”</span><time>Yesterday</time></li>
+        <li><span class="av" aria-hidden="true">🦉</span><span><b>Grandma Ruth</b> left a note at the Vancouver house</span><time>Yesterday</time></li>
         <li><span class="av" aria-hidden="true">🐢</span><span><b>Eli</b> earned the Early Bird badge</span><time>Tue</time></li>
       </ul>
     </section>
@@ -872,7 +891,7 @@ VIEWS.home = el => {
 
   <section aria-labelledby="jb">
     <div class="sec-h"><h2 id="jb">Start a live game</h2><a href="#/play" class="muted" style="font-weight:800">See all games</a></div>
-    <ul class="grid">${allPacks().slice(0, 4).map(p => packCard(p)).join('')}</ul>
+    <ul class="grid">${PACKS.slice(0, 4).map(p => packCard(p)).join('')}</ul>
   </section>`;
   const g = FFGlobe($('#globe'), Object.values(CITIES), { still: S.lite, lon: -30 });
   g.start(); cleanup.push(() => g.stop());
@@ -881,14 +900,29 @@ VIEWS.home = el => {
 /* ============================================================
    PLAY
    ============================================================ */
+/* Arriving from the home page with a code: straight into that game */
+VIEWS.join = el => {
+  VIEWS.home(el);
+  history.replaceState(null, '', '#/home');
+  if (S.me) lobby(pick(PACKS.slice(0, 2)), pick(PEOPLE.filter(p => p.id !== S.me && awake(p)).concat(PEOPLE.filter(p => p.id !== S.me).slice(0, 1))).id);
+};
 VIEWS.play = el => {
   el.innerHTML = `
   <header><p class="eyebrow">Play</p><h1 style="font-size:clamp(1.75rem,5vw,2.5rem)">Pick a game, share the code</h1>
     <p class="muted" style="max-width:60ch">Live games run on everyone’s own phone at once, wherever they are. One person hosts, the rest join with a six-digit code.</p></header>
   <section aria-labelledby="lv">
-    <div class="sec-h"><h2 id="lv">Live quiz games</h2><span class="tag live">Play together</span></div>
+    <div class="sec-h"><h2 id="lv">The Bible and the Message</h2><span class="tag live">Play together</span></div>
     <ul class="grid">
-      ${custom.map(p => packCard(p, true)).join('')}${PACKS.map(p => packCard(p)).join('')}
+      ${allPacks().filter(p => p.shelf === 'bible' || p.shelf === 'message').map(p => packCard(p, custom.includes(p))).join('')}
+      <li class="card pack dash"><span style="font-size:2.5rem" aria-hidden="true">🕊️</span><h3>Message of the Hour packs</h3>
+        <p class="muted" style="font-size:.875rem">Added by your family’s content steward. Every question carries its sermon title, date and paragraph, and nothing appears until the steward approves it.</p>
+        <a class="btn sm plain" href="#/studio">Add one in the Studio</a></li>
+    </ul>
+  </section>
+  <section aria-labelledby="lw">
+    <div class="sec-h"><h2 id="lw">Learn about the world</h2><p>Geography, numbers, science and history, encyclopedia-style</p></div>
+    <ul class="grid">
+      ${allPacks().filter(p => p.shelf !== 'bible' && p.shelf !== 'message').map(p => packCard(p, custom.includes(p))).join('')}
       <li class="card pack dash"><span style="font-size:2.5rem" aria-hidden="true">💛</span><h3>How well do you know our family?</h3>
         <p class="muted" style="font-size:.875rem">A starter quiz with the questions written. You add your family’s answers.</p>
         <button class="btn sm plain" data-act="template">Open in the Studio</button></li>
@@ -1030,12 +1064,13 @@ function reveal(el){
     pl.score += pl.gain;
   });
   const me = G.players.find(pl => pl.p.id === S.me), ok = me.gain > 0, right = c.opts.find(o => o.i === q.c);
-  const msg = ok ? 'Correct! Plus ' + me.gain + ' points' : (c.mine ? 'Not this time' : 'Time’s up') + '. The answer was ' + (right ? right.t : '');
+  const msg = (ok ? 'Correct! Plus ' + me.gain + ' points' : (c.mine ? 'Not this time' : 'Time’s up') + '. The answer was ' + (right ? right.t : '')) + (q.ref ? '. ' + q.ref : '');
   setStage(`
     <div class="g-top"><span>${G.qi + 1} / ${G.pack.qs.length}</span></div>
     <div class="qtext">${esc(q.q)}</div>
     <div class="result ${ok ? 'ok' : 'no'}">${ok ? ic('i-check') + 'Correct! +' + me.gain : (c.mine ? 'Not this time' : 'Time’s up')}${ok && me.streak > 1 ? ' · 🔥 ' + me.streak + ' in a row' : ''}</div>
     <ul class="answers">${answersHTML(c, true)}</ul>
+    ${q.ref ? `<p class="note">📖 ${esc(q.ref)}</p>` : ''}
     <button class="btn gold big" data-act="board" id="go">Scoreboard${ic('i-go')}</button>`, msg);
   if (ok) chord([523, 659, 784]); else tone(196, .3, 'sawtooth', 0, .04);
   $('#go').focus();
@@ -1108,7 +1143,7 @@ function confetti(){
    A small shared world: every home is a real household, and the
    lights are on wherever it is evening.
    ============================================================ */
-const SPOTS = { hall: [500, 300], calgary: [165, 165], toronto: [385, 110], london: [640, 112], nairobi: [860, 195], joburg: [850, 430], lagos: [610, 468], houston: [150, 410] };
+const SPOTS = { hall: [500, 285], vancouver: [120, 175], maryland: [320, 112], virginia: [130, 405], london: [565, 108], manchester: [775, 120], abuja: [890, 245], ibadan: [870, 440], epe: [690, 465], lagos: [495, 470], accra: [300, 462] };
 VIEWS.village = el => {
   const house = (k) => {
     const c = CITIES[k], [x, y] = SPOTS[k], night = isNight(c.tz), who = PEOPLE.filter(p => p.city === k).map(p => p.name).join(' and ');
@@ -1127,12 +1162,12 @@ VIEWS.village = el => {
   <div class="scene-wrap" tabindex="0" role="group" aria-label="The village, scrolls sideways on small screens">
     <svg class="scene" id="scene" viewBox="0 0 1000 600" role="application" aria-label="Family village. Use the arrow keys to walk, or choose a place below.">
       <rect width="1000" height="600" fill="#9fd68a"/>
-      <g fill="#8fcc79"><circle cx="90" cy="560" r="120"/><circle cx="930" cy="40" r="110"/><circle cx="300" cy="260" r="70"/><circle cx="760" cy="330" r="80"/></g>
-      <ellipse cx="335" cy="478" rx="92" ry="46" fill="#5db4e6" stroke="#fff" stroke-opacity=".6" stroke-width="4"/>
-      <g fill="none" stroke="#ecd9a8" stroke-width="26" stroke-linecap="round">${Object.keys(CITIES).map(k => `<path d="M500 350 ${SPOTS[k][0]} ${SPOTS[k][1] + 44}"/>`).join('')}</g>
-      ${[[60, 290], [275, 215], [745, 215], [960, 330], [735, 555], [470, 570], [55, 70], [955, 560], [515, 165], [245, 565]].map(t => tree(t[0], t[1])).join('')}
+      <g fill="#8fcc79"><circle cx="90" cy="560" r="120"/><circle cx="930" cy="40" r="110"/><circle cx="700" cy="330" r="80"/></g>
+      <ellipse cx="300" cy="335" rx="72" ry="30" fill="#5db4e6" stroke="#fff" stroke-opacity=".6" stroke-width="4"/>
+      <g fill="none" stroke="#ecd9a8" stroke-width="26" stroke-linecap="round">${Object.keys(CITIES).map(k => `<path d="M500 335 ${SPOTS[k][0]} ${SPOTS[k][1] + 44}"/>`).join('')}</g>
+      ${[[45, 300], [50, 60], [440, 60], [668, 62], [965, 150], [960, 575], [590, 580], [400, 585], [215, 570], [740, 300]].map(t => tree(t[0], t[1])).join('')}
       ${Object.keys(CITIES).map(house).join('')}
-      <g class="bld" data-b="hall" tabindex="0" role="button" aria-label="The Game Hall, where live games start" transform="translate(500 300)">
+      <g class="bld" data-b="hall" tabindex="0" role="button" aria-label="The Game Hall, where live games start" transform="translate(500 285)">
         <ellipse cy="52" rx="92" ry="15" fill="rgba(0,0,0,.14)"/><rect class="ring" x="-70" y="-22" width="140" height="74" rx="8" fill="#2a1c66" stroke="#171034" stroke-width="2"/>
         <path d="M-84-18 0-70 84-18Z" fill="#f4b21f" stroke="#171034" stroke-width="2" stroke-linejoin="round"/><path d="M0-70v-26" stroke="#171034" stroke-width="3"/><path d="M0-96l24 8-24 8z" fill="#ff6b4a"/>
         <rect x="-16" y="12" width="32" height="40" rx="6" fill="#f4b21f"/><text y="2" text-anchor="middle" font-size="18" fill="#fff">GAME HALL</text></g>
@@ -1145,7 +1180,7 @@ VIEWS.village = el => {
   const svg = $('#scene'), folk = $('#folk'), NS = 'http://www.w3.org/2000/svg';
   const door = k => [SPOTS[k][0] + (k === 'hall' ? 0 : 0), SPOTS[k][1] + (k === 'hall' ? 78 : 58)];
   const actors = PEOPLE.filter(p => p.id === me.id || awake(p)).map(p => {
-    const isMe = p.id === me.id, d = isMe ? [500, 430] : door(p.city);
+    const isMe = p.id === me.id, d = isMe ? [600, 400] : door(p.city);
     const g = document.createElementNS(NS, 'g');
     g.innerHTML = `<circle r="${isMe ? 21 : 18}" fill="#fff" stroke="${isMe ? '#f4b21f' : '#171034'}" stroke-width="${isMe ? 5 : 2}"/><text class="emo">${p.e}</text><text class="who-t" y="${isMe ? 38 : 33}">${isMe ? 'You' : esc(p.name)}</text><text class="bub" y="-26"></text>`;
     folk.append(g);
@@ -1208,10 +1243,10 @@ VIEWS.village = el => {
 /* ============================================================
    STUDIO
    ============================================================ */
-const blankQ = () => ({ q: '', a: ['', '', '', ''], c: 0 });
+const blankQ = () => ({ q: '', a: ['', '', '', ''], c: 0, ref: '' });
 let draft = null, studioTab = 'build';
-const newDraft = () => ({ id: '', title: '', e: '🎲', time: 15, qs: [blankQ()] });
-const COVERS = ['🎲', '💛', '🌍', '📖', '🎵', '⚽', '🍲', '🚀', '🦁', '🎂'];
+const newDraft = () => ({ id: '', title: '', shelf: 'bible', e: '📖', time: 15, qs: [blankQ()] });
+const COVERS = ['📖', '🕊️', '🌅', '🎲', '💛', '🌍', '🎵', '🔬', '🦁', '🎂'];
 const ACCENTS = { sunrise: ['Sunrise', '#d8432a', '#f4b21f'], savanna: ['Savanna', '#1c7c4a', '#f4b21f'], ocean: ['Ocean', '#2261c9', '#19b3a6'], berry: ['Berry', '#a42a86', '#f08a3c'] };
 
 VIEWS.studio = el => {
@@ -1226,13 +1261,15 @@ VIEWS.studio = el => {
         <label><span class="sh s${i}" aria-hidden="true">${ic('s' + i, 'fill')}</span>
           <input type="text" data-f="a" data-i="${i}" maxlength="60" placeholder="Answer ${i + 1}${i > 1 ? ' (optional)' : ''}" aria-label="Answer ${i + 1}" value="${esc(t)}"/>
           <input type="radio" name="c${n}" data-f="c" data-i="${i}" ${q.c === i ? 'checked' : ''} aria-label="Answer ${i + 1} is correct" title="Correct answer"/></label>`).join('')}</div>
+      <label class="field"><span>Where it comes from (optional)</span><input class="inp" data-f="ref" maxlength="90" placeholder="A Scripture, or a sermon title, date and paragraph" value="${esc(q.ref || '')}"/></label>
     </fieldset>`;
   const panes = {
     build: () => `
-      <p class="muted" style="max-width:62ch">Anyone in the family can make a game: type the questions, tick the right answers, press save. It appears in Play for everyone straight away.</p>
+      <p class="muted" style="max-width:62ch">Anyone in the family can make a game: type the questions, tick the right answers, say where each one comes from, press save. On the real platform a Bible or Message quiz waits for the family’s content steward to approve it before everyone sees it.</p>
       <form class="form" data-form="quiz" novalidate>
         <div class="form cols">
-          <label class="field"><span>Quiz name</span><input class="inp" data-f="title" maxlength="50" placeholder="For example: Things Grandpa says" value="${esc(draft.title)}"/></label>
+          <label class="field"><span>Quiz name</span><input class="inp" data-f="title" maxlength="50" placeholder="For example: The Parables of Jesus" value="${esc(draft.title)}"/></label>
+          <label class="field"><span>Shelf</span><select class="inp" data-f="shelf">${Object.keys(SHELVES).map(k => `<option value="${k}" ${draft.shelf === k ? 'selected' : ''}>${SHELVES[k]}</option>`).join('')}</select></label>
           <label class="field"><span>Picture</span><select class="inp" data-f="e">${COVERS.map(c => `<option ${draft.e === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
           <label class="field"><span>Seconds per question</span><select class="inp" data-f="time">${[10, 15, 20, 30].map(s => `<option ${draft.time === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
         </div>
@@ -1271,6 +1308,8 @@ function readDraft(e){
   const box = t.closest('[data-q]'), q = box ? draft.qs[+box.dataset.q] : null;
   if (f === 'title') draft.title = t.value;
   else if (f === 'e') draft.e = t.value;
+  else if (f === 'shelf') draft.shelf = t.value;
+  else if (q && f === 'ref') q.ref = t.value;
   else if (f === 'time') draft.time = +t.value;
   else if (q && f === 'q') q.q = t.value;
   else if (q && f === 'a') q.a[+t.dataset.i] = t.value;
@@ -1285,8 +1324,8 @@ function saveDraft(){
     if (filled < 2) return err('Question ' + (n + 1) + ' needs at least two answers.');
     if (!q.a[q.c].trim()) return err('Question ' + (n + 1) + ': the answer marked correct is empty.');
   }
-  const pack = { id: draft.id || 'my' + Date.now(), title: draft.title.trim(), e: draft.e, time: draft.time, c: ACCENTS[S.accent][1], by: P(S.me).name,
-    qs: draft.qs.map(q => ({ q: q.q.trim(), a: q.a.map(a => a.trim()), c: q.c })) };
+  const pack = { id: draft.id || 'my' + Date.now(), title: draft.title.trim(), shelf: SHELVES[draft.shelf] ? draft.shelf : 'learning', e: draft.e, time: draft.time, c: ACCENTS[S.accent][1], by: P(S.me).name,
+    qs: draft.qs.map(q => ({ q: q.q.trim(), a: q.a.map(a => a.trim()), c: q.c, ref: (q.ref || '').trim() })) };
   custom = custom.filter(p => p.id !== pack.id); custom.unshift(pack); store.set('ff.packs', custom);
   draft = null; toast('Saved. “' + pack.title + '” is ready to play.'); chord([523, 784]);
   location.hash = '#/play';
@@ -1343,7 +1382,7 @@ VIEWS.blueprint = el => {
   <section aria-labelledby="bp-a" class="card"><div class="sec-h"><h2 id="bp-a">The recommended setup</h2></div>
     <div class="flow">
       <div><b>Phones and tablets</b>Plain web pages. Installable, and the games already downloaded keep working offline.</div><span class="arr" aria-hidden="true">→</span>
-      <div><b>Cloudflare, free tier</b>Keeps copies of pages close to Lagos, London and Toronto alike.</div><span class="arr" aria-hidden="true">→</span>
+      <div><b>Cloudflare, free tier</b>Keeps copies of pages close to Lagos, London and Vancouver alike.</div><span class="arr" aria-hidden="true">→</span>
       <div><b>Your Coolify server</b>Laravel app, Reverb live connection, a database, nightly backups.</div><span class="arr" aria-hidden="true">→</span>
       <div><b>Admin screens</b>Add relatives, write quizzes, set game night. Forms, not code.</div>
     </div>
@@ -1360,7 +1399,10 @@ VIEWS.blueprint = el => {
   <section aria-labelledby="bp-s" class="card"><div class="sec-h"><h2 id="bp-s">${ic('i-lock')} Safe for children by design</h2></div>
     <ul class="plain-list"><li>Invite only. No public sign-up, no strangers, no adverts.</li><li>Children have profiles under a parent’s account, with a picture to tap rather than a password.</li><li>Children send reactions and ready-made phrases rather than open chat. Adults can post notes.</li><li>The family’s data stays on the family’s own server.</li></ul>
   </section>
-  <section aria-labelledby="bp-p"><div class="sec-h"><h2 id="bp-p">In four steps</h2></div>
+  <section aria-labelledby="bp-f" class="card"><div class="sec-h"><h2 id="bp-f">One install per family</h2></div>
+    <ul class="plain-list"><li>Each family gets its own copy, its own database and its own web address. Nothing is shared between families.</li><li>A first-run setup screen asks for the family name, colours, homes and cities. No code and no files to edit.</li><li>Three shelves of games: the Bible, the Message of the Hour, and general learning. Every Bible and Message item records where it comes from.</li><li>A content steward in each family approves Bible and Message content before anyone else sees it.</li></ul>
+  </section>
+  <section aria-labelledby="bp-p"><div class="sec-h"><h2 id="bp-p">In four stages</h2><p>The full milestone plan is in docs/BUILD-PLAN.md</p></div>
     <ol class="steps">
       <li class="card"><h3>Foundations</h3><ul><li>Laravel on Coolify</li><li>Invitations and profiles</li><li>Existing 31 games moved over</li><li>Scores saved to your account</li></ul></li>
       <li class="card"><h3>Play together</h3><ul><li>Live quiz with join codes</li><li>The Studio quiz builder</li><li>Reactions</li></ul></li>
@@ -1431,7 +1473,7 @@ document.addEventListener('submit', e => {
   if (k === 'join') {
     const code = $('#code').value.replace(/\D/g, '');
     if (code.length < 4) { toast('Type the code your host shared. Any six digits work in this prototype.'); $('#code').focus(); return; }
-    lobby(pick(PACKS), pick(PEOPLE.filter(p => p.id !== S.me && awake(p)).concat(PEOPLE.filter(p => p.id !== S.me).slice(0, 1))).id);
+    lobby(pick(PACKS.slice(0, 2)), pick(PEOPLE.filter(p => p.id !== S.me && awake(p)).concat(PEOPLE.filter(p => p.id !== S.me).slice(0, 1))).id);
   }
 });
 document.addEventListener('input', e => {
