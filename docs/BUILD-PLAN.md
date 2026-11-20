@@ -67,13 +67,17 @@ running a command. All of it is done on screens.
 
 ### Content rules (binding on every milestone)
 
-1. Agents never write Message content. No sermon quotes, paraphrases, summaries
-   or doctrinal statements are authored, generated or seeded by an agent. The
-   Message shelf ships empty and is filled by stewards through the product.
+1. Agents never write Message content. No paraphrases, summaries, doctrinal
+   statements, or questions about the Message are authored, generated or chosen
+   by an agent, and no Message packs or articles are seeded. The Message shelf
+   ships empty and is filled by stewards through the product. Sermon text
+   appears on the platform only as word-for-word quotation taken from the
+   approved sources in section 2, always with its reference. Agents build the
+   tools that import and quote that text; they do not select or edit it.
 2. Every `bible` item must carry a Scripture reference (book, chapter, verse).
-   Every `message` item must carry a sermon reference: title, date, and
-   paragraph or place where known. The interface must not allow publishing
-   without them.
+   Every `message` item must carry a sermon reference chosen from the sermon
+   catalogue (its code, title and date) and a paragraph number. The interface
+   must not allow publishing without them.
 3. `bible` and `message` items are visible to the family only after a steward
    approves them. `learning` items made by an adult publish immediately; items
    made by a child need their guardian's or a steward's approval.
@@ -108,6 +112,7 @@ stop and report instead of working around it.
 | Deployment | One Docker image running web, Reverb, queue worker and scheduler under a process supervisor, plus a `docker-compose.yml` that Coolify can deploy. Persistent volume for the database and uploads. |
 | Existing games | Kept as the self-contained pages they are, served from `public/classic/`. They are not rewritten. |
 | Tests | Pest for PHP. Playwright for browser smoke tests. GitHub Actions runs both. |
+| Message sources | Approved by the owner on 2026-11-20: The Table (`table.branham.org`) for stewards to look things up, and the JSON sermon library at `github.com/philipatosam/bro-william-branham-sermon-library` as the platform's data source. The library holds 1,206 sermons as one file each (`id` such as `47-0412`, `title`, `meta.date`, `meta.location`, `meta.building`, and numbered `paragraphs`). It is licensed CC BY-NC 4.0 and credits Voice of God Recordings as the origin of the text. Pin the exact commit used in `docs/DECISIONS.md`. |
 | Licence | Not yet chosen by the owner (see open questions). Do not add a licence file until told. |
 
 ### Budgets (enforced by automated tests from Milestone 2)
@@ -178,6 +183,8 @@ Table names are fixed; add columns as milestones need them.
 | `games` | Catalogue entry: slug, title, description, shelf, type (`classic`, `quiz`, `article`), minimum age, players text, published flag, path for classics | 4 |
 | `packs` | A quiz: title, shelf, cover, seconds per question, author, status (`draft`, `pending`, `approved`, `rejected`), approved-by, starter flag | 5 |
 | `questions` | Belongs to a pack: text, up to four answers, correct index, reference fields, order | 5 |
+| `sermons` | Catalogue from the sermon library: code, title, date as written, parsed date, location, building | 5 |
+| `sermon_paragraphs` | Optional full text: sermon, paragraph number, text. Empty unless the steward installs the library text | 5 |
 | `live_games` | Code, pack, host, state, current question, started-at for the current question | 6 |
 | `live_players` | Person in a live game: score, streak, connected flag | 6 |
 | `live_answers` | Player, question, choice, elapsed milliseconds, points | 6 |
@@ -188,8 +195,26 @@ Table names are fixed; add columns as milestones need them.
 | `articles` | Discover entry: title, shelf, topic, body, reference fields, status, approved-by | 10 |
 
 Reference fields on `questions` and `articles`: `ref_scripture` (text, for
-example "Daniel 6:16"), `ref_sermon_title`, `ref_sermon_date`,
-`ref_sermon_place`, `ref_paragraph`.
+example "Daniel 6:16"), `sermon_id`, `ref_paragraph` (number), and `quote`
+(optional word-for-word text of that paragraph or part of it).
+
+### The sermon library
+
+- The catalogue (code, title, date, location, building for every sermon) is
+  small and is seeded on every install from a copy of the library's metadata
+  kept in this repository under `database/data/`, with the library's licence
+  and credits beside it.
+- The full text is about 100 MB and is not bundled. A steward installs it from
+  the steward screens, either by uploading the library archive or by a
+  one-time download of the pinned commit made by the server. It is stored in
+  `sermon_paragraphs` with a full-text index. The platform works without it.
+- Quotation is always exact. A quote is stored as a copy of the paragraph text
+  (or a continuous part of it) at the time of quoting, and is shown with the
+  sermon title, code and paragraph number. The interface offers no way to
+  alter quoted text other than choosing where it starts and ends.
+- A Credits page, linked from every page footer, names Voice of God
+  Recordings, the sermon library and its CC BY-NC 4.0 licence, the
+  branham-player golden dataset, and the King James Version.
 
 ### Live quiz protocol
 
@@ -378,10 +403,17 @@ go through the steward.
 - Studio screen as in the prototype: quiz name, shelf, cover, seconds per
   question, questions with two to four answers and one correct answer, and
   "where it comes from". Autosaves drafts. Works on a phone.
+- `sermons` and `sermon_paragraphs` tables, the catalogue seeder, and the
+  steward screen that installs or removes the full text, as described under
+  "The sermon library" in section 4. Add the Credits page.
 - Reference rules enforced on the server as well as the form: a Bible question
-  needs a Scripture reference; a Message question needs a sermon title and
-  date. A structured Scripture picker (book, chapter, verse) is provided; the
-  sermon fields are free text.
+  needs a Scripture reference; a Message question needs a sermon and a
+  paragraph number. A structured Scripture picker (book, chapter, verse) is
+  provided. A sermon picker searches the catalogue by title, year or code;
+  when the full text is installed it shows the chosen paragraph, lets the
+  author search the text, and offers "quote this" to attach the exact words.
+  Adults and stewards also see a plain link to The Table for looking things
+  up; it opens in a new tab and nothing is fetched from it.
 - Review queue for stewards: see pending packs, approve, or return with a note.
   Editing an approved Bible or Message pack sends it back to pending. Status
   rules for Learning packs follow content rule 3.
@@ -401,7 +433,13 @@ go through the steward.
   reference, by form or by direct request.
 - A child's Learning pack needs approval; an adult's does not.
 - Export then import reproduces the pack and sets the right status.
-- A test asserts the seeder creates no Message content.
+- A test asserts the seeders create no Message packs, questions or articles,
+  and that the catalogue seeder creates sermon records but no paragraph text.
+- Installing the library text from a small fixture archive makes paragraphs
+  searchable; a quoted paragraph is stored exactly, byte for byte, and shows
+  with its title, code and paragraph number in practice mode.
+- A Message question cannot be saved with a sermon that is not in the
+  catalogue.
 
 **Not in this milestone.** Live multiplayer, images or audio in questions.
 
@@ -544,6 +582,8 @@ with a quiz, in the spirit of the encyclopedias families used to own.
 - Starter Learning articles seeded: at least twenty across geography, science,
   numbers, history and language, each factual, each with a linked quiz. Bible
   starter articles follow content rule 4. No Message articles are seeded.
+- Message articles use the same sermon picker and exact-quotation rules as
+  Message questions.
 
 **Acceptance.**
 - Journey test: adult writes a Learning article with a quiz; it appears in
@@ -633,7 +673,8 @@ automatic updates.
 ## 6. After 1.0 (not scheduled)
 
 Ideas kept here so they are not lost and not built early: team mode for live
-quizzes; memory-verse of the week with gentle spaced practice; family history
+quizzes; a sermon reader and search for the installed library text;
+memory-verse of the week with gentle spaced practice; family history
 recordings by grandparents; printable activity sheets; a second language;
 decorating houses in the Village; a simple game-template builder beyond
 quizzes; an optional console for the owner to see the health of every family
@@ -649,6 +690,6 @@ otherwise.
 | Licence: open source, source-available, or private? | No licence file; private. | 12 |
 | Product name for other families: keep "Family Fun"? | Keep it; the family name is shown beside it. | 2, 12 |
 | Should plain games with no teaching purpose (for example Connect Four) stay? | Stay on the Learning shelf until decided. | 4 |
-| Permission and sourcing for quoting sermon text | Stewards enter text themselves; the platform stores references and bundles no sermon text. | 5, 10 |
+| The sermon library is licensed for non-commercial use (CC BY-NC 4.0). Will families ever be charged for Family Fun or for setting it up? | Assume no charge. If that changes, stop and ask before shipping anything that includes the library. | 5, 12 |
 | Is the league wanted for young children? | On, with a steward switch to hide it. | 8 |
 | Should a family be able to have more than one steward approve Message content before it shows? | One approval is enough. | 5 |
