@@ -4,6 +4,18 @@ Static family games. Open `index.html` directly or serve the website over HTTP.
 The games require no packages, server, database, or environment variables.
 Nunito is hosted locally under `assets/fonts/`, including its SIL Open Font License.
 
+## Platform prototype
+
+`platform.html` is a design prototype of Family Fun as a private place for one
+family to play together across continents: profiles, live quiz nights with join
+codes, a shared village, a no-code Studio and a family league. Like the games it
+is one self-contained page with no packages or network calls, so it opens
+straight from the folder. The relatives, scores and other players in it are
+simulated on the device; its Blueprint screen describes how the real platform
+would be built (Laravel, Reverb and Filament on a Coolify server). A family name
+and colours chosen in its Studio are saved in the browser and also appear on the
+home page.
+
 ## Cloudflare Pages
 
 For step-by-step setup, live checks, and troubleshooting, see the

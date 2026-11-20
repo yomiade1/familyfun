@@ -4,128 +4,151 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
+<meta name="theme-color" content="#171034"/>
 <title>Family Fun</title>
-<meta name="description" content="Bible games, learning games and classics for the whole family, from 3 to 99."/>
+<meta name="description" content="Bible games, learning games and classics for the whole family, from 3 to 99, and a preview of a private place to play together across continents."/>
 <!-- Local font is an enhancement; the system stack renders while it loads. -->
 <link href="assets/fonts/nunito.css" rel="stylesheet" media="print" onload="this.media='all'"/>
 <style>
 /* ============================================================
-   TOKENS
-   The neutral system every game in the collection shares.
+   FAMILY FUN — HOME PAGE
+   Self-contained like every page in the collection: no build
+   step, no libraries, and it opens straight from the folder.
    ============================================================ */
 :root{
-  --ff: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
-  --r1:8px; --r2:12px; --r3:18px; --rf:999px;
-
-  --bg:#f4f3f1;
-  --surface:#ffffff;
-  --sunken:#eceae6;
-  --line:#e2dfda;
-  --line-strong:#cfcbc4;
-  --ink:#17161a;
-  --ink-2:#5e5b57;
-  /* Darker than the other pages' #8a8680 so the small labels reach 4.5:1 */
-  --ink-3:#6f6b65;
-  --focus:#2563c9;
-  /* A tile while it is pressed or opening */
-  --press:#eceae6;
-  --lift:0 8px 22px -10px rgba(23,22,26,.28);
-
-  --wood:#96653f;
-  --wood-deep:#6f4629;
-  --wood-pale:#d4ae86;
-  --sea:#4a8fcb;
-
-  --navy:#1f3a5f;
-  --gold:#a8741a;
-  --card:#fbf5e8;
-  --t1:#2d6ca8;
-  --t2:#a8741a;
-  --t1-soft:#e3eef9;
-  --t2-soft:#fcf1d2;
-  --ref:#f2c14e;
-  --ref-edge:#b8862b;
-  --ref-ink:#1f3a5f;
-
-  --dur:160ms;
-  --ease:cubic-bezier(.2,0,0,1);
+  --ff:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --bg:#fbf6ee; --surface:#ffffff; --sunken:#f3ebdf; --line:#eadfce; --line-strong:#d6c8b2;
+  --ink:#1d1733; --ink-2:#5a5370; --ink-3:#6e6782; --focus:#2261c9;
+  --press:#f3ebdf; --lift:0 14px 28px -14px rgba(29,23,51,.4);
+  --night:#171034; --night-2:#2a1c66; --on-night-2:#cfc8ee;
+  --brand:#d8432a; --brand-2:#f4b21f; --brand-text:#c23a22;
+  --r1:10px; --r2:16px; --r3:24px; --rf:999px;
+  --dur:180ms; --ease:cubic-bezier(.2,0,0,1);
+  /* The little pictures on the game tiles */
+  --wood:#96653f; --wood-deep:#6f4629; --wood-pale:#d4ae86; --sea:#4a8fcb;
+  --navy:#1f3a5f; --gold:#a8741a; --card:#fbf5e8; --t1:#2d6ca8; --t2:#a8741a;
+  --t1-soft:#e3eef9; --t2-soft:#fcf1d2; --ref:#f2c14e; --ref-edge:#b8862b; --ref-ink:#1f3a5f;
+  --globe-sea:#1d2f7a; --globe-sea-2:#3a67c9; --globe-land:#f4c95d; --globe-dot:#ff6b4a;
+  --globe-glow:rgba(120,150,255,.32); --globe-arc:rgba(255,255,255,.55);
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#35353b; --line-strong:#3d3d44;
-    --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#8c8983; --focus:#7fa8f0;
-    --press:#26262b; --lift:0 8px 22px -10px rgba(0,0,0,.7);
+:root[data-accent="savanna"]{--brand:#1c7c4a;--brand-text:#17693e}
+:root[data-accent="ocean"]{--brand:#2261c9;--brand-text:#1d55b3;--brand-2:#19b3a6}
+:root[data-accent="berry"]{--brand:#a42a86;--brand-text:#932477;--brand-2:#f08a3c}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#110c26; --surface:#1c1538; --sunken:#150f2e; --line:#30275a; --line-strong:#463a7c;
+    --ink:#f4f0ff; --ink-2:#b9b0d6; --ink-3:#9d94bd; --focus:#8fb4ff;
+    --press:#261d4a; --lift:0 14px 28px -14px rgba(0,0,0,.8);
+    --night:#0c081f; --night-2:#241858; --brand-text:#ff9d87;
     --wood:#7a5334; --wood-deep:#553722; --wood-pale:#684a31; --sea:#3f7fb8;
     --navy:#a9c3e6; --gold:#dcab4f; --card:#1e1a15; --t1:#6ea5de; --t2:#dcab4f;
     --t1-soft:#15253a; --t2-soft:#2b2312; --ref:#d9a93c; --ref-edge:#e8c46a; --ref-ink:#14213a;
     color-scheme:dark;
   }
+  :root[data-accent="savanna"]{--brand-text:#6fd39a}
+  :root[data-accent="ocean"]{--brand-text:#8fb4ff}
+  :root[data-accent="berry"]{--brand-text:#f09ad8}
 }
-:root[data-theme="dark"]{
-  --bg:#121214; --surface:#1b1b1e; --sunken:#111113; --line:#35353b; --line-strong:#3d3d44;
-  --ink:#f2f1ee; --ink-2:#a5a29c; --ink-3:#8c8983; --focus:#7fa8f0;
-  --press:#26262b; --lift:0 8px 22px -10px rgba(0,0,0,.7);
-  --wood:#7a5334; --wood-deep:#553722; --wood-pale:#684a31; --sea:#3f7fb8;
-  --navy:#a9c3e6; --gold:#dcab4f; --card:#1e1a15; --t1:#6ea5de; --t2:#dcab4f;
-  --t1-soft:#15253a; --t2-soft:#2b2312; --ref:#d9a93c; --ref-edge:#e8c46a; --ref-ink:#14213a;
-  color-scheme:dark;
-}
-
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-
-html,body{height:100%}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{
-  font-family:var(--ff);
-  background:var(--bg);
-  color:var(--ink);
-  font-size:15px;line-height:1.5;
-  -webkit-font-smoothing:antialiased;
-  -webkit-tap-highlight-color:transparent;
+  font-family:var(--ff);background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
 }
+a{color:inherit}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
 :focus{outline:none}
-:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:var(--r1)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:var(--r1)}
+.nw{white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:9;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:var(--r1);font-weight:800}
+.skip:focus{top:12px}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 16px}
+.weave{height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--brand-2) 0 18px,var(--brand) 18px 28px,#2a1c66 28px 46px,#19a08f 46px 56px)}
 
-/* ============================================================
-   PAGE
-   ============================================================ */
-.page{min-height:100%;display:flex;justify-content:center;padding:var(--s7) var(--s4) var(--s6)}
-.wrap{width:100%;max-width:560px;display:flex;flex-direction:column;gap:var(--s6)}
+/* Top bar ---------------------------------------------------- */
+.top{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1875rem;letter-spacing:-.02em;text-decoration:none;margin-right:auto;min-width:0}
+.brand svg{width:38px;height:38px;flex:none}
+.brand small{display:block;font-size:.6875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);line-height:1.1}
+.top a.link{font-weight:800;text-decoration:none;padding:10px 12px;border-radius:var(--rf)}
+.top a.link:hover{background:var(--sunken)}
+@media (max-width:520px){ .top a.link{display:none} }
 
-.masthead h1{font-size:clamp(2.125rem,10vw,2.875rem);font-weight:800;letter-spacing:-.025em;line-height:1.05}
-.lede{margin-top:var(--s2);font-size:1rem;color:var(--ink-2);max-width:38ch}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;
+  border-radius:var(--rf);border:2px solid transparent;font-weight:800;font-size:1rem;text-decoration:none;
+  background:var(--brand);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.22);
+  transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 5px 0 rgba(0,0,0,.22)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.btn.gold{background:var(--brand-2);color:#2b1d00}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor;box-shadow:none}
+.btn.big{min-height:56px;padding:12px 28px;font-size:1.0625rem}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Hero ------------------------------------------------------- */
+.hero{
+  position:relative;overflow:hidden;color:#fff;border-radius:var(--r3);padding:28px 20px 24px;display:grid;gap:22px;
+  background:
+    radial-gradient(1px 1px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 28% 68%,#fff 50%,transparent 51%),
+    radial-gradient(1px 1px at 44% 14%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 58% 86%,#fff 50%,transparent 51%),
+    radial-gradient(1px 1px at 78% 8%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 94% 72%,#fff 50%,transparent 51%),
+    radial-gradient(120% 90% at 85% 0%,var(--night-2),transparent 60%),var(--night);
+}
+.hero :focus-visible{outline-color:#fff}
+.eyebrow{font-size:.75rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.hero .eyebrow{color:var(--on-night-2)}
+.hero h1{font-size:clamp(2.25rem,8.4vw,4.25rem);letter-spacing:-.035em;line-height:1.02;margin:10px 0 14px}
+.hero h1 em{font-style:normal;color:var(--brand-2)}
+.lede{font-size:clamp(1rem,2.2vw,1.1875rem);color:var(--on-night-2);max-width:46ch}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .opening{
-  margin-top:var(--s4);max-width:44ch;
-  padding-left:var(--s3);border-left:2px solid var(--line-strong);
-  font-size:.9375rem;font-style:italic;font-weight:600;line-height:1.55;color:var(--ink-2);
+  margin-top:24px;max-width:46ch;padding-left:14px;border-left:3px solid var(--brand-2);
+  font-size:.9375rem;font-style:italic;font-weight:600;line-height:1.55;color:var(--on-night-2);
 }
-.opening cite{display:block;margin-top:var(--s1);font-size:.8125rem;font-style:normal;font-weight:700;color:var(--ink-3)}
-
-.label{
-  font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--ink-3);margin-bottom:var(--s3);
+.opening cite{display:block;margin-top:2px;font-size:.8125rem;font-style:normal;font-weight:800;color:#fff}
+.sky{display:grid;justify-items:center;gap:10px;min-width:0}
+.globe{width:100%;max-width:440px;aspect-ratio:1;touch-action:pan-y;cursor:grab}
+.clocks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none}
+.clocks li{display:inline-flex;gap:6px;padding:4px 12px;border-radius:var(--rf);background:rgba(255,255,255,.12);font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums}
+.clocks b{font-weight:800}
+.fine{font-size:.75rem;color:var(--on-night-2);font-weight:600;text-align:center}
+@media (min-width:880px){
+  .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;padding:52px 48px 44px;gap:32px}
 }
 
-/* Learning games and Classics: stacked like the other sections until there's room for one row */
-.duo{display:flex;flex-direction:column;gap:inherit}
+/* What's coming ---------------------------------------------- */
+main.wrap{display:flex;flex-direction:column;gap:44px;padding-bottom:40px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:14px}
+.label{font-size:1.5rem}
+.sub{color:var(--ink-2);max-width:60ch}
+.next{display:grid;gap:14px;list-style:none}
+@media (min-width:760px){ .next{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.next a{
+  height:100%;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:var(--r3);text-decoration:none;
+  background:var(--surface);border:1px solid var(--line);
+  transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.next .pic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:1.75rem;background:var(--c);margin-bottom:4px}
+.next h3{font-size:1.25rem}
+.next p{color:var(--ink-2);font-size:.9375rem;flex:1}
+.next .more{font-weight:800;color:var(--brand-text);font-size:.9375rem}
+.pill{display:inline-block;padding:2px 10px;border-radius:var(--rf);background:var(--brand-2);color:#2b1d00;font-size:.6875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle}
 
 /* Game list -------------------------------------------------- */
-.games{list-style:none;display:flex;flex-direction:column;gap:var(--s3)}
+.games{list-style:none;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.games>li{display:flex}
 .game{
-  display:flex;align-items:center;gap:var(--s4);
-  padding:var(--s3) var(--s4) var(--s3) var(--s3);
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);
-  color:inherit;text-decoration:none;
-  touch-action:manipulation;
-  transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease),
-             box-shadow var(--dur) var(--ease),background-color var(--dur) var(--ease);
+  flex:1;display:flex;align-items:center;gap:16px;padding:12px 16px 12px 12px;
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;color:inherit;text-decoration:none;touch-action:manipulation;
+  transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),background-color var(--dur) var(--ease);
 }
 /* Pressed, and held that way while the game opens, so a tap on a tablet clearly registers */
 .game:active,.game.is-going{background:var(--press);border-color:var(--ink-3);transform:scale(.985);box-shadow:none}
-.game:focus-visible{border-radius:var(--r3)}
-
+.game:focus-visible{border-radius:20px}
 .art{width:64px;height:64px;flex:none;border-radius:14px;background:var(--sunken);overflow:hidden}
 .art svg{display:block;width:100%;height:100%}
 .art .board{fill:var(--surface);stroke:var(--line-strong);stroke-width:1}
@@ -151,120 +174,94 @@ body{
 .art .c-refink{fill:var(--ref-ink)}
 .art .l-flask{fill:none;stroke:var(--navy);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .art .l-shackle{fill:none;stroke:var(--gold);stroke-width:2.6;stroke-linecap:round}
-
 .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.name{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);font-size:1.0625rem;font-weight:800;line-height:1.25}
-.new{
-  padding:2px 8px;border-radius:var(--rf);background:var(--ink);color:var(--bg);
-  font-size:.625rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
-}
+.name{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:1.0625rem;font-weight:800;line-height:1.25}
+.new{padding:2px 8px;border-radius:var(--rf);background:var(--ink);color:var(--bg);font-size:.625rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .desc{font-size:.875rem;line-height:1.45;color:var(--ink-2)}
-.nw{white-space:nowrap}
 .meta{margin-top:2px;font-size:.75rem;font-weight:700;letter-spacing:.02em;color:var(--ink-3)}
 .go{width:20px;height:20px;flex:none;color:var(--ink-3);transition:transform var(--dur) var(--ease),color var(--dur) var(--ease)}
 .game.is-going .go{transform:translateX(3px);color:var(--ink)}
-
 /* Mouse and trackpad only, so a tapped tile on a tablet doesn't stay lit */
 @media (hover:hover){
-  .game:hover{border-color:var(--ink-3);box-shadow:var(--lift);transform:translateY(-2px)}
+  .game:hover,.next a:hover{border-color:var(--ink-3);box-shadow:var(--lift);transform:translateY(-3px)}
   .game:hover .go{transform:translateX(3px);color:var(--ink)}
   .game:hover:active{transform:scale(.985);box-shadow:none}
 }
-
-/* Section heading, with the number-key tip beside it on computers */
-.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:var(--s4);margin-bottom:var(--s3)}
-.sec-head .label{margin-bottom:0}
 .kbd-hint{display:none;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
 .kbd-hint kbd{
-  display:inline-block;min-width:1.6em;padding:0 4px;border-radius:4px;text-align:center;
-  font-family:var(--ff);font-size:.75rem;font-weight:800;color:var(--ink);
-  background:var(--surface);border:1px solid var(--line-strong);border-bottom-width:2px;
+  display:inline-block;min-width:1.6em;padding:0 4px;border-radius:4px;text-align:center;font-family:var(--ff);font-size:.75rem;font-weight:800;
+  color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-bottom-width:2px;
 }
 @media (hover:hover) and (pointer:fine){ .keys-on .kbd-hint{display:block} }
-
-.foot{border-top:1px solid var(--line);padding-top:var(--s4);font-size:.8125rem;font-weight:600;color:var(--ink-3)}
-
-@media (max-width:380px){
-  .page{padding-top:var(--s6)}
-  .game{gap:var(--s3)}
-  .art{width:56px;height:56px}
-}
-
-/* ============================================================
-   TABLETS AND COMPUTERS
-   Every rule needs a tall enough screen too, so landscape phones
-   (844x390, 932x430) keep the phone layout above.
-   ============================================================ */
-/* Portrait tablets: a wider column and larger type */
-@media (min-width:700px) and (min-height:500px){
-  .page{padding:clamp(24px,5vh,56px) var(--s6) var(--s6)}
-  .wrap{max-width:720px}
-  .masthead h1{font-size:clamp(3rem,1.5rem + 4vw,4rem)}
-  .lede{font-size:1.125rem;max-width:46ch}
-  .opening{font-size:1.0625rem;max-width:52ch}
-  .opening cite{font-size:.875rem}
-  .label{font-size:.875rem}
-  .game{padding:14px 20px 14px 14px;gap:20px}
-  .art{width:76px;height:76px;border-radius:16px}
-  .name{font-size:1.25rem}
-  .new{font-size:.6875rem}
-  .desc{font-size:1rem;text-wrap:pretty}
-  .meta{font-size:.8125rem}
-  .go{width:24px;height:24px}
-  .foot{font-size:.875rem}
-}
-/* Landscape tablets and computers (from about 960x500): the heading in two parts and the
-   games in a two-column grid. Spacing and type follow the screen height, which decides how
-   many games fit without scrolling. */
-@media (min-width:960px) and (min-height:500px){
-  .page{padding:clamp(16px,3vh,48px) clamp(20px,2.6vw,48px) var(--s6)}
-  .wrap{max-width:1400px;gap:clamp(16px,2.6vh,32px)}
-  .masthead{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);column-gap:var(--s7);align-items:end}
-  .masthead h1{grid-column:1;font-size:clamp(2.875rem,.5rem + 5.6vh,4.25rem)}
-  .masthead .lede{grid-column:1;max-width:none;text-wrap:balance}
-  .masthead .opening{grid-column:2;grid-row:1 / span 2;align-self:end;margin-top:0;max-width:44ch}
-  .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vh,16px)}
-  .games>li{display:flex}
-  .game{flex:1;padding:clamp(10px,1.6vh,16px) 16px;padding-left:12px;gap:16px}
-  .name{font-size:clamp(1.25rem,.6rem + 1.4vh,1.5rem)}
-  .desc{font-size:clamp(1rem,.55rem + .9vh,1.125rem)}
-  /* The whole tile is plainly a button here; the arrow comes back when there is room */
-  .go{display:none}
-}
-@media (min-width:1280px) and (min-height:500px){
-  .game{padding-right:20px;gap:20px}
-  .go{display:block}
-  /* Learning games and Classics share one row: three age groups, then Connect Four */
-  .duo{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);column-gap:clamp(10px,1.6vh,16px)}
+.duo{display:grid;gap:44px}
+@media (min-width:1080px){
+  .duo{grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:12px}
   .duo .games{grid-template-columns:minmax(0,1fr)}
   .duo .games.three{grid-template-columns:repeat(3,minmax(0,1fr))}
   .duo .go{display:none}
 }
-/* Tall screens: bigger pictures and labels for reading from the sofa */
-@media (min-width:960px) and (min-height:900px){
-  .art{width:84px;height:84px;border-radius:18px}
-  .meta{font-size:.875rem}
-  .label,.kbd-hint{font-size:.9375rem}
-}
+@media (max-width:380px){ .game{gap:12px} .art{width:56px;height:56px} }
 
-@media (prefers-reduced-motion: reduce){
+.foot{display:grid;gap:14px;padding-top:8px;padding-bottom:36px;font-size:.875rem;font-weight:600;color:var(--ink-3)}
+.foot p{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms !important}
-  .game:active,.game.is-going,.game:hover,.game:hover:active{transform:none}
+  .game:active,.game.is-going,.game:hover,.game:hover:active,.next a:hover{transform:none}
 }
 </style>
 </head>
 <body>
-<main class="page">
-  <div class="wrap">
-    <header class="masthead">
-      <h1>Family Fun</h1>
-      <p class="lede">Games for the whole family, from 3&nbsp;to&nbsp;99. Pick one and pass the device around.</p>
+<a class="skip" href="#games">Skip to the games</a>
+<header class="wrap top">
+  <a class="brand" href="index.html" aria-label="Family Fun home">
+    <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect width="40" height="40" rx="12" fill="#171034"/><circle cx="20" cy="20" r="11" fill="#3a67c9"/><path d="M14 13c3-1 6 0 6 3s-3 3-2 6 4 3 3 6c-4 1-8-1-9-5s0-8 2-10z" fill="#f4c95d"/><path d="M9.5 24a11 11 0 0 1 21 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4"/><circle cx="29" cy="11" r="4" fill="#ff6b4a" stroke="#171034" stroke-width="2"/></svg>
+    <span>Family Fun<small data-family hidden></small></span>
+  </a>
+  <a class="link" href="#games">Games</a>
+  <a class="link" href="#coming">What’s coming</a>
+  <a class="btn" href="platform.html">Play together</a>
+</header>
+
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <p class="eyebrow">Games for the whole family, from 3&nbsp;to&nbsp;99</p>
+      <h1 id="title">One family. Every time zone. <em>One game night.</em></h1>
+      <p class="lede">Thirty-one games to play around one table today. Next, a private place where grandparents, cousins and grandchildren play together from Africa to North America.</p>
+      <div class="cta">
+        <a class="btn gold big" href="#games">Play a game now</a>
+        <a class="btn ghost big" href="platform.html">Preview the new platform <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
       <blockquote class="opening">
         “Behold, how good and how pleasant it is for brethren to dwell together in unity!”
         <cite>Psalm 133:1</cite>
       </blockquote>
-    </header>
+    </div>
+    <div class="sky">
+      <canvas class="globe" id="globe" role="img" aria-label="A turning globe with lines joining family homes in Africa, Europe and North America, shaded to show where it is day and night right now"></canvas>
+      <ul class="clocks" id="clocks" aria-label="The time right now in each city"></ul>
+      <p class="fine">Live local times. Sample cities, to be replaced with your family’s.</p>
+    </div>
+  </section>
 
+  <section id="coming" aria-labelledby="coming-title">
+    <div class="sec-head">
+      <h2 class="label" id="coming-title">Coming next: play together <span class="pill">Preview</span></h2>
+      <p class="sub">A working design prototype. Try it on your phone.</p>
+    </div>
+    <ul class="next">
+      <li><a href="platform.html#/play"><span class="pic" style="--c:#fde3dc" aria-hidden="true">🎉</span><h3>Live quiz nights</h3>
+        <p>One person hosts, everyone joins with a six-digit code on their own phone. Fast, loud and fair on slow connections.</p><span class="more">Host a sample game →</span></a></li>
+      <li><a href="platform.html#/village"><span class="pic" style="--c:#dff2e3" aria-hidden="true">🏡</span><h3>The family village</h3>
+        <p>A little shared world where every house is a real home. Walk over, knock, and see who is awake on the other side of the ocean.</p><span class="more">Take a walk →</span></a></li>
+      <li><a href="platform.html#/studio"><span class="pic" style="--c:#fdf0cc" aria-hidden="true">🪄</span><h3>The studio</h3>
+        <p>Make your own quizzes about your own family, rename things and change the colours. Forms and buttons, never code.</p><span class="more">Build a quiz →</span></a></li>
+    </ul>
+  </section>
+
+  <div id="games" style="display:contents">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
         <path id="star" d="M0-2.9L.7-.97 2.76-.9 1.14.37 1.7 2.35 0 1.2-1.7 2.35-1.14.37-2.76-.9-.7-.97Z" fill="#fff"/>
@@ -539,13 +536,199 @@ body{
       </ul>
     </section>
     </div>
-
-    <p class="foot">Scores stay on this device. No accounts and no ads.</p>
   </div>
 </main>
+<footer class="wrap foot">
+  <div class="weave" aria-hidden="true"></div>
+  <p><span>Scores stay on this device. No accounts and no ads.</span><a href="platform.html#/blueprint">How the new platform would be built</a></p>
+</footer>
 <script>
+/* ============================================================
+   THE GLOBE
+   A small canvas globe: rough continents, the family's cities,
+   arcs between them and a soft day-and-night shade from the real
+   position of the sun. No images and no libraries.
+   ============================================================ */
+function FFGlobe(cv, places, opts){
+  opts = opts || {};
+  const ctx = cv.getContext('2d'), D = Math.PI / 180;
+  /* Coastlines as lon,lat pairs. Deliberately rough: a few hundred bytes each. */
+  const LAND = [
+    [-17,21,-17.5,14.7,-15,11,-13,8.5,-8,4.5,-4,5,1,6,4,6.3,7,4.3,9.5,4,9,1,10,-2,12,-5,13.5,-9,12,-15,12,-18,14.5,-23,16,-29,18.3,-34,20,-34.8,26,-34,31,-29.5,33,-25.5,35.5,-23.5,35,-20,40.5,-15,40.5,-10.5,39,-6,41.5,-1.5,48,5,51.2,11.8,44,11.3,43,12.5,39.5,15.5,37,21,35,24,32.5,30,32,31.3,25,31.8,20,31,19,30.3,15,32.4,10.5,33.8,10.2,37,3,36.8,-2,35.2,-5.8,35.8,-9.5,31,-13,27.7],
+    [-9.3,38.7,-8.8,43.2,-1.8,43.4,-1.2,46,-4.7,48.4,1.6,50.9,4,52,8.5,54,8.2,56.8,10.6,57.6,10.8,54.2,14,54,19,54.5,21,57,24,57.5,23.5,59.3,29,60,23,60,21.5,63,25,65.5,22,65.8,17.5,62,18.5,60,16.5,56.5,12.8,55.5,11,59,7,58,5,60,5,62,12,66,16,69,25,71,31,70,41,67,44,68,54,68.5,68,69,75,68,75,22,72,21,67,25,57,25.5,59.8,22.5,55,17,52,16,45,12.8,43.3,12.8,42.5,16.5,39,21,35,28,34.3,31.3,36,36,30.5,36.5,27.5,37,26.3,39.5,26,41,24,40.5,23,38,22.5,36.8,21,38,19.5,40.5,19.5,42,13.7,45.5,12.3,44.2,18.5,40.2,16,38,15.7,40,12.5,41.8,10.2,43.8,8.8,44.4,6,43.2,3.2,42.4,0,39.5,-0.5,38,-2,36.8,-5.4,36.1,-9,37],
+    [-5.5,50,1.3,51.2,1.7,52.7,0,53.6,-1.7,55.5,-2,57.6,-3.5,58.6,-5,58.5,-6,56.5,-4.8,54.8,-3,53.5,-4.5,53.2,-5,51.7,-3,51.4],
+    [-10,51.6,-6.2,52.2,-6,54,-7.5,55.2,-10,54.2],
+    [-24,65.5,-22,64,-18,63.4,-14,64.5,-15,66.2,-20,66],
+    [-45,60,-42,62,-33,67.5,-22,70,-20,75,-18,80,-30,83.5,-55,82.5,-70,78,-60,76,-54,70,-52,65,-49,61],
+    [-168,65.5,-162,70,-156,71.3,-141,69.6,-128,70,-115,68.5,-108,68,-95,68.5,-85,69.5,-82,67,-87,64,-94,61,-94.5,58.7,-92.5,57,-88,56.5,-82.5,55,-82,52.5,-79.5,51.5,-79,54.5,-76.5,56.5,-78,58.7,-77.5,62.4,-72,61.5,-65,60,-61.5,56.5,-56,52.5,-60,50,-66.5,50.2,-64.5,49,-65,47.5,-61,45.5,-66,43.5,-70,43.6,-70.7,41.8,-74,40.6,-75.5,37.5,-75.7,35.2,-81,31.5,-80,26.8,-80.5,25.2,-82,26,-82.8,29,-84.5,30,-89,30.2,-90,29,-94,29.5,-97.3,27.5,-97.7,22.5,-96,19,-94.5,18.2,-91,18.8,-90.3,21,-87,21.5,-88,16,-83.5,15.3,-83.5,11,-81.5,9,-79.5,9.5,-77.5,8.5,-78.5,7.2,-80.5,7.3,-83,8.3,-85.8,10,-87.5,13,-92,14.5,-96,15.7,-102,17.8,-105.5,20,-105.3,22.5,-106.5,24,-110,27.5,-113,31.3,-114.8,31.8,-112,27,-109.7,23,-112,25,-115.5,29.5,-117.2,32.6,-120.5,34.5,-124,40,-124.5,47.5,-128,51,-131,54.5,-135,58.5,-140,59.8,-148,60.5,-152,58.5,-158,56.5,-164,54.8,-160,58.5,-165.5,61,-164,63.5],
+    [-85,22,-80,23,-74.2,20.2,-77.5,19.9,-82,21.8],
+    [-77.5,8.5,-75,10.8,-71.5,12.3,-68,10.5,-62,10.7,-57,6,-51.5,4.5,-50,0,-44,-2.5,-37,-4.8,-35,-7.5,-39,-13.5,-39,-18,-41,-22,-48.5,-26,-52,-32,-57,-34.8,-57.5,-38,-62,-39,-65,-42.5,-67.5,-46,-66,-48,-69,-51.5,-68.5,-54.5,-72,-53.5,-75,-50,-73.5,-42,-73.5,-37,-71.5,-30,-70.3,-18.5,-76,-14,-81,-6,-80,-2.5,-80,0.5,-77.5,3.8],
+    [49.3,-12,50.4,-15.5,47.5,-24.8,44,-25,43.5,-21.5,44.5,-16.5]
+  ];
+  const vec = (lon, lat) => { const a = lon * D, b = lat * D, c = Math.cos(b); return [c * Math.sin(a), Math.sin(b), c * Math.cos(a)]; };
+  /* Extra points along each edge so coasts bend with the sphere */
+  const land = LAND.map(p => {
+    const out = [], n = p.length / 2;
+    for (let i = 0; i < n; i++) {
+      const x0 = p[i * 2], y0 = p[i * 2 + 1], x1 = p[(i + 1) % n * 2], y1 = p[(i + 1) % n * 2 + 1];
+      const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 4));
+      for (let s = 0; s < steps; s++) out.push(vec(x0 + (x1 - x0) * s / steps, y0 + (y1 - y0) * s / steps));
+    }
+    return out;
+  });
+  const spots = places.map(p => ({ p, v: vec(p.lon, p.lat) }));
+  /* Arcs: every city to the first one (the family's home base), lifted off the surface */
+  const arcs = [];
+  for (let i = 1; i < spots.length; i++) {
+    const a = spots[0].v, b = spots[i].v;
+    const w = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+    if (w < .08) continue;
+    const pts = [], N = 36;
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, s0 = Math.sin((1 - t) * w) / Math.sin(w), s1 = Math.sin(t * w) / Math.sin(w);
+      const lift = 1 + Math.sin(Math.PI * t) * Math.min(.34, w * .22);
+      pts.push([(a[0] * s0 + b[0] * s1) * lift, (a[1] * s0 + b[1] * s1) * lift, (a[2] * s0 + b[2] * s1) * lift]);
+    }
+    arcs.push({ pts, off: i * .37 });
+  }
+
+  let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = opts.lon == null ? -30 : opts.lon, lat0 = 18;
+  let raf = 0, running = false, held = 0, drag = null, seen = true, t0 = performance.now();
+  const still = () => !!opts.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = n => getComputedStyle(cv).getPropertyValue(n).trim();
+
+  function rot(v){
+    const l = lon0 * D, f = lat0 * D;
+    const x = v[0] * Math.cos(l) - v[2] * Math.sin(l), z1 = v[0] * Math.sin(l) + v[2] * Math.cos(l);
+    return [x, v[1] * Math.cos(f) - z1 * Math.sin(f), v[1] * Math.sin(f) + z1 * Math.cos(f)];
+  }
+  function size(){
+    const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height;
+    if (!W || !H) return;
+    cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    R = Math.min(W, H) / 2 * .8; cx = W / 2; cy = H / 2;
+    draw(performance.now());
+  }
+  function sun(){
+    const n = new Date(), day = (Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()) - Date.UTC(n.getUTCFullYear(), 0, 0)) / 864e5;
+    const h = n.getUTCHours() + n.getUTCMinutes() / 60;
+    return vec((12 - h) * 15, 23.44 * Math.sin(2 * Math.PI * (day - 81) / 365));
+  }
+  function draw(now){
+    if (!W) return;
+    const t = (now - t0) / 1000;
+    ctx.clearRect(0, 0, W, H);
+    /* glow, then the sea */
+    let g = ctx.createRadialGradient(cx, cy, R * .9, cx, cy, R * 1.28);
+    g.addColorStop(0, css('--globe-glow') || 'rgba(120,150,255,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.28, 0, 7); ctx.fill();
+    g = ctx.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R);
+    g.addColorStop(0, css('--globe-sea-2') || '#3a67c9'); g.addColorStop(1, css('--globe-sea') || '#1d2f7a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+    /* land; points round the back are pushed out to the rim */
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
+    ctx.fillStyle = css('--globe-land') || '#f4c95d';
+    for (const poly of land) {
+      let any = false; ctx.beginPath();
+      for (let i = 0; i < poly.length; i++) {
+        const q = rot(poly[i]); let x = q[0], y = q[1];
+        if (q[2] < 0) { const m = Math.hypot(x, y) || 1; x /= m; y /= m; } else any = true;
+        if (i) ctx.lineTo(cx + x * R, cy - y * R); else ctx.moveTo(cx + x * R, cy - y * R);
+      }
+      if (any) { ctx.closePath(); ctx.fill(); }
+    }
+    /* day and night, from where the sun really is right now */
+    const s = rot(sun()), m = Math.hypot(s[0], s[1]) || 1e-6, ux = s[0] / m, uy = s[1] / m;
+    const sh = ctx.createLinearGradient(cx - ux * R, cy + uy * R, cx + ux * R, cy - uy * R);
+    for (let i = 0; i <= 10; i++) {
+      const d = -1 + i / 5, lit = d * m + Math.sqrt(Math.max(0, 1 - d * d)) * s[2];
+      sh.addColorStop(i / 10, 'rgba(8,6,32,' + (Math.max(0, Math.min(1, .5 - lit * 2.2)) * .62).toFixed(3) + ')');
+    }
+    ctx.fillStyle = sh; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.restore();
+    /* arcs with a light running along each */
+    ctx.lineCap = 'round';
+    for (const a of arcs) {
+      const P = a.pts.map(rot), vis = P.map(q => q[2] > 0 || Math.hypot(q[0], q[1]) > 1);
+      ctx.strokeStyle = css('--globe-arc') || 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.4; ctx.beginPath();
+      for (let i = 1; i < P.length; i++) if (vis[i] && vis[i - 1]) { ctx.moveTo(cx + P[i - 1][0] * R, cy - P[i - 1][1] * R); ctx.lineTo(cx + P[i][0] * R, cy - P[i][1] * R); }
+      ctx.stroke();
+      if (!still()) {
+        const i = Math.floor(((t * .16 + a.off) % 1) * (P.length - 1));
+        if (vis[i]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + P[i][0] * R, cy - P[i][1] * R, 2.6, 0, 7); ctx.fill(); }
+      }
+    }
+    /* cities */
+    ctx.font = '700 ' + (W < 340 ? 10 : 12) + 'px Nunito, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    spots.forEach((sp, i) => {
+      const q = rot(sp.v); if (q[2] <= .05) return;
+      const x = cx + q[0] * R, y = cy - q[1] * R, pulse = still() ? .5 : (t * .7 + i * .3) % 1;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (1 - pulse) * .7 + ')'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, 4 + pulse * 9, 0, 7); ctx.stroke();
+      ctx.fillStyle = css('--globe-dot') || '#ff6b4a'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+      if (opts.labels !== false) {
+        const tw = ctx.measureText(sp.p.name).width, left = q[0] < -.1 || x + 16 + tw > W, lx = left ? x - 10 - tw : x + 10;
+        ctx.fillStyle = 'rgba(14,10,40,.72)'; ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lx - 5, y - 9, tw + 10, 18, 9); else ctx.rect(lx - 5, y - 9, tw + 10, 18);
+        ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(sp.p.name, lx, y + .5);
+      }
+    });
+  }
+  function frame(now){
+    raf = 0;
+    if (!running) return;
+    if (!drag && now > held && !still()) lon0 = -32 + 44 * Math.sin((now - t0) / 9000);
+    draw(now);
+    if (!still() && seen && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function kick(){ if (running && !raf) raf = requestAnimationFrame(frame); }
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, lon: lon0 }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} });
+  cv.addEventListener('pointermove', e => { if (!drag) return; lon0 = drag.lon - (e.clientX - drag.x) / Math.max(R, 1) * 60; if (!raf) draw(performance.now()); });
+  const drop = () => {
+    if (!drag) return; drag = null;
+    /* carry on turning from here rather than jumping back */
+    const k = Math.max(-1, Math.min(1, (lon0 + 32) / 44));
+    t0 = performance.now() - Math.asin(k) * 9000; held = 0;
+  };
+  cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+  if ('ResizeObserver' in window) new ResizeObserver(size).observe(cv); else addEventListener('resize', size);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { seen = es[0].isIntersecting; kick(); }).observe(cv);
+  document.addEventListener('visibilitychange', kick);
+  return {
+    start(){ running = true; size(); kick(); },
+    stop(){ running = false; },
+    redraw(){ draw(performance.now()); kick(); }
+  };
+}
+
 (() => {
   'use strict';
+  /* The family name and colours chosen in the platform's Studio carry over to this page */
+  try {
+    const s = JSON.parse(localStorage.getItem('ff.settings')) || {};
+    if (/^(savanna|ocean|berry)$/.test(s.accent)) document.documentElement.dataset.accent = s.accent;
+    if (s.family && s.family !== 'Our Family') document.querySelectorAll('[data-family]').forEach(el => { el.textContent = String(s.family).slice(0, 32); el.hidden = false; });
+    var lite = !!s.lite;
+  } catch (e) {}
+
+  /* Sample cities for the globe and the clocks */
+  const CITIES = [
+    { name: 'Lagos', lat: 6.45, lon: 3.4, tz: 'Africa/Lagos' }, { name: 'Nairobi', lat: -1.29, lon: 36.82, tz: 'Africa/Nairobi' },
+    { name: 'Johannesburg', lat: -26.2, lon: 28.05, tz: 'Africa/Johannesburg' }, { name: 'London', lat: 51.5, lon: -0.12, tz: 'Europe/London' },
+    { name: 'Toronto', lat: 43.65, lon: -79.38, tz: 'America/Toronto' }, { name: 'Houston', lat: 29.76, lon: -95.37, tz: 'America/Chicago' },
+    { name: 'Calgary', lat: 51.05, lon: -114.07, tz: 'America/Edmonton' }
+  ];
+  FFGlobe(document.getElementById('globe'), CITIES, { still: lite }).start();
+  const clocks = document.getElementById('clocks');
+  const time = tz => { try { return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(new Date()); } catch (e) { return ''; } };
+  clocks.innerHTML = CITIES.map(c => '<li><b>' + c.name + '</b> <span></span></li>').join('');
+  const spans = clocks.querySelectorAll('span');
+  const tick = () => CITIES.forEach((c, i) => { const t = time(c.tz); if (spans[i].textContent !== t) spans[i].textContent = t; });
+  tick(); setInterval(tick, 5000);
+
   const tiles = [...document.querySelectorAll('.game')];
   let going = false;
   let goingTimer = 0;
