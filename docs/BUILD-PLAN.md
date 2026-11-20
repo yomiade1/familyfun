@@ -28,8 +28,9 @@ Update this table as the last step of every milestone.
 | 8 | Scores, league, houses and badges | Not started | | |
 | 9 | The Village | Not started | | |
 | 10 | Discover: the family encyclopedia | Not started | | |
-| 11 | Offline, data saver, translation and accessibility pass | Not started | | |
-| 12 | Self-host packaging and release 1.0 | Not started | | |
+| 11 | New Bible and Message games | Not started | | |
+| 12 | Offline, data saver, translation and accessibility pass | Not started | | |
+| 13 | Self-host packaging and release 1.0 | Not started | | |
 
 ---
 
@@ -50,14 +51,14 @@ own. There is no multi-family mode and no code path may assume one.
 | Shelf | Key | What belongs there |
 |-------|-----|--------------------|
 | The Bible | `bible` | Scripture: stories, characters, verses, places. King James Version text. |
-| The Message | `message` | The Message of the hour. Written and approved by the family's steward only. |
+| The Message | `message` | The Message of the hour, drawn from the sermons with every item quoting its source. |
 | Learning | `learning` | General education in the spirit of a family encyclopedia: geography, science, numbers, history, language, logic. |
 
 **Roles.**
 
 | Role | Can do |
 |------|--------|
-| Steward | Everything: settings, people, invitations, approving Bible and Message content. At least one per install. |
+| Steward | Everything: settings, people, invitations, reviewing content and resolving flags. At least one per install. |
 | Adult | Play, host, make quizzes, post notes, manage their own children's profiles. |
 | Child | Play, join games, send reactions and ready-made phrases. No free-text to others. Always belongs to an adult guardian. |
 
@@ -67,24 +68,30 @@ running a command. All of it is done on screens.
 
 ### Content rules (binding on every milestone)
 
-1. Agents never write Message content. No paraphrases, summaries, doctrinal
-   statements, or questions about the Message are authored, generated or chosen
-   by an agent, and no Message packs or articles are seeded. The Message shelf
-   ships empty and is filled by stewards through the product. Sermon text
-   appears on the platform only as word-for-word quotation taken from the
-   approved sources in section 2, always with its reference. Agents build the
-   tools that import and quote that text; they do not select or edit it.
-2. Every `bible` item must carry a Scripture reference (book, chapter, verse).
-   Every `message` item must carry a sermon reference chosen from the sermon
-   catalogue (its code, title and date) and a paragraph number. The interface
-   must not allow publishing without them.
-3. `bible` and `message` items are visible to the family only after a steward
-   approves them. `learning` items made by an adult publish immediately; items
-   made by a child need their guardian's or a steward's approval.
+1. Agents write Message content, and it is grounded. Agents choose quotes,
+   write Message questions and build games that draw on the Message (owner's
+   decision, 2026-11-20). Every such item must:
+   - quote the sermon word for word from the approved library in section 2,
+     with its sermon code, title and paragraph number;
+   - be answerable from the quoted words alone, so a reviewer can check it by
+     reading the quote and nothing else;
+   - add no interpretation, summary or doctrinal statement of the agent's own.
+     Where a point needs explaining, the quote does the explaining.
+   If an agent cannot ground an item this way, it leaves the item out.
+2. Every `bible` item carries a Scripture reference (book, chapter, verse).
+   Every `message` item carries a sermon reference chosen from the sermon
+   catalogue, a paragraph number and the exact quote. The interface and the
+   seeders must not allow publishing without them.
+3. Review comes after publishing and never blocks a launch. Content shipped
+   with the platform is live from the first day, marked "not yet reviewed" to
+   stewards only. Stewards work through a review list at their own pace,
+   marking items reviewed or flagging them. Any adult can flag an item as
+   wrong or inappropriate; a flagged item is hidden from everyone but stewards
+   at once, until a steward restores, corrects or removes it. Content written
+   by family members follows the rules in Milestone 5.
 4. Bible starter content written by an agent is limited to plain factual
    questions whose answer is stated directly in the KJV verse cited. No
-   interpretation. It ships marked "starter content" and a steward can
-   unpublish any of it.
+   interpretation.
 5. Scripture quotations use the King James Version. Do not bundle any other
    translation.
 6. Children's safety: no public sign-up, no open chat for children, no third
@@ -111,6 +118,7 @@ stop and report instead of working around it.
 | Languages | English at launch. Every user-facing string goes through Laravel's translation files from the first line of code, including strings used in JavaScript. |
 | Deployment | One Docker image running web, Reverb, queue worker and scheduler under a process supervisor, plus a `docker-compose.yml` that Coolify can deploy. Persistent volume for the database and uploads. |
 | Existing games | Kept as the self-contained pages they are, served from `public/classic/`. They are not rewritten. |
+| Content review | After publishing, never a launch blocker (owner's decision, 2026-11-20). See content rule 3. |
 | Tests | Pest for PHP. Playwright for browser smoke tests. GitHub Actions runs both. |
 | Message sources | Approved by the owner on 2026-11-20: The Table (`table.branham.org`) for stewards to look things up, and the JSON sermon library at `github.com/philipatosam/bro-william-branham-sermon-library` as the platform's data source. The library holds 1,206 sermons as one file each (`id` such as `47-0412`, `title`, `meta.date`, `meta.location`, `meta.building`, and numbered `paragraphs`). It is licensed CC BY-NC 4.0 and credits Voice of God Recordings as the origin of the text. Pin the exact commit used in `docs/DECISIONS.md`. |
 | Licence | Not yet chosen by the owner (see open questions). Do not add a licence file until told. |
@@ -198,6 +206,11 @@ Reference fields on `questions` and `articles`: `ref_scripture` (text, for
 example "Daniel 6:16"), `sermon_id`, `ref_paragraph` (number), and `quote`
 (optional word-for-word text of that paragraph or part of it).
 
+Review fields on `packs`, `questions`, `articles` and `games`: `origin`
+(`starter` or `family`), `review_state` (`unreviewed`, `reviewed`, `flagged`),
+`reviewed_by`, `reviewed_at`. A `flags` table records who flagged what, why,
+and how it was resolved.
+
 ### The sermon library
 
 - The catalogue (code, title, date, location, building for every sermon) is
@@ -212,6 +225,12 @@ example "Daniel 6:16"), `sermon_id`, `ref_paragraph` (number), and `quote`
   (or a continuous part of it) at the time of quoting, and is shown with the
   sermon title, code and paragraph number. The interface offers no way to
   alter quoted text other than choosing where it starts and ends.
+- Starter Message content carries its own stored quotes, so it works on
+  installs that never download the full text. A script,
+  `scripts/verify-quotes`, fetches the pinned library commit and fails if any
+  stored quote is not found word for word in the paragraph it cites. CI runs
+  it whenever content files change, and it must pass before any milestone that
+  adds Message content is called done.
 - A Credits page, linked from every page footer, names Voice of God
   Recordings, the sermon library and its CC BY-NC 4.0 licence, the
   branham-player golden dataset, and the King James Version.
@@ -414,27 +433,50 @@ go through the steward.
   author search the text, and offers "quote this" to attach the exact words.
   Adults and stewards also see a plain link to The Table for looking things
   up; it opens in a new tab and nothing is fetched from it.
-- Review queue for stewards: see pending packs, approve, or return with a note.
-  Editing an approved Bible or Message pack sends it back to pending. Status
-  rules for Learning packs follow content rule 3.
+- Family-written packs: a pack written by an adult, on any shelf, publishes at
+  once and joins the steward's review list as "not yet reviewed". Anything
+  written by a child waits for their guardian or a steward. A steward setting,
+  off by default, makes family-written Bible and Message packs wait for
+  approval instead.
+- Review list and flags as in content rule 3: stewards mark items reviewed,
+  correct them, or remove them; any adult can flag any item with a short
+  reason; flagged items are hidden at once; the steward sees a count on their
+  Home.
 - A solo "practice" mode to play any visible pack alone, so packs are useful
   before Milestone 6. The reference is shown with every answer.
 - Export a pack to a file and import one, so families can pass packs to each
-  other. Imported Bible and Message packs always arrive as pending.
+  other.
 - Starter packs seeded: at least six Bible packs of six to ten questions each
-  following content rule 4, and at least six Learning packs. No Message packs.
+  following content rule 4, at least six Learning packs, and at least eight
+  Message packs of six to ten questions each following content rule 1. Spread
+  the Message packs across different sermons and years, keep each question
+  answerable by a child of ten from the quote shown, and prefer plain
+  narrative passages (what happened, who, where, when) over passages that
+  need explaining.
+- Write `docs/CONTENT-REVIEW.md`: one line per starter Message question with
+  its sermon code, paragraph number and the answer, so the owner can review
+  the whole set on paper as well as on screen.
 - "Look and feel" and "Back up" tabs of the prototype's Studio are not built
   here; settings live in the steward screens.
 
 **Acceptance.**
-- Journey test: an adult writes a Bible pack; it is invisible to others; the
-  steward approves it; everyone can now practise it.
+- Journey test: an adult writes a Bible pack; others can practise it at once
+  and it appears on the steward's review list; with the approval setting on,
+  it stays hidden until approved.
+- Journey test: an adult flags a starter Message question; it disappears for
+  the family; the steward restores it and it returns.
 - A Bible or Message question cannot be saved for review without its
   reference, by form or by direct request.
-- A child's Learning pack needs approval; an adult's does not.
-- Export then import reproduces the pack and sets the right status.
-- A test asserts the seeders create no Message packs, questions or articles,
-  and that the catalogue seeder creates sermon records but no paragraph text.
+- A child's pack on any shelf needs approval; an adult's does not.
+- Export then import reproduces the pack; imported packs arrive "not yet
+  reviewed".
+- `scripts/verify-quotes` passes: every seeded Message quote matches the
+  library word for word at the cited paragraph.
+- A test asserts every seeded Message question has a sermon, a paragraph
+  number and a quote, and that the catalogue seeder creates sermon records but
+  no paragraph text.
+- A fresh install shows the Message shelf populated and playable with no
+  steward action.
 - Installing the library text from a small fixture archive makes paragraphs
   searchable; a quoted paragraph is stored exactly, byte for byte, and shows
   with its title, code and paragraph number in practice mode.
@@ -457,7 +499,7 @@ go through the steward.
 - Polling fallback and reconnection as specified. A visible but quiet
   "reconnecting" indicator.
 - Sounds as in the prototype, off under data saver, with a mute control.
-- Only approved packs can be hosted. Any adult or steward can host; a child can
+- Only published, unflagged packs can be hosted. Any adult or steward can host; a child can
   host only Learning packs.
 - Finished games are pruned after 24 hours by a scheduled task.
 
@@ -492,7 +534,7 @@ across time zones.
 - "Remind me": downloads a calendar file, and shows an in-app banner to that
   person from one hour before. At start time the banner becomes a join button
   when the host has opened the lobby.
-- A "family moments" feed built from real events: wins, new approved packs,
+- A "family moments" feed built from real events: wins, new packs,
   badges (from Milestone 8), notes (from Milestone 9). Children's names appear
   only to signed-in family, as everywhere.
 
@@ -581,21 +623,65 @@ with a quiz, in the spirit of the encyclopedias families used to own.
   the globe when the author gives a date or a place.
 - Starter Learning articles seeded: at least twenty across geography, science,
   numbers, history and language, each factual, each with a linked quiz. Bible
-  starter articles follow content rule 4. No Message articles are seeded.
+  starter articles follow content rule 4.
+- Starter Message articles seeded: at least ten, each built from word-for-word
+  quotes with their references and the plain facts of the sermon (title, date,
+  place), with a linked quiz, following content rule 1. Add them to
+  `docs/CONTENT-REVIEW.md`.
 - Message articles use the same sermon picker and exact-quotation rules as
   Message questions.
 
 **Acceptance.**
 - Journey test: adult writes a Learning article with a quiz; it appears in
   Discover; a child reads it and plays the quiz.
-- Message and Bible articles follow the same reference and approval tests as
-  packs.
+- Message and Bible articles follow the same reference, review and flag tests
+  as packs, and `scripts/verify-quotes` covers their quotes.
 - Article pages meet the budgets, with images lazy-loaded and absent under
   data saver until tapped.
 
 **Not in this milestone.** Video, comments, importing from outside sources.
 
-### Milestone 11: Offline, data saver, translation and accessibility pass
+### Milestone 11: New Bible and Message games
+
+**Goal.** Games made for this platform that draw directly on Scripture and on
+the sermons, beyond quizzes.
+
+**Build.** Each game is a self-contained page in the style of the existing
+ones, registered in `games`, playable alone or passed around, reporting scores
+like the classics. Each draws its content from data, so stewards can review it
+and families can extend it.
+- **Finish the quote** (Message): a quoted sentence with one word missing and
+  four choices. The full quote and its reference are shown after each turn.
+- **Which sermon?** (Message): a short quote and four sermon titles. Shown
+  afterwards with date and place.
+- **Where was it preached?** (Message): a sermon title and date; place it on
+  the globe or choose from four places. Uses catalogue facts only.
+- **Sermon timeline** (Message): put five sermons in the order they were
+  preached. Uses catalogue facts only.
+- **Verse builder** (Bible): rebuild a KJV verse from shuffled words, with
+  three difficulty levels.
+- **Bible journeys** (Bible): follow a journey on a simple map (for example
+  the Exodus or Paul's voyages) answering a factual question at each stop,
+  each with its reference.
+- At least 40 items seeded for each Message game and each Bible game,
+  following content rules 1 and 4. Add the Message items to
+  `docs/CONTENT-REVIEW.md`. Each item is reviewable and flaggable one by one.
+- A steward screen to add, edit and remove items for each game with the same
+  sermon and Scripture pickers as the Studio.
+
+**Acceptance.**
+- Each game is playable start to finish by touch and by keyboard, at 360 px
+  and 1280 px, and offline after first load.
+- `scripts/verify-quotes` passes for every Message item.
+- Catalogue-only games are tested against the catalogue: every title, date
+  and place shown matches the sermon record.
+- A flagged item no longer appears in its game.
+- A finished game records a score.
+
+**Not in this milestone.** Multiplayer versions of these games, audio of
+sermons, any game that needs the full library text installed.
+
+### Milestone 12: Offline, data saver, translation and accessibility pass
 
 **Goal.** The platform is dependable on poor connections and ready for other
 languages.
@@ -628,7 +714,7 @@ languages.
 
 **Not in this milestone.** Translating into any actual second language.
 
-### Milestone 12: Self-host packaging and release 1.0
+### Milestone 13: Self-host packaging and release 1.0
 
 **Goal.** Setting up a new family is a short, repeatable job that needs no
 programmer afterwards.
@@ -687,9 +773,9 @@ otherwise.
 
 | Question | Default | Affects |
 |----------|---------|---------|
-| Licence: open source, source-available, or private? | No licence file; private. | 12 |
-| Product name for other families: keep "Family Fun"? | Keep it; the family name is shown beside it. | 2, 12 |
+| Licence: open source, source-available, or private? | No licence file; private. | 13 |
+| Product name for other families: keep "Family Fun"? | Keep it; the family name is shown beside it. | 2, 13 |
 | Should plain games with no teaching purpose (for example Connect Four) stay? | Stay on the Learning shelf until decided. | 4 |
-| The sermon library is licensed for non-commercial use (CC BY-NC 4.0). Will families ever be charged for Family Fun or for setting it up? | Assume no charge. If that changes, stop and ask before shipping anything that includes the library. | 5, 12 |
+| The sermon library is licensed for non-commercial use (CC BY-NC 4.0). Will families ever be charged for Family Fun or for setting it up? | Assume no charge. If that changes, stop and ask before shipping anything that includes the library. | 5, 13 |
 | Is the league wanted for young children? | On, with a steward switch to hide it. | 8 |
-| Should a family be able to have more than one steward approve Message content before it shows? | One approval is enough. | 5 |
+| Should family-written Bible and Message quizzes wait for a steward before showing? | No: they publish at once and are reviewed after, with a steward switch to require approval. | 5 |

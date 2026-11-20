@@ -10,13 +10,17 @@ install to play and learn together across time zones.
 - **The design is the prototype**: `index.html` and `platform.html` (from
   Milestone 1 onward, `docs/prototype/`). Open it in a browser before building
   a screen. Match it.
-- **Never write Message content.** Do not author, generate, choose or seed
-  paraphrases, doctrinal statements, or questions about the Message. The
-  Message shelf is filled by the family's steward through the product. Sermon
-  text appears only as exact quotation from the approved sermon library (see
-  the plan), always with its reference; you build the tools that quote it, you
-  do not select or edit it. Bible starter content is limited to plain factual
-  questions answered directly by the cited KJV verse.
+- **Message content is yours to write, and it must be grounded.** You choose
+  quotes, write Message questions and build games that draw on the Message.
+  Every item quotes the sermon word for word from the approved library with
+  its code, title and paragraph number, is answerable from the quoted words
+  alone, and adds no interpretation or doctrinal statement of your own. If you
+  cannot ground an item that way, leave it out. `scripts/verify-quotes` must
+  pass. Bible starter content is limited to plain factual questions answered
+  directly by the cited KJV verse.
+- **Review never blocks a launch.** Content ships live and "not yet reviewed";
+  stewards review and flag afterwards. Do not wait for review to finish a
+  milestone, and do list what you wrote in `docs/CONTENT-REVIEW.md`.
 - **Nothing leaves the install.** No third-party scripts, fonts, analytics or
   requests to other hosts on any page.
 - **Never weaken a test to pass.** Earlier milestones' tests must stay green

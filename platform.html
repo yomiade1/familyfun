@@ -915,7 +915,7 @@ VIEWS.play = el => {
     <ul class="grid">
       ${allPacks().filter(p => p.shelf === 'bible' || p.shelf === 'message').map(p => packCard(p, custom.includes(p))).join('')}
       <li class="card pack dash"><span style="font-size:2.5rem" aria-hidden="true">🕊️</span><h3>Message of the Hour packs</h3>
-        <p class="muted" style="font-size:.875rem">Added by your family’s content steward. Every question carries its sermon title, date and paragraph, and nothing appears until the steward approves it.</p>
+        <p class="muted" style="font-size:.875rem">Quizzes and games drawn from the sermons. Every question shows the exact quote with its sermon title, date and paragraph, and anyone can flag one for the steward to check.</p>
         <a class="btn sm plain" href="#/studio">Add one in the Studio</a></li>
     </ul>
   </section>
@@ -1265,7 +1265,7 @@ VIEWS.studio = el => {
     </fieldset>`;
   const panes = {
     build: () => `
-      <p class="muted" style="max-width:62ch">Anyone in the family can make a game: type the questions, tick the right answers, say where each one comes from, press save. On the real platform a Bible or Message quiz waits for the family’s content steward to approve it before everyone sees it.</p>
+      <p class="muted" style="max-width:62ch">Anyone in the family can make a game: type the questions, tick the right answers, say where each one comes from, press save. On the real platform it goes live straight away and joins the steward’s review list, and any grown-up can flag a question that looks wrong.</p>
       <form class="form" data-form="quiz" novalidate>
         <div class="form cols">
           <label class="field"><span>Quiz name</span><input class="inp" data-f="title" maxlength="50" placeholder="For example: The Parables of Jesus" value="${esc(draft.title)}"/></label>
@@ -1400,7 +1400,7 @@ VIEWS.blueprint = el => {
     <ul class="plain-list"><li>Invite only. No public sign-up, no strangers, no adverts.</li><li>Children have profiles under a parent’s account, with a picture to tap rather than a password.</li><li>Children send reactions and ready-made phrases rather than open chat. Adults can post notes.</li><li>The family’s data stays on the family’s own server.</li></ul>
   </section>
   <section aria-labelledby="bp-f" class="card"><div class="sec-h"><h2 id="bp-f">One install per family</h2></div>
-    <ul class="plain-list"><li>Each family gets its own copy, its own database and its own web address. Nothing is shared between families.</li><li>A first-run setup screen asks for the family name, colours, homes and cities. No code and no files to edit.</li><li>Three shelves of games: the Bible, the Message of the Hour, and general learning. Every Bible and Message item records where it comes from.</li><li>A content steward in each family approves Bible and Message content before anyone else sees it.</li></ul>
+    <ul class="plain-list"><li>Each family gets its own copy, its own database and its own web address. Nothing is shared between families.</li><li>A first-run setup screen asks for the family name, colours, homes and cities. No code and no files to edit.</li><li>Three shelves of games: the Bible, the Message of the Hour, and general learning. Every Bible and Message item records where it comes from.</li><li>Message content quotes the sermons word for word. A steward in each family reviews it, and anything flagged as wrong is hidden until they have looked.</li></ul>
   </section>
   <section aria-labelledby="bp-p"><div class="sec-h"><h2 id="bp-p">In four stages</h2><p>The full milestone plan is in docs/BUILD-PLAN.md</p></div>
     <ol class="steps">
