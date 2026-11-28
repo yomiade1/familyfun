@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP tests (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, pgsql]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: familyfun
+          POSTGRES_USER: familyfun
+          POSTGRES_PASSWORD: familyfun
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U familyfun"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_CONNECTION: ${{ matrix.database }}
+      DB_HOST: ${{ matrix.database == 'pgsql' && '127.0.0.1' || '' }}
+      DB_PORT: ${{ matrix.database == 'pgsql' && '5432' || '' }}
+      DB_DATABASE: ${{ matrix.database == 'pgsql' && 'familyfun' || ':memory:' }}
+      DB_USERNAME: ${{ matrix.database == 'pgsql' && 'familyfun' || '' }}
+      DB_PASSWORD: ${{ matrix.database == 'pgsql' && 'familyfun' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, pdo_pgsql, intl
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Fresh install migrates
+        run: |
+          if [ "$DB_CONNECTION" = sqlite ]; then export DB_DATABASE="$PWD/database/database.sqlite"; touch "$DB_DATABASE"; fi
+          php artisan migrate --force --no-interaction
+          php artisan migrate:status
+      - run: vendor/bin/pest
+
+  browser:
+    name: Browser smoke tests (app and static build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, intl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate && touch database/database.sqlite
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --trace off
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  docker:
+    name: Docker image builds and serves the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: docker compose build
+      - run: docker compose up -d
+      - name: Wait for /up
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost/up > /dev/null; then echo "up after $i tries"; exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Every game loads from the container
+        run: npx playwright test --trace off
+        env:
+          BASE_URL: http://localhost
+      - name: Data survives a restart
+        run: |
+          docker compose exec -T app cat /data/app-key > key-before
+          docker compose down
+          docker compose up -d
+          for i in $(seq 1 60); do curl -fsS http://localhost/up > /dev/null && break; sleep 2; done
+          docker compose exec -T app cat /data/app-key | cmp - key-before
+      - if: failure()
+        run: docker compose logs

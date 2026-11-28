@@ -1,0 +1,11 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build:static": "node scripts/build.mjs",
+        "test:browser": "playwright test --trace off"
+    },
+    "devDependencies": {
+        "@playwright/test": "1.63.0"
+    }
+}
