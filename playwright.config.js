@@ -4,7 +4,9 @@
 //   in playwright/.auth/steward.json for the projects after it.
 // - "app": the Laravel site: the games, the landing page, the shell, and the
 //   accessibility, phone and budget checks.
-// - "steward": the steward screens. Last, because it changes settings.
+// - "steward": the steward screens. After "app", because it changes settings.
+// - "people": homes, people, invitation links and signing in (Milestone 3).
+//   Last, because it adds homes and people.
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
 //
@@ -39,6 +41,7 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'], baseURL },
         },
         { name: 'steward', testMatch: 'steward.spec.js', dependencies: ['app'], use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'people', testMatch: 'people.spec.js', dependencies: ['steward'], use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),

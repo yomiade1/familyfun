@@ -7,7 +7,9 @@ uses(RefreshDatabase::class);
 
 // Milestone 2: a fresh install sends every route to /setup, so these
 // Milestone 1 checks run on an install that has finished setup.
-beforeEach(fn () => completeSetup());
+beforeEach(function () {
+    $this->steward = completeSetup();
+});
 
 /** The 31 existing games, as listed on the three age pages and the landing page. */
 function classicGames(): array
@@ -54,10 +56,14 @@ it('serves the prototype landing page at / with links into /classic/', function 
         ->toContain('href="/classic/ages-8-12.html"')
         // Milestone 2 rebuilt this page on the platform stylesheet, which carries the font.
         ->toContain('href="/app/app.css?v=')
-        ->toContain('href="/platform#/play"')
+        // Milestone 3: the prototype at /platform needs sign-in, so signed-out
+        // visitors get no links to it; signed-in family do.
+        ->not->toContain('href="/platform')
         ->not->toContain('../../public/classic/')
         ->not->toContain('href="index.html"')
         ->not->toContain('platform.html');
+
+    expect($this->actingAs($this->steward)->get('/')->getContent())->toContain('href="/platform#/play"');
 
     // Every local link on the page points at a file or route that exists.
     preg_match_all('/href="(\/classic\/[^"#]+)"/', $html, $links);
@@ -77,7 +83,10 @@ it('makes no requests to other hosts from the landing page', function () {
 });
 
 it('serves the platform prototype at /platform', function () {
-    $html = $this->get('/platform')->assertOk()->getContent();
+    // Milestone 3: no route but /, /setup, invitation links and /up is open signed out.
+    $this->get('/platform')->assertRedirect('/');
+
+    $html = $this->actingAs($this->steward)->get('/platform')->assertOk()->getContent();
 
     expect($html)
         ->toContain("'/classic/ark.html'")

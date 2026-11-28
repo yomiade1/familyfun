@@ -16,6 +16,7 @@ return [
     'steward' => 'Steward',
     'steward_label' => 'Open the steward screens',
     'playing_as' => 'Playing as :name',
+    'change_player' => 'Playing as :name. Change who’s playing',
 
     'greeting' => [
         'morning' => 'Good morning, :name',
@@ -28,7 +29,7 @@ return [
 
     'steward_card' => [
         'title' => 'You are a steward',
-        'body' => 'Stewards look after the family space: its name, its colours and, soon, its people and homes.',
+        'body' => 'Stewards look after the family space: its name and colours, its homes, and its people and their invitation links.',
         'action' => 'Open the steward screens',
     ],
 

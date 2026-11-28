@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Home;
 use App\Support\Settings;
 use Illuminate\View\View;
 
@@ -12,8 +13,8 @@ class LandingController
     {
         return view('landing', [
             'settings' => $settings,
-            // Homes arrive in Milestone 3; until then the globe shows no cities.
-            'places' => [],
+            // The globe and clocks: each active home's city, position and time zone.
+            'places' => Home::places(),
         ]);
     }
 }
