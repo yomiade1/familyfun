@@ -19,6 +19,9 @@ if [ -z "${APP_KEY:-}" ]; then
 fi
 
 php artisan migrate --force --no-interaction
+# Adds what every install needs (the game library) and changes nothing a
+# steward has edited, so it is safe on every start.
+php artisan db:seed --force --no-interaction
 php artisan storage:link --force --no-interaction >/dev/null 2>&1 || true
 php artisan optimize --no-interaction
 

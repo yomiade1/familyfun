@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
-/** The family space's screens. Those not built yet show a "coming soon" panel. */
+/** The family space's screens. Those not built yet show a "coming soon" panel. Play has its own controller (PlayController). */
 class ShellController
 {
     public const SCREENS = ['home', 'play', 'village', 'studio', 'league'];
@@ -28,7 +28,7 @@ class ShellController
 
     public function soon(string $screen): View
     {
-        abort_unless(in_array($screen, self::SCREENS, true) && $screen !== 'home', 404);
+        abort_unless(in_array($screen, self::SCREENS, true) && ! in_array($screen, ['home', 'play'], true), 404);
 
         return view('shell.soon', ['screen' => $screen, 'picture' => self::PICTURES[$screen]]);
     }

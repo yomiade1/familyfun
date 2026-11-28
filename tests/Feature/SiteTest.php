@@ -94,8 +94,9 @@ it('serves the platform prototype at /platform', function () {
         ->not->toContain('../../public/classic/');
 });
 
-it('sends the games\' "All games" link back to the landing page', function () {
-    $this->get('/classic/index.html')->assertRedirect('/');
+it('sends the games\' "All games" link back to the Play screen', function () {
+    // Milestone 4: "The game pages' own 'All games' links return to the Play screen."
+    $this->get('/classic/index.html')->assertRedirect('/play');
     $this->get('/classic')->assertRedirect('/');
 });
 

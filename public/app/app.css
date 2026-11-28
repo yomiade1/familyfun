@@ -451,6 +451,47 @@ a.me:hover{border-color:var(--ink-3)}
 .lp .foot a{display:inline-flex;align-items:center;min-height:44px}
 
 /* ============================================================
+   PLAY: the game library, and the frame a classic game opens in
+   ============================================================ */
+:root{--shelf-bible:#e6e1fa;--shelf-message:#fdf0cc;--shelf-learning:#dff2e3}
+@media (prefers-color-scheme:dark){:root{--shelf-bible:#2a2257;--shelf-message:#3a2f12;--shelf-learning:#14301f}}
+.finder{display:grid;gap:14px;padding:16px}
+.finder .inp{max-width:420px}
+.ages{display:flex;flex-wrap:wrap;gap:8px;border:0}
+.ages legend{margin-bottom:6px}
+.ages label{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:var(--rf);border:2px solid var(--line-strong);background:var(--surface);font-weight:800;font-size:.875rem;cursor:pointer}
+.ages input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ages label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ages label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.found{font-size:.9375rem;font-weight:700}
+.shelf .sec-h h2 span{font-size:1.25rem}
+.lib{list-style:none;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.lib a{display:flex;align-items:flex-start;gap:14px;height:100%;padding:14px 16px;border-radius:var(--r2);background:var(--surface);border:1px solid var(--line);text-decoration:none;transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur)}
+.lib a:hover{border-color:var(--line-strong);box-shadow:var(--lift);transform:translateY(-1px)}
+.lib a:active{transform:translateY(1px);box-shadow:none}
+.lib .pic{width:52px;height:52px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:1.75rem;line-height:1;background:var(--shelf-learning)}
+.shelf[data-shelf="bible"] .pic{background:var(--shelf-bible)}
+.shelf[data-shelf="message"] .pic{background:var(--shelf-message)}
+.lib .body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lib .name{font-weight:800;font-size:1rem;line-height:1.25}
+.lib .desc{color:var(--ink-2);font-size:.875rem;line-height:1.4}
+.lib .meta{color:var(--ink-3);font-size:.8125rem;font-weight:700}
+.lib .tag{align-self:flex-start;margin-top:4px;background:var(--bad-soft);color:var(--bad)}
+.shelf .empty{max-width:none}
+.shelf .empty h3{font-size:1.125rem}
+.shelf .empty .pic{background:var(--shelf-message)}
+
+body.framed{height:100%;display:flex;flex-direction:column;overflow:hidden}
+.frame-bar{flex:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 12px;padding-top:max(6px,env(safe-area-inset-top));background:var(--surface);border-bottom:1px solid var(--line)}
+.frame-bar .btn{flex:none}
+.frame-title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.frame-title b,.frame-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frame-title b{font-size:.9375rem}
+.frame-title small{font-size:.75rem;font-weight:700;color:var(--ink-3)}
+.frame-main{flex:1;min-height:0;display:flex}
+.frame-main iframe{flex:1;width:100%;height:100%;border:0;display:block;background:var(--bg)}
+
+/* ============================================================
    MOTION: reduced motion and data saver
    ============================================================ */
 @media (prefers-reduced-motion:reduce){

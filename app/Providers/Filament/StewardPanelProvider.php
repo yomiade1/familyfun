@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Settings as SettingsPage;
+use App\Filament\Resources\Games\GameResource;
 use App\Filament\Resources\Homes\HomeResource;
 use App\Filament\Resources\People\PersonResource;
 use App\Http\Middleware\EnsureSetupComplete;
@@ -37,7 +38,7 @@ class StewardPanelProvider extends PanelProvider
             ->userMenu(false)
             ->homeUrl(fn () => SettingsPage::getUrl())
             ->pages([SettingsPage::class])
-            ->resources([PersonResource::class, HomeResource::class])
+            ->resources([PersonResource::class, HomeResource::class, GameResource::class])
             ->navigationItems([
                 NavigationItem::make('family-space')
                     ->label(fn () => __('steward.back'))
