@@ -286,6 +286,8 @@ button.chip:hover,a.chip:hover{border-color:var(--ink-3)}
 .picker small{font-weight:700;color:var(--on-night-2)}
 .picker .av{background:#fff}
 .inp.pin{font-size:1.75rem;letter-spacing:.4em;text-align:center;font-variant-numeric:tabular-nums}
+/* Fields on a card inside a night panel: their own colours, never the panel's, in light and dark */
+.gate .card .inp,.setup .card .inp{color:var(--ink);background-color:var(--surface);-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
 .pin-form .btn{width:100%}
 a.me{text-decoration:none;color:inherit}
 a.me:hover{border-color:var(--ink-3)}

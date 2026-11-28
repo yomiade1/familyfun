@@ -6,8 +6,8 @@ use Illuminate\Support\Str;
 
 /**
  * Bundled place data for the steward's home form: the list of major cities
- * (resources/data/cities.php) and a flat world map drawn from the globe's
- * own coastlines (public/app/globe.js), so there is one copy of each.
+ * (resources/data/cities.php) and the outlines for a flat world map
+ * (resources/data/world.php). Nothing is looked up elsewhere.
  */
 class Places
 {
@@ -51,23 +51,40 @@ class Places
     }
 
     /**
-     * The globe's coastlines as flat lists of lon,lat pairs.
+     * The world's outlines as flat lists of lon,lat pairs, from -180 to 180
+     * (resources/data/world.php).
      *
      * @return list<list<float>>
      */
     public static function land(): array
     {
-        if (self::$land !== null) {
-            return self::$land;
-        }
-        $js = (string) file_get_contents(public_path('app/globe.js'));
-        preg_match('/const LAND = \[(.*?)\n\s*\];/s', $js, $m);
-        preg_match_all('/\[([-0-9.,\s]+)\]/', $m[1] ?? '', $rows);
-
-        return self::$land = array_map(
-            fn (string $row) => array_map('floatval', array_map('trim', explode(',', $row))),
-            $rows[1],
+        return self::$land ??= array_map(
+            fn (array $shape) => array_map('floatval', $shape),
+            require resource_path('data/world.php'),
         );
+    }
+
+    /** True when a point is on land, or within `$margin` degrees of a coast. */
+    public static function onLand(float $lat, float $lon, float $margin = 0.0): bool
+    {
+        foreach (self::land() as $shape) {
+            $n = intdiv(count($shape), 2);
+            $inside = false;
+            for ($i = 0, $j = $n - 1; $i < $n; $j = $i++) {
+                [$xi, $yi, $xj, $yj] = [$shape[$i * 2], $shape[$i * 2 + 1], $shape[$j * 2], $shape[$j * 2 + 1]];
+                if (($yi > $lat) !== ($yj > $lat) && $lon < ($xj - $xi) * ($lat - $yi) / ($yj - $yi) + $xi) {
+                    $inside = ! $inside;
+                }
+                if ($margin > 0 && self::distanceToSegment($lon, $lat, $xi, $yi, $xj, $yj) <= $margin) {
+                    return true;
+                }
+            }
+            if ($inside) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** SVG path data for the world on an equirectangular map 360 wide and 180 high. */
@@ -83,6 +100,15 @@ class Places
         }
 
         return $d;
+    }
+
+    private static function distanceToSegment(float $px, float $py, float $ax, float $ay, float $bx, float $by): float
+    {
+        $dx = $bx - $ax;
+        $dy = $by - $ay;
+        $t = ($dx === 0.0 && $dy === 0.0) ? 0.0 : max(0.0, min(1.0, (($px - $ax) * $dx + ($py - $ay) * $dy) / ($dx * $dx + $dy * $dy)));
+
+        return hypot($px - ($ax + $t * $dx), $py - ($ay + $t * $dy));
     }
 
     private static function key(string $name, string $country): string

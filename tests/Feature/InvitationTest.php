@@ -153,7 +153,7 @@ it('makes links for adults and stewards only', function () {
 });
 
 it('limits how often links can be tried from one address', function () {
-    for ($i = 0; $i < 30; $i++) {
+    for ($i = 0; $i < 60; $i++) {
         $this->get('/invite/'.str_repeat((string) ($i % 10), 48))->assertNotFound();
     }
     $this->get('/invite/'.str_repeat('z', 48))->assertStatus(429);

@@ -5,7 +5,6 @@ use App\Filament\Resources\Homes\Pages\EditHome;
 use App\Filament\Resources\Homes\Pages\ListHomes;
 use App\Filament\Resources\People\Pages\CreatePerson;
 use App\Filament\Resources\People\Pages\EditPerson;
-use App\Filament\Resources\People\Pages\InvitationLink;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Models\Device;
 use App\Models\Home;
@@ -119,12 +118,26 @@ it('edits and deactivates a home, which then leaves the globe', function () {
     expect($home->refresh()->active)->toBeTrue();
 });
 
-it('shows a map on the home form drawn from the globe\'s coastlines', function () {
+it('shows a map of the whole world on the home form', function () {
     $this->get('/steward/homes/create')->assertOk()
         ->assertSee('viewBox="0 0 360 180"', false)
         ->assertSee(Places::landPath(), false)
         ->assertSee('Tap to set the home’s position');
-    expect(Places::land())->toHaveCount(10);
+
+    $lons = collect(Places::land())->flatMap(fn ($s) => collect($s)->filter(fn ($v, $i) => $i % 2 === 0));
+    $lats = collect(Places::land())->flatMap(fn ($s) => collect($s)->filter(fn ($v, $i) => $i % 2 === 1));
+    expect($lons->min())->toBe(-180.0)->and($lons->max())->toBe(180.0)
+        ->and($lats->min())->toBeLessThan(-46.0)->and($lats->max())->toBeGreaterThan(70.0);
+});
+
+it('draws land under every bundled city, so a tap near a city finds it', function () {
+    foreach (Places::cities() as $c) {
+        expect(Places::onLand($c['lat'], $c['lon'], 1.5), "{$c['name']}, {$c['country']}")->toBeTrue();
+    }
+    // And the oceans are water.
+    foreach ([[0, -150], [-30, -20], [-20, 80], [35, -40], [-50, 170]] as [$lat, $lon]) {
+        expect(Places::onLand($lat, $lon), "$lat,$lon")->toBeFalse();
+    }
 });
 
 it('bundles a list of major cities with real time zones and positions', function () {
@@ -151,27 +164,56 @@ it('adds an adult and then makes their personal link, shown once with copy and W
     $adult = Person::query()->where('name', 'Uncle Tunde')->sole();
     expect($adult->role)->toBe(Person::ADULT)->and($adult->home_id)->toBe($home->id)->and($adult->pin_hash)->toBeNull();
 
-    Livewire::test(ListPeople::class)
-        ->assertSee('Needs a personal link')
-        ->callTableAction('invite', $adult)
-        ->assertRedirect("/steward/people/{$adult->id}/invitation");
+    $page = linkPageFrom(Livewire::test(ListPeople::class)->assertSee('Needs a personal link')->callTableAction('invite', $adult), $adult);
 
-    $link = session(InvitationLink::sessionKey($adult));
-    expect($link)->toStartWith(url('/invite/'));
-    expect(Invitation::query()->where('person_id', $adult->id)->sole()->token_hash)->toBe(hash('sha256', basename($link)));
-
-    $html = $this->get("/steward/people/{$adult->id}/invitation")->assertOk()
+    $html = $this->get($page)->assertOk()
         ->assertSee('Personal link for Uncle Tunde')
-        ->assertSee($link)
         ->assertSee('Copy the link')
         ->assertSee('Share by WhatsApp')
         ->getContent();
-    expect($html)->toContain('https://wa.me/?text='.rawurlencode('Here is your personal link to The Adeyemi Family.'));
+    preg_match('#'.preg_quote(url('/invite'), '#').'/[A-Za-z0-9]{48}#', $html, $m);
+    $link = $m[0] ?? '';
+    expect(Invitation::query()->where('person_id', $adult->id)->sole()->token_hash)->toBe(hash('sha256', basename($link)))
+        ->and($html)->toContain('https://wa.me/?text='.rawurlencode('Here is your personal link to The Adeyemi Family.'));
 
     // Shown only once.
-    $this->get("/steward/people/{$adult->id}/invitation")->assertOk()->assertDontSee($link)->assertSee('The link is shown only once');
+    $this->get($page)->assertOk()->assertDontSee($link)->assertSee('The link is shown only once');
     Livewire::test(ListPeople::class)->assertSee('Invited, link open until');
 });
+
+it('still shows a new link when other requests come first, even in the same session', function () {
+    $adult = Person::factory()->create(['name' => 'Uncle Tunde']);
+    $page = linkPageFrom(Livewire::test(ListPeople::class)->callTableAction('invite', $adult), $adult);
+
+    // For example, Filament refreshing the table, or another tab writing the session.
+    $this->get('/steward/people')->assertOk();
+    session()->flush();
+    $this->actingAs($this->steward)->get('/steward/people')->assertOk();
+
+    $this->get($page)->assertOk()->assertSee(url('/invite/'))->assertSee('Copy the link');
+    $this->get($page)->assertDontSee('Copy the link');
+});
+
+it('shows a held link only to the steward who made it, for that person', function () {
+    $adult = Person::factory()->create();
+    $other = Person::factory()->create();
+    $page = linkPageFrom(Livewire::test(ListPeople::class)->callTableAction('invite', $adult), $adult);
+    $key = parse_url($page, PHP_URL_QUERY);
+
+    $this->get("/steward/people/{$other->id}/invitation?$key")->assertOk()->assertDontSee('Copy the link');
+    $page = linkPageFrom(Livewire::test(ListPeople::class)->callTableAction('invite', $adult), $adult);
+    $this->actingAs(Person::factory()->steward()->create())->get($page)->assertOk()->assertDontSee('Copy the link');
+    $this->get("/steward/people/{$adult->id}/invitation?show=".str_repeat('a', 40))->assertOk()->assertDontSee('Copy the link');
+});
+
+/** The address the invite action sent the steward to, with its one-time key. */
+function linkPageFrom($component, Person $adult): string
+{
+    $location = $component->effects['redirect'] ?? '';
+    expect($location)->toMatch('#/steward/people/'.$adult->id.'/invitation\?show=[A-Za-z0-9]{40}$#');
+
+    return parse_url($location, PHP_URL_PATH).'?'.parse_url($location, PHP_URL_QUERY);
+}
 
 it('does not make links for children', function () {
     $child = Person::factory()->child($this->steward)->create();

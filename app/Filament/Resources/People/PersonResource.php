@@ -188,8 +188,7 @@ class PersonResource extends Resource
             ->action(function (Person $record, Action $action) {
                 Gate::authorize('invite', $record);
                 $url = app(Invitations::class)->create($record, auth()->user());
-                session()->flash(InvitationLink::sessionKey($record), $url);
-                $action->redirect(self::getUrl('invitation', ['record' => $record]));
+                $action->redirect(self::getUrl('invitation', ['record' => $record, 'show' => InvitationLink::hold($record, auth()->user(), $url)]));
             });
     }
 

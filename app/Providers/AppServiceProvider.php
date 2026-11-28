@@ -22,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
         // PIN tries from one network address, on top of the per-person lockout (App\Support\PinLock).
         RateLimiter::for('pin', fn (Request $request) => Limit::perMinute(20)->by('pin|'.$request->ip()));
         // Opening and using invitation links: stops anyone guessing links.
-        RateLimiter::for('invite', fn (Request $request) => Limit::perMinute(30)->by('invite|'.$request->ip()));
+        RateLimiter::for('invite', fn (Request $request) => Limit::perMinute(60)->by('invite|'.$request->ip()));
 
         View::composer('*', function ($view) {
             if (! array_key_exists('settings', $view->getData())) {

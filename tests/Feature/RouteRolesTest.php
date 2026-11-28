@@ -37,17 +37,10 @@ function frameworkRoute(Route $route): bool
         || preg_match('#^livewire-[0-9a-f]+/(livewire(\.csp)?(\.min)?\.js(\.map)?|(css|js)/\{component\}(\.global)?\.(css|js))$#', $route->uri()) === 1;
 }
 
-/**
- * Filament's export and import download routes are not used (there are no
- * `exports` or `imports` tables), so they are left out of the requests below:
- * on PostgreSQL their failing query would end the test's transaction.
- *
- * @return list<Route>
- */
-function appRoutes(bool $probe = false): array
+/** @return list<Route> */
+function appRoutes(): array
 {
-    return array_values(array_filter(app('router')->getRoutes()->getRoutes(), fn (Route $r) => ! frameworkRoute($r)
-        && ! ($probe && str_starts_with($r->uri(), 'filament/'))));
+    return array_values(array_filter(app('router')->getRoutes()->getRoutes(), fn (Route $r) => ! frameworkRoute($r)));
 }
 
 function exampleUri(Route $route): string
@@ -65,7 +58,7 @@ it('has every family route declare the roles it needs', function () {
         $declares = collect($middleware)->contains(fn ($m) => str_starts_with($m, EnsureRole::class.':') || $m === EnsureSteward::class);
         // Livewire's own endpoints check the component's page, and the
         // signed file routes check their signature.
-        $own = str_contains($route->uri(), 'livewire-') || str_starts_with($route->uri(), 'storage/') || str_starts_with($route->uri(), 'filament/');
+        $own = str_contains($route->uri(), 'livewire-') || str_starts_with($route->uri(), 'storage/');
         if (! $declares && ! $own) {
             $missing[] = implode('|', $route->methods()).' '.$route->uri();
         }
@@ -79,7 +72,7 @@ it('opens nothing but /, invitation links and /up to a signed-out visitor', func
     Person::factory()->create();
 
     $open = [];
-    foreach (appRoutes(probe: true) as $route) {
+    foreach (appRoutes() as $route) {
         foreach (array_diff($route->methods(), ['HEAD', 'OPTIONS']) as $method) {
             $response = $this->call($method, exampleUri($route));
             $status = $response->status();
@@ -99,6 +92,16 @@ it('opens nothing but /, invitation links and /up to a signed-out visitor', func
     $this->get('/up')->assertOk();
 });
 
+it('answers Filament\'s unused export and import downloads with a redirect or 404, never a server error', function () {
+    $steward = completeSetup();
+
+    foreach (['/filament/exports/1/download', '/filament/imports/1/failed-rows/download'] as $path) {
+        $this->get($path)->assertRedirect('/');
+        $this->actingAs($steward)->get($path)->assertNotFound();
+        app('auth')->forgetGuards();
+    }
+});
+
 it('opens an invitation link signed out, and nothing else with it', function () {
     completeSetup();
     $adult = Person::factory()->create();
@@ -115,7 +118,7 @@ it('opens only the sign-in screens to a signed-out visitor on a remembered brows
     $token = rememberBrowser($steward);
 
     $open = [];
-    foreach (appRoutes(probe: true) as $route) {
+    foreach (appRoutes() as $route) {
         if (! in_array('GET', $route->methods(), true)) {
             continue;
         }

@@ -5,7 +5,7 @@ Plain-language notes on what changed for the family, newest first.
 ## Milestone 3: People, homes, invitations and sign-in (2026-11-28)
 
 - Stewards can now add the family's homes. Pick a nearby city to fill in the
-  details, type the position, or tap a small map. Each home's city appears on
+  details, type the position, or tap a small map of the whole world. Each home's city appears on
   the globe and clocks on the home page.
 - Stewards add people and make each adult a personal link to share by copying
   it or through WhatsApp. The link works once and lasts 14 days. Opening it,

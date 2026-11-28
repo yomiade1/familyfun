@@ -81,5 +81,14 @@ Route::get('/assets/{path}', function (string $path) {
     return redirect("/classic/assets/{$path}", 301);
 })->where('path', '[A-Za-z0-9._/-]+');
 
+// Filament registers download routes for exports and imports, which this app
+// does not use (there are no `exports` or `imports` tables). Registered again
+// here, under the same names, they are for stewards only and answer 404, so a
+// signed-out visitor is redirected instead of meeting a server error.
+Route::middleware(Role::STEWARD)->prefix('filament')->name('filament.')->group(function () {
+    Route::get('/exports/{export}/download', fn () => abort(404))->name('exports.download');
+    Route::get('/imports/{import}/failed-rows/download', fn () => abort(404))->name('imports.failed-rows.download');
+});
+
 // Unknown addresses: a plain 404, but still sent to /setup on a fresh install.
 Route::fallback(fn () => abort(404));
