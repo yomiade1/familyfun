@@ -52,6 +52,15 @@ jobs:
           if [ "$DB_CONNECTION" = sqlite ]; then export DB_DATABASE="$PWD/database/database.sqlite"; touch "$DB_DATABASE"; fi
           php artisan migrate --force --no-interaction
           php artisan migrate:status
+      - name: Upgrade from the previous milestone's database migrates
+        run: |
+          if [ "$DB_CONNECTION" = sqlite ]; then export DB_DATABASE="$PWD/database/upgrade.sqlite"; rm -f "$DB_DATABASE"; touch "$DB_DATABASE"; else php artisan db:wipe --force; fi
+          git fetch --depth=1 origin main
+          mkdir -p /tmp/previous && git archive FETCH_HEAD database/migrations | tar -x -C /tmp/previous
+          php artisan migrate --force --no-interaction --path=/tmp/previous/database/migrations --realpath
+          php artisan migrate --force --no-interaction
+          php artisan migrate:status
+          if [ "$DB_CONNECTION" = pgsql ]; then php artisan db:wipe --force; fi
       - run: vendor/bin/pest
 
   browser:
@@ -101,7 +110,12 @@ jobs:
           exit 1
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Every game loads from the container
+      - name: Versioned files are cached and pages are gzipped
+        run: |
+          curl -sI "http://localhost/app/app.css?v=1" | tee /dev/stderr | grep -i 'cache-control: public, max-age=31536000, immutable'
+          curl -sI "http://localhost/app/app.css?v=1" | grep -i 'x-frame-options: DENY'
+          curl -sI -H 'Accept-Encoding: gzip' http://localhost/app/app.css | grep -i 'content-encoding: gzip'
+      - name: Setup, the shell, budgets, accessibility and every game, from the container
         run: npx playwright test --trace off
         env:
           BASE_URL: http://localhost

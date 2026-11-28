@@ -12,6 +12,9 @@ platform (a Laravel application) built milestone by milestone from
 | `public/classic/` | The 31 existing games, the three age pages, `family.css`, `family.js`, `404.html` and the bundled Nunito font. Each game is one self-contained page: no packages, server, database or network needed. Open any of them straight from the folder. |
 | `docs/prototype/` | The design prototype: `index.html` (landing page) and `platform.html` (the platform: profiles, live quiz nights, the village, the Studio, the league). Both open straight from the folder. The people and scores in it are simulated on the device. |
 | `app/`, `routes/`, `config/`, ... | The Laravel application. |
+| `resources/views/`, `lang/en/` | The family-facing pages (Blade) and every word on them (translation files). |
+| `public/app/` | The platform's one stylesheet (`app.css`), its small scripts and the Latin subset of Nunito as WOFF2. |
+| `app/Filament/` | The steward screens at `/steward` (Filament). |
 | `docs/` | The build plan, decisions, install guide. |
 | `scripts/build.mjs` | Builds the static Cloudflare Pages site in `dist/`. |
 
@@ -23,9 +26,13 @@ including its SIL Open Font License.
 With Docker: `docker compose up -d`, then open <http://localhost>. See
 [docs/INSTALL.md](docs/INSTALL.md) for Coolify and other options.
 
-The site at `/` currently shows the prototype landing page, `/platform` the
-platform prototype, and the games are at `/classic/<game>.html`. Old addresses
-such as `/ark.html` forward to their new place. `/up` is the health check.
+A new install leads every page to first-run setup at `/setup` (family name,
+colours, time zone and the first steward). After that: `/` is the landing page,
+`/home`, `/play`, `/village`, `/studio` and `/league` are the family space
+(screens not built yet say "coming soon"), `/steward` the steward screens,
+`/platform` the platform prototype, and the games are at
+`/classic/<game>.html`. Old addresses such as `/ark.html` forward to their new
+place. `/up` is the health check.
 
 ## Developing
 
@@ -37,7 +44,7 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate
-php artisan serve          # http://127.0.0.1:8000
+php artisan serve          # http://127.0.0.1:8000, then finish setup at /setup
 ```
 
 Tests:
@@ -46,9 +53,15 @@ Tests:
 vendor/bin/pest                       # PHP tests
 npm ci
 npx playwright install chromium       # once
-npx playwright test --trace off       # browser tests: the app and the static build
-BASE_URL=http://localhost npx playwright test --trace off   # against a running container
+npx playwright test --trace off       # browser tests: setup, the app, budgets, accessibility, the static build
+BASE_URL=http://localhost npx playwright test --trace off   # against a running container (must be a fresh install)
+SCREENSHOTS=1 npx playwright test --trace off --project=setup --project=app   # screenshots to docs/screenshots/
 ```
+
+The browser tests start their own server on a fresh database
+(`database/browser.sqlite`), through `tests/Browser/router.php`, which gzips
+and caches files like the Docker image's nginx so the transfer budgets are
+measured as a visitor would see them.
 
 To run the PHP tests on PostgreSQL, set `DB_CONNECTION=pgsql` and the `DB_*`
 variables for your server. CI (`.github/workflows/ci.yml`) runs the PHP tests on

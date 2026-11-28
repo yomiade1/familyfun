@@ -19,7 +19,7 @@ Update this table as the last step of every milestone.
 |---|-----------|--------|-----------|-------|
 | 0 | Prototype and plan | Done | 2026-11-20 | `index.html`, `platform.html`, this file |
 | 1 | Foundation and deployment | Done | 2026-11-28 | Laravel 13 app; games in `public/classic/`, prototype in `docs/prototype/`; Docker image and compose; Pest, Playwright, CI. Coolify steps written but not yet run on a real Coolify server. |
-| 2 | Design system, settings and first-run setup | Not started | | |
+| 2 | Design system, settings and first-run setup | Done | 2026-11-28 | One stylesheet (`public/app/app.css`) and Blade shell; `settings` service; `/setup`; Filament 5 at `/steward`; landing page rebuilt; budget, axe and translation tests. `people` table started early to hold the first steward. No sign-in page until Milestone 3. Docker image not built locally (sandbox could not reach Alpine mirrors); CI builds it. |
 | 3 | People, homes, invitations and sign-in | Not started | | |
 | 4 | Game library, shelves and the existing games | Not started | | |
 | 5 | Quiz packs, references, review and the Studio | Not started | | |

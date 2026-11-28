@@ -29,3 +29,9 @@ Thumbs.db
 /test-results/
 /playwright-report/
 /blob-report/
+/database/browser.sqlite*
+
+# Filament assets, published by `php artisan filament:assets`
+/public/css/filament
+/public/js/filament
+/public/fonts/filament

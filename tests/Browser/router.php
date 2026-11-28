@@ -1,0 +1,54 @@
+<?php
+
+/*
+ * Router for PHP's built-in web server in the browser tests. It serves files
+ * the way docker/nginx.conf does where the budget tests can tell: text is
+ * gzipped, versioned files under /app/ may be kept by the browser, and
+ * everything else goes to Laravel (also gzipped).
+ *
+ *   php -S 127.0.0.1:8123 -t public tests/Browser/router.php
+ */
+$public = realpath(__DIR__.'/../../public');
+$uri = urldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+$gzip = str_contains($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip');
+$file = realpath($public.$uri);
+
+if ($uri !== '/' && $file !== false && is_file($file) && str_starts_with($file, $public.DIRECTORY_SEPARATOR)) {
+    $types = [
+        'html' => 'text/html; charset=utf-8', 'css' => 'text/css', 'js' => 'text/javascript',
+        'json' => 'application/json', 'svg' => 'image/svg+xml', 'txt' => 'text/plain',
+        'woff2' => 'font/woff2', 'ttf' => 'font/ttf', 'ico' => 'image/x-icon', 'png' => 'image/png',
+    ];
+    $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+    if (! isset($types[$ext]) || str_ends_with($file, '.php')) {
+        return false;
+    }
+    $modified = gmdate('D, d M Y H:i:s', filemtime($file)).' GMT';
+    header('Content-Type: '.$types[$ext]);
+    header('Last-Modified: '.$modified);
+    if (str_starts_with($uri, '/app/')) {
+        header('Cache-Control: public, max-age=31536000, immutable');
+    }
+    if (($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '') === $modified) {
+        http_response_code(304);
+
+        return true;
+    }
+    $body = file_get_contents($file);
+    if ($gzip && in_array($ext, ['html', 'css', 'js', 'json', 'svg', 'txt', 'ttf'], true)) {
+        header('Content-Encoding: gzip');
+        header('Vary: Accept-Encoding');
+        $body = gzencode($body, 6);
+    }
+    header('Content-Length: '.strlen($body));
+    echo $body;
+
+    return true;
+}
+
+if ($gzip) {
+    ob_start('ob_gzhandler');
+}
+$_SERVER['SCRIPT_FILENAME'] = $public.'/index.php';
+chdir($public);
+require $public.'/index.php';

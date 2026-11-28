@@ -44,7 +44,30 @@ keys. The site keeps everything in one folder (a Docker volume) on the server.
    for the address pointing to the server's IP address.
 7. Choose **Deploy**. The first build takes a few minutes.
 8. When it finishes, open `https://<your address>/up`. A page saying the
-   application is up means it worked. Then open the home page and try a game.
+   application is up means it worked. Then open the home page: it leads to
+   first-run setup (see below).
+
+## First-run setup
+
+A new install sends every page to `/setup` until it is finished. There you
+give:
+
+- the family name, shown on every page;
+- the colours (Sunrise, Savanna, Ocean or Berry);
+- the family's main time zone;
+- your own name, picture and a PIN of 4 to 6 digits. You become the first
+  **steward**, the person who looks after the site.
+
+Choose **Finish setup** and you are signed in and taken to Home. `/setup` then
+no longer exists. Everything you chose can be changed later on the steward
+screens at `/steward` (the **Steward** button at the top of every page).
+
+Do setup straight after deploying, before sharing the address: until it is
+done, whoever opens the site first becomes the steward.
+
+Until Milestone 3 adds the "Who's playing?" sign-in, stay signed in on the
+device you used for setup: the sign-in is remembered, and there is no way to
+sign back in on another device yet.
 
 ### Keeping the family's data
 
