@@ -5,8 +5,16 @@ This guide puts the Family Fun games online using the files in
 You can do the first deployment in your browser. You do not need to install
 anything on your computer or rent a server.
 
+> This guide publishes the **games only**, as a plain website with no sign-in.
+> The full Family Fun platform (a Laravel application) runs on a server with
+> Docker instead; see [docs/INSTALL.md](docs/INSTALL.md). Both can run side by
+> side until the platform is ready.
+
 Cloudflare runs the small build script included in this repository. The script
-makes a `dist` folder containing only the website files. Cloudflare publishes
+makes a `dist` folder containing only the website files. In the repository the
+games now live in `public/classic/` and the home page in `docs/prototype/`; the
+script puts them back together in the same flat layout the website has always
+had, so every address stays the same. Cloudflare publishes
 that folder; the guide, other Markdown files, and development scripts stay out
 of the published website.
 
@@ -44,7 +52,12 @@ Use these values exactly:
 | Build command | `node scripts/build.mjs` |
 | Build output directory | `dist` |
 | Root directory | Leave blank to use the repository's top folder |
-| Environment variables | Leave empty |
+| Environment variables | Leave empty, or add `SKIP_DEPENDENCY_INSTALL` = `1` (see below) |
+
+The repository now has a `package.json` (for the platform's browser tests).
+Cloudflare may install those test packages before building; that is harmless
+but slower. Adding the variable `SKIP_DEPENDENCY_INSTALL` with the value `1`
+skips it. The build script itself needs only Node.js.
 
 The build command prepares the website files. The output directory tells
 Cloudflare which folder to publish. Use `dist`, rather than `.` or the whole
@@ -118,9 +131,9 @@ See [Cloudflare's Git integration guide](https://developers.cloudflare.com/pages
 | Problem | What to check |
 | --- | --- |
 | GitHub repository is missing during setup | Check that the connected GitHub account can access it and that Cloudflare's GitHub integration has access to `familyfun`. |
-| Build fails | Open the failed deployment's build log. Check the first error and confirm the command is `node scripts/build.mjs`, the root directory is blank, and `scripts/build.mjs` exists in the selected branch. |
+| Build fails | Open the failed deployment's build log. Check the first error and confirm the command is `node scripts/build.mjs`, the root directory is blank, and `scripts/build.mjs`, `public/classic/` and `docs/prototype/` exist in the selected branch. |
 | Home page is missing | Confirm the output directory is `dist`. The build must finish and produce `dist/index.html`. |
-| A game looks unstyled or its font is missing | Confirm the latest deployment succeeded. It must include `family.css`, `family.js`, and `assets/fonts/`. Try a hard refresh. |
+| A game looks unstyled or its font is missing | Confirm the latest deployment succeeded. It must include `family.css`, `family.js`, and `assets/fonts/` (copied from `public/classic/`). Try a hard refresh. |
 | A new change does not appear | Check that it was pushed to `main`, automatic production deployments are enabled, and the latest deployment succeeded. |
 | Saved progress seems missing | Use the same browser and website address as before. Private browsing, cleared browser data, and different domains can affect saves. |
 | Custom domain does not work | Check its status in the Pages project's Custom domains screen, then check the DNS instructions there. |

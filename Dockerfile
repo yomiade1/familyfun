@@ -1,0 +1,51 @@
+# Family Fun: one image running the web server (nginx + PHP-FPM), the queue
+# worker and the scheduler under supervisord. Reverb joins in Milestone 6.
+# The database and uploads live on the volume mounted at /data.
+
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --no-scripts --no-autoloader --prefer-dist
+COPY . .
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative
+
+FROM php:8.4-fpm-alpine
+
+RUN apk add --no-cache nginx supervisor sqlite icu-libs libpq libzip \
+ && apk add --no-cache --virtual .build $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev \
+ && docker-php-ext-install -j"$(nproc)" intl pdo_pgsql pcntl opcache zip \
+ && apk del .build \
+ && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+COPY docker/php.ini "$PHP_INI_DIR/conf.d/familyfun.ini"
+COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-familyfun.conf
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/supervisord.conf /etc/supervisord.conf
+COPY docker/entrypoint.sh /usr/local/bin/familyfun-entrypoint
+
+WORKDIR /var/www/html
+COPY --from=vendor /app /var/www/html
+
+# Uploads and everything written at run time go to the volume.
+RUN rm -rf storage/app .env database/database.sqlite \
+ && ln -s /data/app storage/app \
+ && chmod +x /usr/local/bin/familyfun-entrypoint \
+ && chown -R www-data:www-data storage bootstrap/cache
+
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    DB_CONNECTION=sqlite \
+    DB_DATABASE=/data/database.sqlite \
+    SESSION_DRIVER=database \
+    CACHE_STORE=database \
+    QUEUE_CONNECTION=database
+
+VOLUME /data
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1/up || exit 1
+
+ENTRYPOINT ["familyfun-entrypoint"]
+CMD ["supervisord", "-c", "/etc/supervisord.conf"]

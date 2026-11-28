@@ -1,6 +1,31 @@
+# Static site build
 /dist/
-/node_modules/
 /.wrangler/
+
+# Laravel
+*.log
+.DS_Store
 .env
 .env.*
 !.env.example
+.phpactor.json
+.phpunit.result.cache
+/.phpunit.cache
+/.idea
+/.vscode
+/auth.json
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+Homestead.json
+Homestead.yaml
+Thumbs.db
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

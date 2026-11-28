@@ -18,7 +18,7 @@ Update this table as the last step of every milestone.
 | # | Milestone | Status | Completed | Notes |
 |---|-----------|--------|-----------|-------|
 | 0 | Prototype and plan | Done | 2026-11-20 | `index.html`, `platform.html`, this file |
-| 1 | Foundation and deployment | Not started | | |
+| 1 | Foundation and deployment | Done | 2026-11-28 | Laravel 13 app; games in `public/classic/`, prototype in `docs/prototype/`; Docker image and compose; Pest, Playwright, CI. Coolify steps written but not yet run on a real Coolify server. |
 | 2 | Design system, settings and first-run setup | Not started | | |
 | 3 | People, homes, invitations and sign-in | Not started | | |
 | 4 | Game library, shelves and the existing games | Not started | | |

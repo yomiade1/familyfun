@@ -1,0 +1,26 @@
+# Family Fun on Coolify or any machine with Docker.
+#   docker compose up -d     then open http://localhost
+# The database and uploads are kept in the "familyfun-data" volume.
+services:
+  app:
+    build: .
+    image: familyfun:local
+    restart: unless-stopped
+    ports:
+      - "${FAMILYFUN_PORT:-80}:80"
+    environment:
+      APP_NAME: "Family Fun"
+      APP_URL: "${FAMILYFUN_URL:-http://localhost}"
+      # Leave empty to have a key made once and kept on the volume.
+      APP_KEY: "${FAMILYFUN_APP_KEY:-}"
+    volumes:
+      - familyfun-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  familyfun-data:

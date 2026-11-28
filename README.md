@@ -1,57 +1,86 @@
 # Family Fun
 
-Static family games. Open `index.html` directly or serve the website over HTTP.
-The games require no packages, server, database, or environment variables.
-Nunito is hosted locally under `assets/fonts/`, including its SIL Open Font License.
-
-## Platform prototype
-
-`platform.html` is a design prototype of Family Fun as a private place for one
-family to play together across continents: profiles, live quiz nights with join
-codes, a shared village, a no-code Studio and a family league. Like the games it
-is one self-contained page with no packages or network calls, so it opens
-straight from the folder. The relatives, scores and other players in it are
-simulated on the device; its Blueprint screen describes how the real platform
-would be built (Laravel, Reverb and Filament on a Coolify server). A family name
-and colours chosen in its Studio are saved in the browser and also appear on the
-home page.
-
-The milestone-by-milestone plan for building the real platform is in
+A private place for one Christian family, spread across countries and time
+zones, to play and learn together. This repository is becoming a self-hostable
+platform (a Laravel application) built milestone by milestone from
 [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
 
-## Cloudflare Pages
+## What is where
 
-For step-by-step setup, live checks, and troubleshooting, see the
-[plain-language deployment guide](DEPLOYMENT.md).
+| Path | What it is |
+|------|------------|
+| `public/classic/` | The 31 existing games, the three age pages, `family.css`, `family.js`, `404.html` and the bundled Nunito font. Each game is one self-contained page: no packages, server, database or network needed. Open any of them straight from the folder. |
+| `docs/prototype/` | The design prototype: `index.html` (landing page) and `platform.html` (the platform: profiles, live quiz nights, the village, the Studio, the league). Both open straight from the folder. The people and scores in it are simulated on the device. |
+| `app/`, `routes/`, `config/`, ... | The Laravel application. |
+| `docs/` | The build plan, decisions, install guide. |
+| `scripts/build.mjs` | Builds the static Cloudflare Pages site in `dist/`. |
 
-Connect the repository with these build settings:
+The Nunito font is hosted locally under `public/classic/assets/fonts/`,
+including its SIL Open Font License.
+
+## Running the platform
+
+With Docker: `docker compose up -d`, then open <http://localhost>. See
+[docs/INSTALL.md](docs/INSTALL.md) for Coolify and other options.
+
+The site at `/` currently shows the prototype landing page, `/platform` the
+platform prototype, and the games are at `/classic/<game>.html`. Old addresses
+such as `/ark.html` forward to their new place. `/up` is the health check.
+
+## Developing
+
+Needs PHP 8.3 or newer with the SQLite extension, Composer and Node.js 22.
+
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan serve          # http://127.0.0.1:8000
+```
+
+Tests:
+
+```sh
+vendor/bin/pest                       # PHP tests
+npm ci
+npx playwright install chromium       # once
+npx playwright test --trace off       # browser tests: the app and the static build
+BASE_URL=http://localhost npx playwright test --trace off   # against a running container
+```
+
+To run the PHP tests on PostgreSQL, set `DB_CONNECTION=pgsql` and the `DB_*`
+variables for your server. CI (`.github/workflows/ci.yml`) runs the PHP tests on
+SQLite and PostgreSQL, the browser tests, and builds the Docker image and tests
+it.
+
+## Static site on Cloudflare Pages
+
+The games can still be published as a plain static website. See the
+[plain-language deployment guide](DEPLOYMENT.md). Build settings:
 
 - Framework preset: None
 - Build command: `node scripts/build.mjs`
 - Build output directory: `dist`
 - Root directory: repository root
-- Environment variables: none
 
-The build uses Node.js built-in modules only. It copies HTML pages, shared CSS/JS,
-security headers and font assets to `dist/`. Documentation, scripts, Git metadata
-and environment files are excluded. For direct uploads, upload only `dist/` after
-running the same build locally. The generated directory is ignored by Git.
+The build uses Node.js built-in modules only. It copies the pages from
+`public/classic/` and `docs/prototype/`, the security headers in `_headers` and
+the font files into `dist/`, in the same flat layout the site has always had
+(`/index.html`, `/ark.html`, `/assets/fonts/...`). For direct uploads, upload
+only `dist/` after running the build locally. The generated folder is ignored by
+Git.
 
 `404.html` gives unknown routes a real not-found response on Pages. `_headers`
 provides MIME sniffing protection, framing protection, a referrer policy and a
-conservative Content Security Policy. Inline scripts and styles remain supported;
-there are no sandbox or cross-origin isolation restrictions on the games.
+conservative Content Security Policy; the platform's web server sends the same
+headers. Inline scripts and styles remain supported.
 
 Saved games stay in the browser's local storage and are specific to the browser
-and origin. Switching from local files or a preview URL to a custom domain does
-not automatically transfer saves. Games with keepsake exports can save files
-locally. Hosting does not add online multiplayer or cloud synchronization.
+and site address. Moving from local files, a preview URL or the static site to
+the platform's address does not transfer saves. Games with keepsake exports can
+save files locally.
 
-## Local preview
-
-Run `node scripts/build.mjs`, then `python -m http.server 8080 --directory dist`.
-Visit `http://localhost:8080`. Python's simple server does not apply Pages headers,
-clean-URL redirects, or custom 404 behavior; check these on a Pages preview.
-
-Before publishing, check the home page, a game, print preview, saved progress and
-any keepsake import/export used by your family on the intended browsers.
+Local preview of the static build: `node scripts/build.mjs`, then
+`python -m http.server 8080 --directory dist` and visit <http://localhost:8080>.
