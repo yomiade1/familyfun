@@ -3,6 +3,7 @@
 use App\Http\Controllers\ChildrenController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PrototypePageController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\ShellController;
@@ -39,7 +40,10 @@ Route::post('/sign-out', [WhoController::class, 'signOut'])->middleware(Role::AN
 // The family space.
 Route::middleware(Role::ANYONE)->group(function () {
     Route::get('/home', [ShellController::class, 'home'])->name('home');
-    foreach (['play', 'village', 'studio', 'league'] as $screen) {
+    // The game library (Milestone 4).
+    Route::get('/play', [PlayController::class, 'index'])->name('play');
+    Route::get('/play/{game}', [PlayController::class, 'show'])->where('game', '[a-z0-9-]+')->name('play.game');
+    foreach (['village', 'studio', 'league'] as $screen) {
         Route::get("/{$screen}", [ShellController::class, 'soon'])->defaults('screen', $screen)->name($screen);
     }
     // The design prototype, kept as a reference (Milestone 1).
@@ -57,9 +61,9 @@ Route::middleware(Role::GROWN_UP)->group(function () {
 
 // The existing games are static files in public/classic/, served directly by
 // the web server. Their "All games" links point at index.html beside them,
-// which is the landing page.
+// which is the Play screen (Milestone 4); signed out, that leads on to "/".
 Route::redirect('/classic', '/');
-Route::redirect('/classic/index.html', '/');
+Route::redirect('/classic/index.html', '/play');
 
 // Addresses from the old static site keep working: /ark.html, /assets/...
 Route::get('/{page}.html', function (string $page) {

@@ -15,7 +15,8 @@ test('every navigation entry opens its screen', async ({ page, baseURL }) => {
         await expect(page).toHaveURL(new RegExp(`/${screen}$`));
         await expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');
         await expect(page).toHaveTitle(`${label} · The Adeyemi Family · Family Fun`);
-        if (screen !== 'home') await expect(page.locator('#view')).toContainText('Coming soon');
+        // Milestone 4 built the Play screen (tests/Browser/library.spec.js).
+        if (screen !== 'home' && screen !== 'play') await expect(page.locator('#view')).toContainText('Coming soon');
     }
     expect(problems).toEqual([]);
 });

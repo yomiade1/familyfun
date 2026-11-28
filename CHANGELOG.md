@@ -2,6 +2,22 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 4: Game library, shelves and the existing games (2026-11-28)
+
+- **Play** now lists every game on its shelf: the Bible, the Message and
+  Learning. Search by name or subject, or choose the youngest player's age to
+  see only games that suit them. The Message shelf explains that its quizzes
+  and games are on their way.
+- Games open inside Family Fun, under a slim bar with the family's name and
+  an **All games** button. The games themselves have not changed, and their
+  own "All games" links now lead back to Play.
+- Children whose birth year is set see only the games for their age.
+- Stewards have a new **Games** screen: publish or hide a game, move it to
+  another shelf, and change its description and minimum age.
+- [docs/GAME-AUDIT.md](docs/GAME-AUDIT.md) lists every game with what it
+  teaches. Plain Connect Four is flagged for the owner to decide whether it
+  stays; until then it stays on Learning.
+
 ## Milestone 3: People, homes, invitations and sign-in (2026-11-28)
 
 - Stewards can now add the family's homes. Pick a nearby city to fill in the

@@ -36,14 +36,9 @@ return [
     'soon' => [
         'eyebrow' => 'Coming soon',
         'body' => 'This part of Family Fun is being built and will appear here in a later update. Nothing needs doing in the meantime.',
-        'classics' => 'Play the classic games',
         'home' => [
             'title' => 'The front room is being built',
             'body' => 'Soon Home will show the next game night in every home’s own time, who is awake around the family, and games to start together.',
-        ],
-        'play' => [
-            'title' => 'The game library is on its way',
-            'body' => 'Every game, quiz and article will sit here on its shelf: the Bible, the Message and Learning. The classic games already work.',
         ],
         'village' => [
             'title' => 'The Village is on its way',

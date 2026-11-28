@@ -6,7 +6,10 @@
 //   accessibility, phone and budget checks.
 // - "steward": the steward screens. After "app", because it changes settings.
 // - "people": homes, people, invitation links and signing in (Milestone 3).
-//   Last, because it adds homes and people.
+//   After the steward screens, because it adds homes and people.
+// - "library": the game library, the Play screen and the frame games open in
+//   (Milestone 4). Last, because it unpublishes and edits games (and puts
+//   them back).
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
 //
@@ -42,13 +45,14 @@ export default defineConfig({
         },
         { name: 'steward', testMatch: 'steward.spec.js', dependencies: ['app'], use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'people', testMatch: 'people.spec.js', dependencies: ['steward'], use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'library', testMatch: 'library.spec.js', dependencies: ['people'], use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),
     ],
     webServer: external ? undefined : [
         {
-            command: `rm -f ${db} && touch ${db} && ${env} php artisan migrate --force --no-interaction && ${env} PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:${appPort} -t public tests/Browser/router.php`,
+            command: `rm -f ${db} && touch ${db} && ${env} php artisan migrate --force --no-interaction && ${env} php artisan db:seed --force --no-interaction && ${env} PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:${appPort} -t public tests/Browser/router.php`,
             url: `${baseURL}/up`,
             reuseExistingServer: false,
             stderr: 'ignore',

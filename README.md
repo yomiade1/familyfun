@@ -30,8 +30,11 @@ A new install leads every page to first-run setup at `/setup` (family name,
 colours, time zone and the first steward). After that: `/` is the landing page,
 `/home`, `/play`, `/village`, `/studio` and `/league` are the family space
 (screens not built yet say "coming soon"), `/steward` the steward screens,
-`/platform` the platform prototype, and the games are at
-`/classic/<game>.html`. Old addresses such as `/ark.html` forward to their new
+`/platform` the platform prototype. `/play` is the game library; a game opens
+inside the platform at `/play/<game>`, and the game pages themselves are still
+at `/classic/<game>.html`. On every start the Docker image runs
+`php artisan db:seed`, which registers any game missing from the library and
+changes nothing a steward has edited. Old addresses such as `/ark.html` forward to their new
 place. `/up` is the health check.
 
 ## Developing

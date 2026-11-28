@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Settings;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Models\Contracts\HasName;
@@ -98,6 +99,20 @@ class Person extends Authenticatable implements FilamentUser, HasAvatar, HasName
     public function isChild(): bool
     {
         return $this->role === self::CHILD;
+    }
+
+    /**
+     * The age this person turns this year, in the family's time zone, when a
+     * birth year is set. Only the year is known, so this is the older of the
+     * two ages they can be.
+     */
+    public function age(): ?int
+    {
+        if (! $this->birth_year) {
+            return null;
+        }
+
+        return max(0, Carbon::now(app(Settings::class)->timezone())->year - $this->birth_year);
     }
 
     public function isLocked(): bool
