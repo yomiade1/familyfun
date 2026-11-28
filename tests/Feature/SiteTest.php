@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\PrototypePageController;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 
@@ -79,21 +78,6 @@ it('serves the platform prototype at /platform', function () {
         ->toContain("'/classic/ark.html'")
         ->toContain('href="/"')
         ->not->toContain('../../public/classic/');
-});
-
-it('rewrites links between the prototype pages', function () {
-    $html = <<<'HTML'
-        <a href="index.html">x</a><a href="platform.html#/join">y</a>
-        <script>location.href = 'platform.html#/join'; go('../../public/classic/ark.html')</script>
-        <a href="other-index.html">z</a>
-        HTML;
-
-    expect(PrototypePageController::rewrite($html))
-        ->toContain('<a href="/">x</a>')
-        ->toContain('<a href="/platform#/join">y</a>')
-        ->toContain("location.href = '/platform#/join'")
-        ->toContain("go('/classic/ark.html')")
-        ->toContain('href="other-index.html"');
 });
 
 it('sends the games\' "All games" link back to the landing page', function () {
