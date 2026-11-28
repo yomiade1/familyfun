@@ -5,9 +5,10 @@
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --no-progress --no-scripts --no-autoloader --prefer-dist
+# The runtime stage below installs ext-intl (Filament needs it); this stage only fetches files.
+RUN composer install --no-dev --no-interaction --no-progress --no-scripts --no-autoloader --prefer-dist --ignore-platform-req=ext-intl
 COPY . .
-RUN composer dump-autoload --no-dev --optimize --classmap-authoritative
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --ignore-platform-req=ext-intl
 
 FROM php:8.4-fpm-alpine
 
