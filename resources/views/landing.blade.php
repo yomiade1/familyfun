@@ -2,6 +2,7 @@
 @php
     $bibleGames = ['ark' => true, 'charades' => true, 'who-am-i' => true, 'scramble' => true, 'bible' => false, 'pilgrim' => false];
     $learningGames = ['ages-3-7', 'ages-8-12', 'ages-12-up'];
+    $signedIn = auth()->check();
     $gameTile = function (string $slug, bool $new = false) {
         return view('landing.tile', ['slug' => $slug, 'new' => $new])->render();
     };
@@ -67,8 +68,14 @@
     </div>
     <ul class="next">
       @foreach (['live' => ['play', '#fde3dc', '🎉'], 'village' => ['village', '#dff2e3', '🏡'], 'studio' => ['studio', '#fdf0cc', '🪄']] as $key => [$hash, $colour, $pic])
+        {{-- The prototype at /platform is for signed-in family only (Milestone 3). --}}
+        @if ($signedIn)
         <li><a href="/platform#/{{ $hash }}"><span class="pic" style="--c:{{ $colour }}" aria-hidden="true">{{ $pic }}</span><h3>{{ __("landing.together.$key.title") }}</h3>
           <p>{{ __("landing.together.$key.body") }}</p><span class="more">{{ __("landing.together.$key.more") }}</span></a></li>
+        @else
+        <li><div><span class="pic" style="--c:{{ $colour }}" aria-hidden="true">{{ $pic }}</span><h3>{{ __("landing.together.$key.title") }}</h3>
+          <p>{{ __("landing.together.$key.body") }}</p></div></li>
+        @endif
       @endforeach
     </ul>
   </section>
@@ -140,12 +147,14 @@
         <li><b>{{ __("landing.own.$key.title") }}</b>{{ __("landing.own.$key.body") }}</li>
       @endforeach
     </ul>
-    <a class="btn gold" href="/platform#/blueprint">{{ __('landing.own.more') }}</a>
+    @if ($signedIn)
+      <a class="btn gold" href="/platform#/blueprint">{{ __('landing.own.more') }}</a>
+    @endif
   </section>
 </main>
 <footer class="wrap foot">
   <div class="weave" aria-hidden="true"></div>
-  <p><span>{{ __('landing.foot.note') }}</span><a href="/platform#/blueprint">{{ __('landing.foot.blueprint') }}</a></p>
+  <p><span>{{ __('landing.foot.note') }}</span>@if ($signedIn)<a href="/platform#/blueprint">{{ __('landing.foot.blueprint') }}</a>@endif</p>
 </footer>
 <script type="application/json" id="ff-data">@json(['places' => $places, 'strings' => ['joinSoon' => __('landing.hero.join_soon'), 'joinShort' => __('landing.hero.join_short')]])</script>
 <script src="{{ \App\Support\Asset::url('app/globe.js') }}" defer></script>

@@ -6,18 +6,30 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Carbon;
 
 /**
- * Someone in the family. Signs in with a PIN (adults and stewards) or by
- * tapping their picture (children, from Milestone 3).
+ * Someone in the family. Adults and stewards sign in with a PIN on a
+ * remembered device; children tap their picture on a device where their
+ * guardian is signed in.
  *
  * @property int $id
  * @property string $name
  * @property string $avatar
  * @property string $role
  * @property bool $active
+ * @property int|null $home_id
+ * @property int|null $guardian_id
+ * @property int|null $birth_year
+ * @property int $pin_failures
+ * @property Carbon|null $locked_until
+ * @property-read Home|null $home
+ * @property-read Person|null $guardian
  */
 class Person extends Authenticatable implements FilamentUser, HasAvatar, HasName
 {
@@ -31,13 +43,66 @@ class Person extends Authenticatable implements FilamentUser, HasAvatar, HasName
 
     protected $table = 'people';
 
-    protected $fillable = ['name', 'avatar', 'role', 'pin_hash', 'active'];
+    public const ROLES = [self::STEWARD, self::ADULT, self::CHILD];
+
+    protected $fillable = ['name', 'avatar', 'role', 'pin_hash', 'active', 'home_id', 'guardian_id', 'birth_year'];
 
     protected $hidden = ['pin_hash', 'remember_token'];
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return [
+            'active' => 'boolean',
+            'birth_year' => 'integer',
+            'pin_failures' => 'integer',
+            'locked_until' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<Home, $this> */
+    public function home(): BelongsTo
+    {
+        return $this->belongsTo(Home::class);
+    }
+
+    /** @return BelongsTo<Person, $this> */
+    public function guardian(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'guardian_id');
+    }
+
+    /** @return HasMany<Person, $this> */
+    public function children(): HasMany
+    {
+        return $this->hasMany(Person::class, 'guardian_id')->where('role', self::CHILD);
+    }
+
+    /** @param  Builder<Person>  $query */
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('active', true);
+    }
+
+    /** @param  Builder<Person>  $query */
+    public function scopeGrownUps(Builder $query): void
+    {
+        $query->whereIn('role', [self::STEWARD, self::ADULT]);
+    }
+
+    /** Adults and stewards: they sign in with a PIN and can look after children. */
+    public function isGrownUp(): bool
+    {
+        return in_array($this->role, [self::STEWARD, self::ADULT], true);
+    }
+
+    public function isChild(): bool
+    {
+        return $this->role === self::CHILD;
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->locked_until !== null && $this->locked_until->isFuture();
     }
 
     public function getAuthPassword(): string

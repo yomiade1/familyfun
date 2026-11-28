@@ -2,6 +2,25 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 3: People, homes, invitations and sign-in (2026-11-28)
+
+- Stewards can now add the family's homes. Pick a nearby city to fill in the
+  details, type the position, or tap a small map of the whole world. Each home's city appears on
+  the globe and clocks on the home page.
+- Stewards add people and make each adult a personal link to share by copying
+  it or through WhatsApp. The link works once and lasts 14 days. Opening it,
+  the adult picks a picture and a PIN and is in.
+- "Who's playing?": on a device that knows you, tap your picture and type
+  your PIN. Children just tap their picture while the grown-up who looks after
+  them is signed in, and they cannot open grown-up or steward screens.
+- Five wrong PINs pause that person for 15 minutes. A forgotten PIN is fixed
+  with a new personal link.
+- Grown-ups add and change their own children from **Your children** on Home.
+- Tap your picture at the top of any page to change who is playing or to sign
+  out.
+- The design preview at `/platform` is now for signed-in family only. Nothing
+  but the home page and personal links can be opened without signing in.
+
 ## Milestone 2: Design system, settings and first-run setup (2026-11-28)
 
 - A new site now introduces itself: the first visit leads to a short setup

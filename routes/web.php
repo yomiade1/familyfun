@@ -1,13 +1,22 @@
 <?php
 
+use App\Http\Controllers\ChildrenController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PrototypePageController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\ShellController;
+use App\Http\Controllers\WhoController;
+use App\Support\Role;
 use Illuminate\Support\Facades\Route;
 
 // Every route here passes through EnsureSetupComplete (bootstrap/app.php):
 // until first-run setup is done they all lead to /setup.
+//
+// Signed out, only "/", "/setup", invitation links and "/up" can be used.
+// "Who's playing?" is for browsers that remember someone; elsewhere it sends
+// visitors to "/". Every other route declares the roles it needs with
+// App\Support\Role (tests/Feature/RouteRolesTest.php checks this).
 
 Route::get('/', LandingController::class)->name('landing');
 
@@ -15,16 +24,36 @@ Route::get('/', LandingController::class)->name('landing');
 Route::get('/setup', [SetupController::class, 'show'])->name('setup');
 Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:20,1')->name('setup.store');
 
-// The family space. Signed-in people only.
-Route::middleware('auth')->group(function () {
+// Invitation links: an adult opens theirs, chooses a picture and a PIN.
+Route::middleware('throttle:invite')->group(function () {
+    Route::get('/invite/{token}', [InvitationController::class, 'show'])->name('invite');
+    Route::post('/invite/{token}', [InvitationController::class, 'accept'])->name('invite.accept');
+});
+
+// "Who's playing?": signing in on a remembered browser, and changing player.
+Route::get('/who', [WhoController::class, 'index'])->name('who');
+Route::get('/who/{person}', [WhoController::class, 'pin'])->whereNumber('person')->name('who.pin');
+Route::post('/who/{person}', [WhoController::class, 'choose'])->whereNumber('person')->middleware('throttle:pin')->name('who.choose');
+Route::post('/sign-out', [WhoController::class, 'signOut'])->middleware(Role::ANYONE)->name('sign-out');
+
+// The family space.
+Route::middleware(Role::ANYONE)->group(function () {
     Route::get('/home', [ShellController::class, 'home'])->name('home');
     foreach (['play', 'village', 'studio', 'league'] as $screen) {
         Route::get("/{$screen}", [ShellController::class, 'soon'])->defaults('screen', $screen)->name($screen);
     }
+    // The design prototype, kept as a reference (Milestone 1).
+    Route::get('/platform', [PrototypePageController::class, 'platform'])->name('prototype.platform');
 });
 
-// The design prototype, kept as a reference (Milestone 1).
-Route::get('/platform', [PrototypePageController::class, 'platform'])->name('prototype.platform');
+// Adults look after their own children's profiles.
+Route::middleware(Role::GROWN_UP)->group(function () {
+    Route::get('/children', [ChildrenController::class, 'index'])->name('children');
+    Route::get('/children/new', [ChildrenController::class, 'create'])->name('children.create');
+    Route::post('/children', [ChildrenController::class, 'store'])->name('children.store');
+    Route::get('/children/{child}', [ChildrenController::class, 'edit'])->whereNumber('child')->name('children.edit');
+    Route::put('/children/{child}', [ChildrenController::class, 'update'])->whereNumber('child')->name('children.update');
+});
 
 // The existing games are static files in public/classic/, served directly by
 // the web server. Their "All games" links point at index.html beside them,
@@ -51,6 +80,15 @@ Route::get('/assets/{path}', function (string $path) {
 
     return redirect("/classic/assets/{$path}", 301);
 })->where('path', '[A-Za-z0-9._/-]+');
+
+// Filament registers download routes for exports and imports, which this app
+// does not use (there are no `exports` or `imports` tables). Registered again
+// here, under the same names, they are for stewards only and answer 404, so a
+// signed-out visitor is redirected instead of meeting a server error.
+Route::middleware(Role::STEWARD)->prefix('filament')->name('filament.')->group(function () {
+    Route::get('/exports/{export}/download', fn () => abort(404))->name('exports.download');
+    Route::get('/imports/{import}/failed-rows/download', fn () => abort(404))->name('imports.failed-rows.download');
+});
 
 // Unknown addresses: a plain 404, but still sent to /setup on a fresh install.
 Route::fallback(fn () => abort(404));

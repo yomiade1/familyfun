@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SetupRequest;
 use App\Models\Person;
 use App\Support\Settings;
+use App\Support\SignIn;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
@@ -22,7 +22,7 @@ class SetupController
         ]);
     }
 
-    public function store(SetupRequest $request, Settings $settings): RedirectResponse
+    public function store(SetupRequest $request, Settings $settings, SignIn $signIn): RedirectResponse
     {
         $data = $request->validated();
 
@@ -48,8 +48,8 @@ class SetupController
             return $steward;
         });
 
-        Auth::login($steward, remember: true);
-        $request->session()->regenerate();
+        // Signed in, and this browser remembers the steward for "Who's playing?".
+        $signIn->grownUp($request, $steward);
 
         return redirect()->route('home')
             ->with('toast', __('shell.welcome_toast', ['family' => $settings->familyName()]));

@@ -65,9 +65,31 @@ screens at `/steward` (the **Steward** button at the top of every page).
 Do setup straight after deploying, before sharing the address: until it is
 done, whoever opens the site first becomes the steward.
 
-Until Milestone 3 adds the "Who's playing?" sign-in, stay signed in on the
-device you used for setup: the sign-in is remembered, and there is no way to
-sign back in on another device yet.
+## Inviting the family
+
+On the steward screens (`/steward`):
+
+1. **Homes**: add each household. Choose a city from the list to fill in the
+   city label, position and time zone, or type the coordinates, or tap the
+   map. The city labels appear on the globe and clocks of the public home page.
+2. **People**: add each adult and choose **Personal link**. Copy the link or
+   share it by WhatsApp yourself. It works once and lasts 14 days. Opening it
+   lets the adult choose a picture and a PIN, and that device remembers them.
+3. Adults add their own children from **Your children** on Home. A child plays
+   by tapping their picture on "Who's playing?" on a device where that adult
+   is signed in.
+
+A forgotten PIN, or a new phone, needs a new personal link: making one stops
+any earlier link working. Five wrong PINs lock a person for 15 minutes.
+
+**If every steward has lost their devices**, the person who runs the server
+can make a link for a steward (in Coolify, from the app's terminal):
+
+```
+php artisan familyfun:steward-link
+```
+
+The link uses `FAMILYFUN_URL`, so set that to the site's real address.
 
 ### Keeping the family's data
 
@@ -106,5 +128,5 @@ check at `/up` tells Coolify or Docker whether the site is working.
 | `FAMILYFUN_PORT` | The port on the server the site is published on | `80` |
 | `FAMILYFUN_APP_KEY` | A fixed application key, if you want to set one yourself | made on first start and kept in the volume |
 
-Everything about the family itself (name, colours, people, homes) will be set
-on the site's own screens, not here.
+Everything about the family itself (name, colours, people, homes) is set on
+the site's own screens, not here.

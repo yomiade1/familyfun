@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
 <meta name="theme-color" content="#171034"/>
-<title>{{ __('common.title', ['page' => __("shell.nav.$screen"), 'family' => $settings->familyName()]) }}</title>
+<title>{{ __('common.title', ['page' => $title ?? __("shell.nav.$screen"), 'family' => $settings->familyName()]) }}</title>
 @include('partials.head')
 </head>
 <body>
@@ -45,7 +45,7 @@
     @endif
     <button class="chip" id="lite" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg><span class="tx">{{ __('shell.data_saver') }}</span></button>
     @if ($me)
-      <span class="me" aria-label="{{ __('shell.playing_as', ['name' => $me->name]) }}" role="img"><span class="av" aria-hidden="true">{{ $me->avatarEmoji() }}</span><span class="tx" aria-hidden="true">{{ $me->name }}</span></span>
+      <a class="me" href="/who" aria-label="{{ __('shell.change_player', ['name' => $me->name]) }}"><span class="av" aria-hidden="true">{{ $me->avatarEmoji() }}</span><span class="tx" aria-hidden="true">{{ $me->name }}</span></a>
     @endif
   </header>
   <main id="view" tabindex="-1">

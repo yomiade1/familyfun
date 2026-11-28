@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Settings as SettingsPage;
+use App\Filament\Resources\Homes\HomeResource;
+use App\Filament\Resources\People\PersonResource;
 use App\Http\Middleware\EnsureSetupComplete;
 use App\Http\Middleware\EnsureSteward;
 use App\Support\Settings;
@@ -31,10 +33,11 @@ class StewardPanelProvider extends PanelProvider
             ->path('steward')
             ->brandName(fn () => app(Settings::class)->familyName())
             ->colors(fn () => ['primary' => Color::hex(app(Settings::class)->accentColour())])
-            // No sign-out until there is a sign-in page (Milestone 3).
+            // Signing out is done in the family space, on "Who's playing?".
             ->userMenu(false)
             ->homeUrl(fn () => SettingsPage::getUrl())
             ->pages([SettingsPage::class])
+            ->resources([PersonResource::class, HomeResource::class])
             ->navigationItems([
                 NavigationItem::make('family-space')
                     ->label(fn () => __('steward.back'))

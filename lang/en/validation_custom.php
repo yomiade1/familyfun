@@ -9,4 +9,11 @@ return [
     'accent' => 'Please choose one of the colours.',
     'timezone' => 'Please choose a time zone from the list.',
     'avatar' => 'Please choose a picture.',
+    'birth_year' => 'Please give a year of birth from :from to :to, or leave it empty.',
+    'home' => 'Please choose one of the homes.',
+    'guardian' => 'A child needs a grown-up who looks after them.',
+    'no_guardian' => 'Only children have a grown-up who looks after them.',
+    'last_steward' => 'The family needs at least one active steward.',
+    'latitude' => 'Latitude is a number from -90 to 90.',
+    'longitude' => 'Longitude is a number from -180 to 180.',
 ];

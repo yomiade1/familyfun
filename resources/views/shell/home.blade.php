@@ -9,6 +9,15 @@
 
   @include('shell.panel', ['screen' => 'home'])
 
+  @if (auth()->user()->isGrownUp())
+    <section class="card soon" aria-labelledby="children-title">
+      <span class="pic" aria-hidden="true">🧒</span>
+      <h2 id="children-title">{{ __('children.card_title') }}</h2>
+      <p class="muted">{{ __('children.card_body') }}</p>
+      <a class="btn" href="/children">{{ __('children.card_action') }}</a>
+    </section>
+  @endif
+
   @if (auth()->user()->isSteward())
     <section class="card soon" aria-labelledby="steward-title">
       <span class="pic" aria-hidden="true">🔑</span>

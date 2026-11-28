@@ -28,4 +28,14 @@ class PersonFactory extends Factory
     {
         return $this->state(['role' => Person::STEWARD]);
     }
+
+    /** A child, with an adult guardian made for them unless one is given. */
+    public function child(?Person $guardian = null): static
+    {
+        return $this->state(fn () => [
+            'role' => Person::CHILD,
+            'pin_hash' => null,
+            'guardian_id' => $guardian?->id ?? Person::factory(),
+        ]);
+    }
 }
