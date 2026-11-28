@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use App\Filament\Pages\Settings as SettingsPage;
+use App\Http\Middleware\EnsureSetupComplete;
+use App\Http\Middleware\EnsureSteward;
+use App\Support\Settings;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+/** The steward screens at /steward. Stewards only; Filament keeps its own look. */
+class StewardPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->default()
+            ->id('steward')
+            ->path('steward')
+            ->brandName(fn () => app(Settings::class)->familyName())
+            ->colors(fn () => ['primary' => Color::hex(app(Settings::class)->accentColour())])
+            // No sign-out until there is a sign-in page (Milestone 3).
+            ->userMenu(false)
+            ->homeUrl(fn () => SettingsPage::getUrl())
+            ->pages([SettingsPage::class])
+            ->navigationItems([
+                NavigationItem::make('family-space')
+                    ->label(fn () => __('steward.back'))
+                    ->url(fn () => route('home'))
+                    ->icon(Heroicon::OutlinedArrowLeft)
+                    ->sort(100),
+            ])
+            ->middleware([
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                ShareErrorsFromSession::class,
+                VerifyCsrfToken::class,
+                SubstituteBindings::class,
+                DisableBladeIconComponents::class,
+                DispatchServingFilamentEvent::class,
+                EnsureSetupComplete::class,
+            ])
+            ->authMiddleware([EnsureSteward::class]);
+    }
+}

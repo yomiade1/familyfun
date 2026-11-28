@@ -5,6 +5,10 @@ use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
+// Milestone 2: a fresh install sends every route to /setup, so these
+// Milestone 1 checks run on an install that has finished setup.
+beforeEach(fn () => completeSetup());
+
 /** The 31 existing games, as listed on the three age pages and the landing page. */
 function classicGames(): array
 {
@@ -48,7 +52,8 @@ it('serves the prototype landing page at / with links into /classic/', function 
     expect($html)
         ->toContain('href="/classic/ark.html"')
         ->toContain('href="/classic/ages-8-12.html"')
-        ->toContain('href="/classic/assets/fonts/nunito.css"')
+        // Milestone 2 rebuilt this page on the platform stylesheet, which carries the font.
+        ->toContain('href="/app/app.css?v=')
         ->toContain('href="/platform#/play"')
         ->not->toContain('../../public/classic/')
         ->not->toContain('href="index.html"')

@@ -20,6 +20,7 @@ RUN apk add --no-cache nginx supervisor sqlite icu-libs libpq libzip \
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/familyfun.ini"
 COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-familyfun.conf
 COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/headers.conf /etc/nginx/familyfun-headers.conf
 COPY docker/supervisord.conf /etc/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/familyfun-entrypoint
 
@@ -27,7 +28,9 @@ WORKDIR /var/www/html
 COPY --from=vendor /app /var/www/html
 
 # Uploads and everything written at run time go to the volume.
-RUN rm -rf storage/app .env database/database.sqlite \
+RUN rm -rf storage/app .env database/database.sqlite database/browser.sqlite \
+ && php artisan package:discover --no-interaction \
+ && php artisan filament:assets --no-interaction \
  && ln -s /data/app storage/app \
  && chmod +x /usr/local/bin/familyfun-entrypoint \
  && chown -R www-data:www-data storage bootstrap/cache

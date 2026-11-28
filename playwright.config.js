@@ -1,10 +1,18 @@
-// Browser smoke tests.
+// Browser tests.
 //
-// - "app": the Laravel site. Starts `php artisan serve` unless BASE_URL is set,
-//   in which case it tests that running site instead (CI does this for the
-//   Docker image).
+// - "setup": first-run setup on a fresh install; leaves a signed-in steward
+//   in playwright/.auth/steward.json for the projects after it.
+// - "app": the Laravel site: the games, the landing page, the shell, and the
+//   accessibility, phone and budget checks.
+// - "steward": the steward screens. Last, because it changes settings.
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
+//
+// The app runs on PHP's built-in server with tests/Browser/router.php, which
+// gzips and caches like docker/nginx.conf, on a fresh database each run
+// (database/browser.sqlite). With BASE_URL set, the running site at that
+// address is tested instead (CI does this for the Docker image); it must be a
+// fresh install.
 import { defineConfig, devices } from '@playwright/test';
 
 const appPort = 8123;
@@ -12,6 +20,8 @@ const staticPort = 8124;
 const baseURL = process.env.BASE_URL || `http://127.0.0.1:${appPort}`;
 const staticURL = `http://127.0.0.1:${staticPort}`;
 const external = !!process.env.BASE_URL;
+const db = 'database/browser.sqlite';
+const env = `DB_CONNECTION=sqlite DB_DATABASE="$PWD/${db}" CACHE_STORE=database SESSION_DRIVER=database APP_ENV=local APP_DEBUG=false`;
 
 export default defineConfig({
     testDir: 'tests/Browser',
@@ -21,16 +31,24 @@ export default defineConfig({
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
     use: { trace: 'off' },
     projects: [
-        { name: 'app', testMatch: 'site.spec.js', use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'setup', testMatch: 'setup.spec.js', retries: 0, use: { ...devices['Desktop Chrome'], baseURL } },
+        {
+            name: 'app',
+            testMatch: ['site.spec.js', 'landing.spec.js', 'shell.spec.js', 'quality.spec.js', 'screens.spec.js'],
+            dependencies: ['setup'],
+            use: { ...devices['Desktop Chrome'], baseURL },
+        },
+        { name: 'steward', testMatch: 'steward.spec.js', dependencies: ['app'], use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),
     ],
     webServer: external ? undefined : [
         {
-            command: `php artisan migrate --force --no-interaction && php artisan serve --host=127.0.0.1 --port=${appPort}`,
+            command: `rm -f ${db} && touch ${db} && ${env} php artisan migrate --force --no-interaction && ${env} PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:${appPort} -t public tests/Browser/router.php`,
             url: `${baseURL}/up`,
-            reuseExistingServer: !process.env.CI,
+            reuseExistingServer: false,
+            stderr: 'ignore',
         },
         {
             command: `node scripts/build.mjs && node tests/Browser/serve-dist.mjs ${staticPort}`,

@@ -14,3 +14,5 @@ storage/framework/sessions/*
 storage/framework/views/*
 bootstrap/cache/*.php
 database/*.sqlite
+playwright/.auth
+docs/screenshots
