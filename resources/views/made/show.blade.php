@@ -5,14 +5,14 @@
   The page script (public/app/made.js) draws each game from that data.
 --}}
 <!DOCTYPE html>
-<html lang="{{ $page['lang'] }}" data-lite-default="{{ $liteDefault ? '1' : '0' }}">
+<html lang="{{ $page['lang'] }}" @include('partials.lite-attrs')>
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
 <title>{{ $game->title }}</title>
 <meta name="description" content="{{ $game->description }}"/>
-<script>(function(){var r=document.documentElement,v=null;try{v=localStorage.getItem('ff.lite')}catch(e){}if(v==='1'||(v===null&&r.dataset.liteDefault==='1'))r.classList.add('lite')})()</script>
+@include('partials.lite-script')
 <link rel="stylesheet" href="/classic/family.css"/>
 <link rel="stylesheet" href="{{ \App\Support\Asset::url('app/made.css') }}"/>
 </head>

@@ -44,7 +44,7 @@
             <span class="pos"><span aria-hidden="true">{{ $scored && $row['points'] > 0 && $row['rank'] <= 3 ? __("league.medal.{$row['rank']}") : $row['rank'] }}</span><span class="sr-only">{{ __('league.place', ['rank' => $row['rank']]) }}</span></span>
             <span class="av" aria-hidden="true">{{ $p->avatarEmoji() }}</span>
             <span class="lg-who"><span class="nm">{{ $mine ? __('league.you', ['name' => $p->name]) : $p->name }}</span><br/><span class="pl">{{ $p->home?->active ? $p->home->name : __('league.no_home') }} · {{ trans_choice('league.games', $row['games'], ['count' => $row['games']]) }}</span></span>
-            <span class="pts">{{ number_format($row['points']) }}<span class="sr-only"> {{ trans_choice('league.points_word', $row['points']) }}</span></span>
+            <span class="pts">{{ \Illuminate\Support\Number::format($row['points']) }}<span class="sr-only"> {{ trans_choice('league.points_word', $row['points']) }}</span></span>
           </li>
         @endforeach
       </ol>
@@ -63,7 +63,7 @@
                 <span class="pos"><span class="sr-only">{{ __('league.place_word') }} </span>{{ $row['rank'] }}</span>
                 <span class="lg-who"><span class="nm">{{ $row['home']->name }}</span> <span class="pl">· {{ $people }}</span>
                   <span class="meter" aria-hidden="true"><i style="width:{{ $row['points'] > 0 ? max(2, (int) round($row['points'] / $top * 100)) : 0 }}%"></i></span></span>
-                <span class="pts">{{ number_format($row['points']) }}<span class="sr-only"> {{ __('league.average_word') }}</span></span>
+                <span class="pts">{{ \Illuminate\Support\Number::format($row['points']) }}<span class="sr-only"> {{ __('league.average_word') }}</span></span>
               </li>
             @endforeach
           </ol>

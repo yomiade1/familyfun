@@ -31,6 +31,9 @@
 //   end by touch, by keyboard and offline; flags, scores, the steward's
 //   editor and the budgets. Last, because it flags and adds game items (and
 //   restores the flag).
+// - "offline": offline, data saver, languages and accessibility (Milestone
+//   12): a classic game and a practice quiz played offline, slow 3G, the
+//   pseudo-locale and axe on every route. Last, because it adds people.
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
 //
@@ -78,6 +81,7 @@ export default defineConfig({
         { name: 'village', testMatch: 'village.spec.js', dependencies: ['league'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'discover', testMatch: 'discover.spec.js', dependencies: ['village'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'games', testMatch: 'games.spec.js', dependencies: ['discover'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'offline', testMatch: 'offline.spec.js', dependencies: ['games'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),

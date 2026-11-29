@@ -4,7 +4,7 @@
     $finished = $game->isFinished();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" data-lite-default="{{ $settings->dataSaverDefault() ? '1' : '0' }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" @include('partials.lite-attrs')>
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>

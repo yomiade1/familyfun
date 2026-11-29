@@ -1,0 +1,27 @@
+/* Family Fun: small additions to the steward screens (Filament keeps its own
+   styling). From the accessibility audit of Milestone 12 (docs/ACCESSIBILITY.md). */
+
+/* "Nothing here" text in tables and details: Filament's grey is too light to read (2.6:1). */
+.fi-ta-placeholder, .fi-in-placeholder { color: #5f5f69 !important; }
+.dark .fi-ta-placeholder, .dark .fi-in-placeholder { color: #a8a8b3 !important; }
+
+/* Buttons in the family's accent colour: in dark mode Filament draws them in
+   a lighter shade, which white words do not stand out from for every accent. */
+.dark .fi-btn.fi-color-primary.fi-bg-color-400 { background-color: var(--primary-700) !important; }
+.dark .fi-btn.fi-color-primary.hover\:fi-bg-color-300:hover,
+.dark .fi-btn.fi-color-primary.fi-bg-color-400:hover { background-color: var(--primary-800) !important; }
+
+/* Where focus is, plainly, in the side menu and on every control. */
+.fi-sidebar-item-btn:focus-visible,
+.fi-topbar a:focus-visible, .fi-topbar button:focus-visible,
+.fi-ta-row a:focus-visible, .fi-tabs-item:focus-visible {
+    outline: 3px solid var(--primary-600) !important;
+    outline-offset: -3px;
+}
+.dark .fi-sidebar-item-btn:focus-visible,
+.dark .fi-topbar a:focus-visible, .dark .fi-topbar button:focus-visible,
+.dark .fi-ta-row a:focus-visible, .dark .fi-tabs-item:focus-visible { outline-color: var(--primary-400) !important; }
+
+/* The family's footer and language picker inside the steward screens. */
+.fi-footer .page-foot, .fi-layout .page-foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; padding: 16px; }
+.fi-layout .page-foot a { min-height: 44px; display: inline-flex; align-items: center; }

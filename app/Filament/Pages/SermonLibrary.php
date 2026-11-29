@@ -18,6 +18,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Number;
 
 /**
  * The sermon library: the bundled catalogue, and the optional full text,
@@ -52,7 +53,7 @@ class SermonLibrary extends Page
         return match ($state['state'] ?? null) {
             'installing' => __('sermons.state.installing'),
             'installed' => __('sermons.state.installed', [
-                'sermons' => number_format($state['sermons'] ?? 0), 'paragraphs' => number_format($state['paragraphs'] ?? SermonParagraph::query()->count()),
+                'sermons' => Number::format($state['sermons'] ?? 0), 'paragraphs' => Number::format($state['paragraphs'] ?? SermonParagraph::query()->count()),
                 'when' => Carbon::parse($state['at'])->timezone(app(FamilySettings::class)->timezone())->isoFormat('LL'),
                 'source' => __('sermons.source.'.($state['source'] ?? 'upload')),
             ]),
@@ -66,7 +67,7 @@ class SermonLibrary extends Page
 
         return $schema->components([
             Section::make(__('sermons.catalogue'))->schema([
-                Text::make(__('sermons.catalogue_help', ['count' => number_format(Sermon::query()->count())])),
+                Text::make(__('sermons.catalogue_help', ['count' => Number::format(Sermon::query()->count())])),
             ]),
             Section::make(__('sermons.text'))->description(__('sermons.text_help'))->schema([
                 Text::make(fn () => $this->stateText())->weight('bold'),

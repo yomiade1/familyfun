@@ -20,6 +20,18 @@
   }
   window.FF = Object.assign(window.FF || {}, { toast, say });
 
+  /* A small signed-in request; never an error on the page */
+  function cookie(name){
+    const m = document.cookie.split('; ').find(c => c.startsWith(name + '='));
+    return m ? decodeURIComponent(m.slice(name.length + 1)) : '';
+  }
+  function send(url, body){
+    return fetch(url, { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': cookie('XSRF-TOKEN'), 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify(body) }).catch(() => null);
+  }
+  window.FF.send = send;
+
   /* Data saver: kept per device; the steward's choice is the default */
   const root = document.documentElement, lite = $('#lite');
   const sync = () => { if (lite) lite.setAttribute('aria-pressed', String(root.classList.contains('lite'))); };
@@ -29,8 +41,61 @@
     root.classList.toggle('lite', on);
     try { localStorage.setItem('ff.lite', on ? '1' : '0'); } catch (e) {}
     sync();
+    // Also the person's own choice, for their devices that have made none.
+    if (root.dataset.me) send('/me/data-saver', { on });
     toast(t(on ? 'liteOn' : 'liteOff'));
   });
+
+  /* Offline (Milestone 12): a quiet note while there is no connection, and
+     one when the service worker showed a saved copy because the network was
+     slow (public/sw.js marks it with data-saved on the page). */
+  const note = $('#net-note');
+  const saved = root.dataset.saved ? +root.dataset.saved : 0;
+  function net(){
+    if (!note) return;
+    note.textContent = '';
+    if (navigator.onLine === false) {
+      note.textContent = t('offline'); note.dataset.kind = 'offline'; note.hidden = false;
+    } else if (saved) {
+      let time = '';
+      try { time = new Intl.DateTimeFormat(root.lang || 'en', { hour: 'numeric', minute: '2-digit' }).format(new Date(saved)); } catch (e) {}
+      note.append(document.createTextNode(t('saved').replace(':time', time) + ' '));
+      const a = document.createElement('a'); a.href = location.href; a.textContent = t('savedRefresh');
+      note.append(a); note.dataset.kind = 'saved'; note.hidden = false;
+    } else {
+      note.hidden = true; delete note.dataset.kind;
+    }
+  }
+  net();
+  addEventListener('offline', net);
+  addEventListener('online', () => { net(); if (note && note.dataset.kind !== 'saved') toast(t('online')); });
+
+  /* The friendly offline page: says why this page needs the network */
+  const why = $('#offline-why');
+  if (why) {
+    let needs = {};
+    try { needs = JSON.parse($('#offline-data').textContent).needs || {}; } catch (e) {}
+    const p = location.pathname;
+    const key = /^\/(live|join)/.test(p) ? 'live' : /^\/village/.test(p) ? 'village' : /^\/studio/.test(p) ? 'studio'
+      : /^\/steward/.test(p) ? 'steward' : /^\/nights\/(new|\d+\/edit)/.test(p) ? 'nights' : 'default';
+    if (needs[key]) why.textContent = needs[key];
+    const retry = $('#offline-retry');
+    if (retry) retry.addEventListener('click', () => location.reload());
+  }
+
+  /* The installable app: the service worker keeps the shell, styles,
+     scripts, fonts, games and opened pages for use without a connection */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    const first = !navigator.serviceWorker.controller;
+    const register = () => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+      // This page came before the worker: ask for it to be kept as well.
+      if (first && reg.active) reg.active.postMessage({ keep: location.pathname });
+    }).catch(() => {});
+    // A few seconds after the page has loaded, when it is idle, so the
+    // worker's first downloads never compete with the page's own.
+    const later = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(register), 3000);
+    if (document.readyState === 'complete') later(); else addEventListener('load', later);
+  }
 
   // iOS Safari only shows the :active press on pages that listen for touches
   document.addEventListener('touchstart', () => {}, { passive: true });

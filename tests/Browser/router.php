@@ -40,6 +40,9 @@ if ($uri !== '/' && $file !== false && is_file($file) && str_starts_with($file, 
     if (str_starts_with($uri, '/app/')) {
         header('Cache-Control: public, max-age=31536000, immutable');
     }
+    if ($uri === '/sw.js') {
+        header('Cache-Control: no-cache');
+    }
     if (($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '') === $modified) {
         http_response_code(304);
 

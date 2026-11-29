@@ -118,6 +118,9 @@ jobs:
           # frame, so they may be framed by this site (and no other).
           curl -sI http://localhost/classic/ark.html | grep -i 'x-frame-options: SAMEORIGIN'
           curl -sI http://localhost/games/verse-builder | grep -i 'x-frame-options: SAMEORIGIN'
+          # The service worker (Milestone 12) is always asked for afresh.
+          curl -sI http://localhost/sw.js | tee /dev/stderr | grep -i 'cache-control: no-cache'
+          curl -sI http://localhost/sw.js | grep -i 'content-type: .*javascript'
           curl -sI http://localhost/play | grep -i 'x-frame-options: DENY'
           curl -sI -H 'Accept-Encoding: gzip' http://localhost/app/app.css | grep -i 'content-encoding: gzip'
       - name: Setup, the shell, budgets, accessibility and every game, from the container

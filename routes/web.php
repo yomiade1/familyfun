@@ -10,6 +10,8 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeagueController;
 use App\Http\Controllers\LiveController;
 use App\Http\Controllers\MadeGameController;
+use App\Http\Controllers\MeController;
+use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\PackController;
 use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PrototypePageController;
@@ -120,6 +122,12 @@ Route::middleware(Role::ANYONE)->group(function () {
     // The Bible and Message games made for the platform (Milestone 11): each
     // is one page, opened in the Play screen's frame like the classic games.
     Route::get('/games/{slug}', [MadeGameController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('made.show');
+    // Offline and data saver (Milestone 12): a person's own data saver
+    // choice, the installable app's manifest, and the page the service
+    // worker (public/sw.js) shows for pages that need a connection.
+    Route::post('/me/data-saver', [MeController::class, 'dataSaver'])->middleware('throttle:30,1')->name('me.data-saver');
+    Route::get('/manifest.webmanifest', [OfflineController::class, 'manifest'])->name('manifest');
+    Route::get('/offline', [OfflineController::class, 'page'])->name('offline');
     // The design prototype, kept as a reference (Milestone 1).
     Route::get('/platform', [PrototypePageController::class, 'platform'])->name('prototype.platform');
 });

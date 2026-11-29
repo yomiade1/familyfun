@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\Person;
 use App\Support\GameNights;
+use App\Support\Languages;
+use App\Support\PseudoLoader;
 use App\Support\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -17,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // One per request or job, so a long-running worker never keeps stale settings.
         $this->app->scoped(Settings::class);
+        $this->app->singleton(Languages::class);
+        // The pseudo-locale (Milestone 12) is made from English as it loads.
+        $this->app->extend('translation.loader', fn ($loader) => new PseudoLoader($loader));
     }
 
     public function boot(): void
@@ -48,7 +53,8 @@ class AppServiceProvider extends ServiceProvider
         // The game-night reminder banner (Milestone 7), on every family page.
         View::composer('layouts.app', function ($view) {
             $me = auth()->user();
-            $view->with('nightBanner', $me instanceof Person ? app(GameNights::class)->banner($me) : null);
+            $offline = (bool) ($view->getData()['offline'] ?? false);
+            $view->with('nightBanner', $me instanceof Person && ! $offline ? app(GameNights::class)->banner($me) : null);
         });
     }
 }

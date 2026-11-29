@@ -123,6 +123,7 @@ class Settings extends Page
                     ->description(__('village.steward.phrases_description'))
                     ->schema([
                         Repeater::make('village_phrases')
+                            ->label(__('village.steward.phrases'))
                             ->hiddenLabel()
                             ->schema([
                                 Hidden::make('key'),

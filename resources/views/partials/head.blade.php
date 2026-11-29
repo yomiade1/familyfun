@@ -1,4 +1,4 @@
-{{-- Shared head: one stylesheet, and data saver applied before the first paint. --}}
+{{-- Shared head: data saver applied before the first paint, then one stylesheet. The heading font is fetched early, except under data saver (Milestone 12), where the stylesheet goes first. --}}
+@include('partials.lite-script')
 <link rel="stylesheet" href="{{ \App\Support\Asset::url('app/app.css') }}"/>
-<link rel="preload" href="/app/fonts/nunito-800.woff2" as="font" type="font/woff2" crossorigin/>
-<script>(function(){var r=document.documentElement,v=null;try{v=localStorage.getItem('ff.lite')}catch(e){}if(v==='1'||(v===null&&r.dataset.liteDefault==='1'))r.classList.add('lite')})()</script>
+<script>if(!document.documentElement.classList.contains('lite')){var f=document.createElement('link');f.rel='preload';f.as='font';f.type='font/woff2';f.crossOrigin='anonymous';f.href='/app/fonts/nunito-800.woff2';document.head.appendChild(f)}</script>

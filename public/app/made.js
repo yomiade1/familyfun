@@ -479,15 +479,26 @@
   /* A finished game counts in the League, as the classic games' do
      (public/classic/scores.js). Never an error on the page. */
   function report(){
-    if (reported || navigator.onLine === false || !window.fetch) return;
+    if (reported) return;
     reported = true;
+    // Offline, or if sending fails: kept for the platform to send when the
+    // connection returns (public/app/outbox.js, Milestone 12).
+    const keep = () => {
+      try {
+        const who = document.documentElement.dataset.me || localStorage.getItem('ff.who'); if (!who) return;
+        const list = JSON.parse(localStorage.getItem('ff.outbox') || '[]');
+        list.push({ game: kind, at: Date.now(), who });
+        localStorage.setItem('ff.outbox', JSON.stringify(list.slice(-50)));
+      } catch (e) {}
+    };
+    if (navigator.onLine === false || !window.fetch) { keep(); return; }
     try {
       fetch('/scores/classic', {
         method: 'POST', credentials: 'same-origin', keepalive: true,
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': D.token || '', 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify({ game: kind }),
-      }).catch(() => {});
-    } catch (e) {}
+      }).catch(keep);
+    } catch (e) { keep(); }
   }
 
   /* Dialogs ----------------------------------------------------------------- */

@@ -1,6 +1,6 @@
 {{-- A classic game inside the platform: a slim bar with the family name and a way back, the game page beneath it. --}}
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" data-lite-default="{{ $settings->dataSaverDefault() ? '1' : '0' }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" @include('partials.lite-attrs')>
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
@@ -21,5 +21,6 @@
 </main>
 <script type="application/json" id="frame-data">@json($frame)</script>
 <script src="{{ \App\Support\Asset::url('app/frame.js') }}" defer></script>
+<script src="{{ \App\Support\Asset::url('app/outbox.js') }}" defer></script>
 </body>
 </html>

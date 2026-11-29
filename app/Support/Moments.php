@@ -9,6 +9,7 @@ use App\Models\Pack;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Number;
 
 /**
  * "Family moments" on Home, built from what really happened: live games won
@@ -52,7 +53,7 @@ class Moments
 
                 return [
                     'avatar' => $top->person->avatarEmoji(),
-                    'text' => __('nights.moments.won_with', ['name' => $top->person->name, 'title' => $game->pack->title, 'points' => number_format($top->score)]),
+                    'text' => __('nights.moments.won_with', ['name' => $top->person->name, 'title' => $game->pack->title, 'points' => Number::format($top->score)]),
                     'at' => $game->finished_at,
                 ];
             })->filter()->values();

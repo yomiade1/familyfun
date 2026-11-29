@@ -42,14 +42,27 @@ try{
     return '';
   }
 
+  /* Finished with no connection (Milestone 12): kept in this browser with
+     who played and when; the platform's pages send it when the connection
+     returns (public/app/outbox.js). */
+  function keep(){
+    try{
+      var who=localStorage.getItem('ff.who'); if(!who) return;
+      var list=JSON.parse(localStorage.getItem('ff.outbox')||'[]');
+      list.push({game:slug, at:Date.now(), who:who});
+      localStorage.setItem('ff.outbox', JSON.stringify(list.slice(-50)));
+    }catch(e){}
+  }
+
   function report(){
     var token=cookie('XSRF-TOKEN');
     if(cookie('ff_in')!=='1' || !token) return;
+    if(navigator.onLine===false){ keep(); return; }
     fetch('/scores/classic',{
       method:'POST', credentials:'same-origin', keepalive:true,
       headers:{'Content-Type':'application/json','Accept':'application/json','X-XSRF-TOKEN':token,'X-Requested-With':'XMLHttpRequest'},
       body:JSON.stringify({game:slug})
-    }).catch(function(){});
+    }).catch(keep);
   }
 
   var was=false;

@@ -58,6 +58,7 @@ class Person extends Authenticatable implements FilamentUser, HasAvatar, HasName
             'birth_year' => 'integer',
             'pin_failures' => 'integer',
             'locked_until' => 'datetime',
+            'data_saver' => 'boolean',
         ];
     }
 
