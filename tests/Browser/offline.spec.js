@@ -212,7 +212,13 @@ async function everyRoute(page) {
     const item = await href('/steward/game-items', 'a[href*="/studio/game-items/"]');
     // A game night is planned by earlier tests; only its edit page needs one.
     const night = await href('/nights', 'a[href^="/nights/"][href$="/edit"]');
-    const person = await href('/steward/people', 'a[href*="/steward/people/"][href$="/edit"]');
+    // Someone who can be sent a personal link (not a child, not deactivated).
+    await page.goto('/steward/people');
+    let person = null;
+    for (const a of await page.locator('a[href*="/steward/people/"][href$="/edit"]').all()) {
+        const edit = new URL(await a.getAttribute('href'), page.url()).pathname;
+        if ((await page.request.get(edit.replace(/\/edit$/, '/invitation'))).status() === 200) { person = edit; break; }
+    }
     const home = await href('/steward/homes', 'a[href*="/steward/homes/"][href$="/edit"]');
     const id = pack.match(/\d+/)[0];
     await page.goto(pack);
@@ -286,10 +292,13 @@ test.describe('every route', () => {
         await page.setViewportSize({ width: 360, height: 800 });
         const problems = [];
         // Data the page scripts fetch (the live quiz's state, for one) is family data too.
+        // (and what the live game's socket sends), read in full before checking.
         let fetched = '';
-        page.on('response', async r => {
-            if ((r.headers()['content-type'] || '').includes('json')) fetched += await r.text().catch(() => '');
+        const reading = [];
+        page.on('response', r => {
+            if ((r.headers()['content-type'] || '').includes('json')) reading.push(r.text().then(t => { fetched += t; }, () => {}));
         });
+        page.on('websocket', ws => ws.on('framereceived', f => { fetched += String(f.payload); }));
         for (const path of [...routes.family, ...routes.steward]) {
             fetched = '';
             const res = await page.goto(path);
@@ -299,6 +308,9 @@ test.describe('every route', () => {
             const sent = (await res.text()).replace(/\\u([0-9a-f]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\\//g, '/');
             await page.waitForLoadState('networkidle').catch(() => {});
             expect(await page.locator('html').getAttribute('lang'), path).toBe('en-XA');
+            await Promise.all(reading.splice(0));
+            // The live game's socket sends its words encoded; its whole state is also here.
+            if (/^\/live\/\d{6}$/.test(path)) fetched += await (await page.request.get(`${path}/state`)).text();
             const all = sent + fetched.replace(/\\u([0-9a-f]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
             for (const w of await plainWords(page)) {
                 // Clock times (from the browser's own Intl, in the page's language) and time zone names.
