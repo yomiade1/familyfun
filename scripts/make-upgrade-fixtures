@@ -1,0 +1,130 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Makes the upgrade test's databases (Milestone 13): one SQLite database for
+ * each earlier milestone, built by that milestone's own migrations (taken
+ * from git history) and filled with rows in every table and column, into
+ * tests/fixtures/upgrade/milestone-NN.sqlite.gz.
+ *
+ * tests/Feature/UpgradeTest.php upgrades a copy of each to this release and
+ * checks that every row is still there, value for value. The fixtures are
+ * committed; run this again only to add a milestone.
+ *
+ *   scripts/make-upgrade-fixtures
+ */
+
+$root = dirname(__DIR__);
+chdir($root);
+
+// The last commit of each milestone on main (git log --first-parent).
+$milestones = [
+    1 => 'ae1f0e0', 2 => 'bb4b2be', 3 => 'dd3ae82', 4 => '73ff16d', 5 => '728ae3f', 6 => 'f884678',
+    7 => '61c2429', 8 => 'd1acdb7', 9 => '618d9d5', 10 => '6402bf9', 11 => '7e4c9d3', 12 => 'ba04e9a',
+];
+
+$out = "$root/tests/fixtures/upgrade";
+@mkdir($out, 0777, true);
+
+foreach ($milestones as $n => $commit) {
+    $work = sys_get_temp_dir().'/ff-fixture-'.$n.'-'.bin2hex(random_bytes(3));
+    mkdir("$work/migrations", 0777, true);
+    passthru(sprintf('git archive %s database/migrations | tar -x -C %s --strip-components=2', escapeshellarg($commit), escapeshellarg("$work/migrations")), $code);
+    if ($code !== 0) {
+        fwrite(STDERR, "Cannot read the migrations of $commit\n");
+        exit(1);
+    }
+    $db = "$work/milestone.sqlite";
+    touch($db);
+    $env = 'DB_CONNECTION=sqlite DB_DATABASE='.escapeshellarg($db).' CACHE_STORE=array SESSION_DRIVER=array';
+    passthru("$env php artisan migrate --force --no-interaction --realpath --path=".escapeshellarg("$work/migrations").' > /dev/null', $code);
+    if ($code !== 0) {
+        fwrite(STDERR, "Milestone $n's migrations did not run\n");
+        exit(1);
+    }
+
+    $pdo = new PDO("sqlite:$db");
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    fill($pdo, $n);
+    $pdo->exec('VACUUM');
+    $pdo = null;
+
+    $file = sprintf('%s/milestone-%02d.sqlite.gz', $out, $n);
+    file_put_contents($file, gzencode(file_get_contents($db), 9));
+    printf("Milestone %2d (%s): %s, %d bytes\n", $n, $commit, basename($file), filesize($file));
+    exec('rm -rf '.escapeshellarg($work));
+}
+
+/** Three rows in every table, every column given a value of its type. */
+function fill(PDO $pdo, int $milestone): void
+{
+    $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'migrations' AND name NOT LIKE '%_fts%' ORDER BY rowid")->fetchAll(PDO::FETCH_COLUMN);
+    $ids = [];
+    foreach ($tables as $table) {
+        $columns = $pdo->query("PRAGMA table_info(\"$table\")")->fetchAll(PDO::FETCH_ASSOC);
+        $fks = [];
+        foreach ($pdo->query("PRAGMA foreign_key_list(\"$table\")")->fetchAll(PDO::FETCH_ASSOC) as $fk) {
+            $fks[$fk['from']] = $fk['table'];
+        }
+        for ($i = 1; $i <= 3; $i++) {
+            $row = [];
+            foreach ($columns as $c) {
+                $name = $c['name'];
+                $type = strtolower($c['type']);
+                if ($c['pk'] && str_contains($type, 'int')) {
+                    continue;
+                }
+                if (isset($fks[$name])) {
+                    $parent = $fks[$name];
+                    $pool = $ids[$parent] ?? [];
+                    if ($parent === $table) {
+                        $row[$name] = $i > 1 ? ($ids[$table][0] ?? null) : null;
+                    } elseif ($pool !== []) {
+                        $row[$name] = $pool[($i - 1) % count($pool)];
+                    } else {
+                        $row[$name] = null;
+                    }
+                    continue;
+                }
+                $row[$name] = value($table, $name, $type, $i, $milestone);
+            }
+            $names = array_keys($row);
+            $sql = sprintf('INSERT INTO "%s" (%s) VALUES (%s)', $table, implode(', ', array_map(fn ($c) => "\"$c\"", $names)), implode(', ', array_fill(0, count($names), '?')));
+            $pdo->prepare($sql)->execute(array_values($row));
+            $ids[$table][] = (int) $pdo->lastInsertId();
+        }
+    }
+    // Columns that point at tables made later (people.home_id) get a parent too.
+    foreach ($tables as $table) {
+        foreach ($pdo->query("PRAGMA foreign_key_list(\"$table\")")->fetchAll(PDO::FETCH_ASSOC) as $fk) {
+            if ($fk['table'] !== $table && ! empty($ids[$fk['table']])) {
+                $pdo->prepare(sprintf('UPDATE "%s" SET "%s" = ? WHERE "%s" IS NULL', $table, $fk['from'], $fk['from']))->execute([$ids[$fk['table']][0]]);
+            }
+        }
+    }
+}
+
+function value(string $table, string $column, string $type, int $i, int $milestone): mixed
+{
+    if (str_contains($type, 'tinyint')) {
+        return $i % 2;
+    }
+    if (str_contains($type, 'int')) {
+        return 10 * $milestone + $i;
+    }
+    if (str_contains($type, 'numeric') || str_contains($type, 'decimal') || str_contains($type, 'float') || str_contains($type, 'double') || str_contains($type, 'real')) {
+        return $i + 0.25;
+    }
+    if ($type === 'datetime' || str_contains($type, 'timestamp')) {
+        return sprintf('2026-11-%02d 1%d:30:00', 10 + $milestone, $i);
+    }
+    if ($type === 'date') {
+        return sprintf('1963-03-%02d', 10 + $i);
+    }
+    if ($type === 'text') {
+        return json_encode(["$table.$column", $milestone, $i, 'ünïcode ✓']);
+    }
+
+    return "M$milestone $table.$column #$i";
+}

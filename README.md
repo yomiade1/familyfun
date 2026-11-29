@@ -23,8 +23,14 @@ including its SIL Open Font License.
 
 ## Running the platform
 
-With Docker: `docker compose up -d`, then open <http://localhost>. See
-[docs/INSTALL.md](docs/INSTALL.md) for Coolify and other options.
+With Docker: `docker compose up -d`, then open <http://localhost>. That runs
+the published release `docker-compose.yml` pins (1.0.0 from Milestone 13); to
+build this copy of the code instead, add the build file:
+`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
+See [docs/INSTALL.md](docs/INSTALL.md) for Coolify, a plain server, backups,
+updating and the Health screen, and [docs/SECURITY.md](docs/SECURITY.md) for the
+security review. The release number is in `VERSION`; pushing a tag `v` plus that
+number publishes the image (`.github/workflows/release.yml`).
 
 A new install leads every page to first-run setup at `/setup` (family name,
 colours, time zone and the first steward). After that: `/` is the landing page,

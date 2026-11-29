@@ -1,0 +1,8 @@
+# Builds the image from this copy of the code instead of pulling a release.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# CI uses this to test every change; the release workflow
+# (.github/workflows/release.yml) publishes the image docker-compose.yml pins.
+services:
+  app:
+    build: .
+    image: familyfun:local

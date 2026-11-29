@@ -63,6 +63,21 @@ jobs:
           if [ "$DB_CONNECTION" = pgsql ]; then php artisan db:wipe --force; fi
       - run: vendor/bin/pest
 
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: composer audit --locked --no-interaction
+      - run: npm audit --audit-level=moderate
+
   browser:
     name: Browser smoke tests (app and static build)
     runs-on: ubuntu-latest
@@ -92,6 +107,9 @@ jobs:
   docker:
     name: Docker image builds and serves the site
     runs-on: ubuntu-latest
+    env:
+      # Build the image from this code (docker-compose.yml alone pulls a release).
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -123,10 +141,55 @@ jobs:
           curl -sI http://localhost/sw.js | grep -i 'content-type: .*javascript'
           curl -sI http://localhost/play | grep -i 'x-frame-options: DENY'
           curl -sI -H 'Accept-Encoding: gzip' http://localhost/app/app.css | grep -i 'content-encoding: gzip'
+          # Milestone 13: one content security policy per response, naming only this site.
+          for path in / /up /app/app.css /classic/ark.html /games/verse-builder /sw.js; do
+            n=$(curl -sI "http://localhost$path" | grep -ci '^content-security-policy:')
+            [ "$n" = 1 ] || { echo "$path sends $n content security policies"; exit 1; }
+            curl -sI "http://localhost$path" | grep -i '^content-security-policy:' | grep -q "default-src 'self'"
+            n=$(curl -sI "http://localhost$path" | grep -ci '^x-frame-options:')
+            [ "$n" = 1 ] || { echo "$path sends $n X-Frame-Options"; exit 1; }
+          done
+          curl -sI http://localhost/ | grep -i '^content-security-policy:' | grep -q "frame-ancestors 'none'"
+          curl -sI http://localhost/classic/ark.html | grep -i '^content-security-policy:' | grep -q "frame-ancestors 'self'"
+          curl -sI http://localhost/ | grep -i 'permissions-policy: camera=()'
       - name: Setup, the shell, budgets, accessibility and every game, from the container
         run: npx playwright test --trace off
         env:
           BASE_URL: http://localhost
+      - name: A backup restores into a fresh install (Milestone 13)
+        run: |
+          counts='foreach (["people","homes","packs","questions","scores","notes","articles","game_items","settings"] as $t) echo $t, " ", DB::table($t)->count(), "\n";'
+          docker compose exec -T app php artisan tinker --execute "$counts" | tee counts-before
+          grep -Eq '^people [1-9]' counts-before
+          docker compose exec -T app php artisan familyfun:backup
+          name=$(docker compose exec -T app sh -c 'ls /data/app/backups | tail -n1' | tr -d '\r')
+          docker compose cp "app:/data/app/backups/$name" backup.zip
+          # A brand-new install, with an empty volume.
+          docker compose down -v
+          docker compose up -d
+          for i in $(seq 1 60); do curl -fsS http://localhost/up > /dev/null && break; sleep 2; done
+          docker compose exec -T app php artisan tinker --execute 'echo DB::table("people")->count();' | grep -qx 0
+          docker compose cp backup.zip "app:/data/app/backups/$name"
+          docker compose exec -T app php artisan familyfun:restore "$name" --force
+          docker compose restart app
+          for i in $(seq 1 60); do curl -fsS http://localhost/up > /dev/null && break; sleep 2; done
+          docker compose exec -T app php artisan tinker --execute "$counts" | tee counts-after
+          diff counts-before counts-after
+          # Setup was done before the backup, so the restored site does not ask for it again.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 200
+      - name: Refuses to start on a database newer than the image (Milestone 13)
+        run: |
+          docker compose exec -T app php artisan tinker --execute 'DB::table("migrations")->insert(["migration" => "2099_01_01_000000_from_the_future", "batch" => 99]);'
+          if docker compose run --rm -T app true > newer.log 2>&1; then cat newer.log; echo "started on a newer database"; exit 1; fi
+          cat newer.log
+          grep -q 'newer release of Family Fun' newer.log
+          docker compose exec -T app php artisan tinker --execute 'DB::table("migrations")->where("migration", "2099_01_01_000000_from_the_future")->delete();'
+          docker compose run --rm -T app true
+          # Before running new migrations it backs up.
+          docker compose exec -T app php artisan tinker --execute 'DB::table("migrations")->where("migration", "2026_12_08_000001_add_data_saver_to_people")->delete(); Schema::table("people", fn ($t) => $t->dropColumn("data_saver"));'
+          docker compose run --rm -T app true | tee update.log
+          grep -q 'Backed up before 1 new migrations' update.log
+          docker compose exec -T app sh -c 'ls /data/app/backups' | grep -q before-update
       - name: Data survives a restart
         run: |
           docker compose exec -T app cat /data/app-key > key-before
