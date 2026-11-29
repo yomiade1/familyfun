@@ -1,14 +1,25 @@
 // Shared helpers for the platform's browser tests.
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 export const AXE = require.resolve('axe-core/axe.min.js');
 export const STEWARD = 'playwright/.auth/steward.json';
 export const PIN = '2468';
 
+/**
+ * Puts axe into the page. Evaluated through DevTools rather than added as an
+ * inline script tag, which the pages' content security policy (Milestone 13)
+ * rightly refuses.
+ */
+export async function loadAxe(page) {
+    if (await page.evaluate(() => !!window.axe)) return;
+    await page.evaluate(readFileSync(AXE, 'utf8') + '\n;0');
+}
+
 /** Runs axe on the page and returns the serious and critical findings. */
 export async function axe(page) {
-    await page.addScriptTag({ path: AXE });
+    await loadAxe(page);
     const result = await page.evaluate(async () => window.axe.run(document, { resultTypes: ['violations'] }));
     return result.violations
         .filter(v => v.impact === 'serious' || v.impact === 'critical')

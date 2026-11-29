@@ -2,6 +2,35 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 13: Self-host packaging and release 1.0 (2026-11-29)
+
+- **Release 1.0.0.** Family Fun now has version numbers. Each release is
+  published as a ready-made package for Coolify or Docker, and the setup file
+  names the version a site runs; moving to the next is changing one number.
+  (The 1.0.0 package is published when the owner tags the release.)
+- **A complete install guide.** `docs/INSTALL.md` walks through setting up a
+  family's site on Coolify or on a plain server, pointing a domain at it,
+  first-run setup and inviting the family, in plain language with pictures.
+- **Backups.** Every night the site keeps a backup of everything the family
+  has made (people, homes, quizzes, articles, scores, notes, pictures) and
+  keeps a week of them. A steward can make one and download it at any time
+  from the new **Backups** screen, and put one back from a computer. Restoring
+  is one command for whoever runs the server, and backs up what was there
+  first.
+- **Safe updates.** Before an update changes anything, the site backs itself
+  up. If it is ever started with an older version than the one that last
+  ran, it refuses to start rather than risk the family's data.
+- **A Health screen** for stewards: the version, the last backup, the free
+  disk space, and whether live games connect, from the server and from your
+  own browser.
+- **Demo mode** for showing Family Fun to others: one button fills an empty
+  site with the sample family from the design (ten people in ten homes around
+  the world, with scores, notes and a game night), and one takes it all away.
+- **Safer.** Every page now tells the browser to load nothing from, and send
+  nothing to, any other website, so the family's pages cannot be made to,
+  even by mistake. Sign-in cookies are only ever sent over a secure
+  connection.
+
 ## Milestone 12: Offline, data saver, translation and accessibility pass (2026-11-29)
 
 - **Install it like an app.** On a phone, "Add to Home screen" now gives

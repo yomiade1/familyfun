@@ -1,0 +1,109 @@
+name: Release
+
+# Publishes the Docker image docker-compose.yml pins (Milestone 13), when a
+# version tag such as v1.0.0 is pushed:
+#   ghcr.io/yomiade1/familyfun:1.0.0, :1.0 and :latest, for amd64 and arm64.
+# The tag must match the VERSION file. Before anything is published the
+# image is built and started, and must answer /up and report that version.
+#
+# On a pull request that changes how the image is made, the same steps run
+# without publishing (and without logging in), so the workflow is tested
+# before any tag exists. It can also be run by hand from the Actions tab
+# (a dry run unless started from a tag).
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    paths: ['Dockerfile', 'docker/**', 'docker-compose*.yml', 'VERSION', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  PUBLISH: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  image:
+    name: Build, check and publish the image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The version
+        id: version
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION is not a version: $version"; exit 1; }
+          if [ "$PUBLISH" = true ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
+            echo "The tag ${GITHUB_REF_NAME} does not match VERSION ($version)."; exit 1
+          fi
+          grep -q "familyfun:\${FAMILYFUN_VERSION:-$version}" docker-compose.yml || { echo "docker-compose.yml does not pin $version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "minor=${version%.*}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build for this machine, to check
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: familyfun:check
+          labels: org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: The image starts, answers /up and is this version
+        run: |
+          docker run -d --name check -p 8080:80 -e APP_URL=http://localhost:8080 familyfun:check
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/up > /dev/null; then echo "up after $i tries"; break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/up > /dev/null || { docker logs check; exit 1; }
+          docker exec check php artisan tinker --execute 'echo config("install.version");' | tee version.txt
+          grep -qx "${{ steps.version.outputs.version }}" version.txt
+          # A backup can be made and is restored cleanly.
+          docker exec check php artisan familyfun:backup
+          docker exec check sh -c 'php artisan familyfun:restore "$(ls /data/app/backups | tail -n1)" --force'
+          curl -fsS http://localhost:8080/up > /dev/null
+          docker rm -f check
+
+      - name: Sign in to the GitHub container registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish for amd64 and arm64
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ env.IMAGE }}:${{ steps.version.outputs.minor }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.title=Family Fun
+          cache-from: type=gha
+
+      - name: Dry run (nothing published)
+        if: env.PUBLISH != 'true'
+        run: echo "Built and checked ${{ steps.version.outputs.version }}; a v${{ steps.version.outputs.version }} tag would publish ${{ env.IMAGE }}:${{ steps.version.outputs.version }}."

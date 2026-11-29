@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Person;
+use App\Support\Demo;
 use App\Support\Settings as FamilySettings;
 use App\Support\Village;
 use BackedEnum;
@@ -19,10 +20,12 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 /**
  * The family's settings: the same fields as first-run setup, plus the
@@ -184,7 +187,43 @@ class Settings extends Page
                             ->keyBindings(['mod+s']),
                     ]),
                 ]),
+            // Demo mode (Milestone 13), apart from the form: it acts at once.
+            Section::make(__('demo.section'))
+                ->id('demo')
+                ->description(__('demo.section_help'))
+                ->schema([
+                    Text::make(fn () => app(Demo::class)->isOn() ? __('demo.is_on') : __('demo.is_off'))->weight('bold'),
+                ])
+                ->footerActions([$this->demoOnAction(), $this->demoOffAction()]),
         ]);
+    }
+
+    public function demoOnAction(): Action
+    {
+        return Action::make('demoOn')->label(__('demo.on'))->icon(Heroicon::OutlinedSparkles)
+            ->requiresConfirmation()->modalDescription(__('demo.on_confirm'))
+            ->visible(fn () => ! app(Demo::class)->isOn())
+            ->action(function () {
+                try {
+                    app(Demo::class)->on();
+                } catch (RuntimeException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->send();
+
+                    return;
+                }
+                Notification::make()->success()->title(__('demo.turned_on'))->send();
+            });
+    }
+
+    public function demoOffAction(): Action
+    {
+        return Action::make('demoOff')->label(__('demo.off'))->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->requiresConfirmation()->modalDescription(__('demo.off_confirm'))
+            ->visible(fn () => app(Demo::class)->isOn())
+            ->action(function () {
+                app(Demo::class)->off();
+                Notification::make()->success()->title(__('demo.turned_off'))->send();
+            });
     }
 
     public function save(FamilySettings $settings): void

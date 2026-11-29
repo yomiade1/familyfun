@@ -3,7 +3,7 @@
 set -eu
 cd /var/www/html
 
-mkdir -p /data/app/public /data/app/private
+mkdir -p /data/app/public /data/app/private /data/app/backups
 [ "${DB_CONNECTION:-sqlite}" = "sqlite" ] && [ ! -f "${DB_DATABASE:-/data/database.sqlite}" ] \
   && touch "${DB_DATABASE:-/data/database.sqlite}"
 
@@ -37,6 +37,13 @@ if [ -z "${APP_KEY:-}" ]; then
   export APP_KEY
 fi
 
+# Update safety (Milestone 13): a database made by a newer release stops the
+# start here, before anything touches it; an install with data is backed up
+# (to /data/app/backups) before any migration runs.
+if ! php artisan familyfun:before-migrate --no-interaction; then
+  echo "Family Fun did not start: see the message above. The data has not been changed." >&2
+  exit 1
+fi
 php artisan migrate --force --no-interaction
 # Adds what every install needs (the game library) and changes nothing a
 # steward has edited, so it is safe on every start.

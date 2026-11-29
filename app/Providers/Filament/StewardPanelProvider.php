@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Backups;
+use App\Filament\Pages\Health;
 use App\Filament\Pages\SermonLibrary;
 use App\Filament\Pages\Settings as SettingsPage;
 use App\Filament\Resources\Articles\ArticleResource;
@@ -46,7 +48,7 @@ class StewardPanelProvider extends PanelProvider
             // Signing out is done in the family space, on "Who's playing?".
             ->userMenu(false)
             ->homeUrl(fn () => SettingsPage::getUrl())
-            ->pages([SettingsPage::class, SermonLibrary::class])
+            ->pages([SettingsPage::class, SermonLibrary::class, Backups::class, Health::class])
             ->resources([PersonResource::class, HomeResource::class, GameResource::class, PackResource::class, ArticleResource::class, GameItemResource::class, GameNightResource::class, NoteResource::class])
             // Every page's footer links to the credits.
             ->renderHook(PanelsRenderHook::FOOTER, fn () => view('partials.foot'))

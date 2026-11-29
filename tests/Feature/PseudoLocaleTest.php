@@ -55,6 +55,7 @@ const NOT_PAGES = [
     'filament.imports.failed-rows.download' => 'a file',
     'storage.local' => 'a file',
     'livewire.preview-file' => 'a file',
+    'backups.download' => 'a backup file',
 ];
 
 /** Every string the family's own data holds, so names, quizzes and sermons may appear on pages. */
@@ -208,6 +209,8 @@ it('shows no string that is not in the translation files, on any page', function
         'filament.steward.resources.people.invitation' => [$this->steward, "/steward/people/{$this->adult->id}/invitation"],
         'filament.steward.pages.sermon-library' => [$this->steward, '/steward/sermon-library'],
         'filament.steward.pages.settings' => [$this->steward, '/steward/settings'],
+        'filament.steward.pages.backups' => [$this->steward, '/steward/backups'],
+        'filament.steward.pages.health' => [$this->steward, '/steward/health'],
     ];
 
     // Every page of the app is here, or is not a page (and says why).

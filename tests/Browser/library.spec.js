@@ -12,7 +12,7 @@
 // unpublishes it publishes again.
 import { test, expect } from '@playwright/test';
 import { games, watch } from './watch.js';
-import { AXE, scrollsSideways, smallTargets, STEWARD, transfer } from './helpers.js';
+import { AXE, loadAxe, scrollsSideways, smallTargets, STEWARD, transfer } from './helpers.js';
 
 test.use({ storageState: STEWARD });
 
@@ -28,7 +28,7 @@ const MADE = ['bible-journeys', 'finish-the-quote', 'sermon-timeline', 'verse-bu
 
 /** axe on the page itself, leaving the game inside the frame out (the games are unchanged, Milestone 1). */
 async function axeOutsideFrame(page) {
-    await page.addScriptTag({ path: AXE });
+    await loadAxe(page);
     const result = await page.evaluate(async () => window.axe.run({ exclude: [['iframe']] }, { resultTypes: ['violations'], iframes: false }));
     return result.violations
         .filter(v => v.impact === 'serious' || v.impact === 'critical')

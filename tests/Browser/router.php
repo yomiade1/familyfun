@@ -13,16 +13,24 @@ $uri = urldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 $gzip = str_contains($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip');
 $file = realpath($public.$uri);
 
-// The security headers docker/nginx.conf sends (docker/headers.conf): no page
-// may be framed, except the classic games (/classic/) and the Bible and
-// Message games (/games/), which the platform's own pages show in a frame
-// (docker/headers-classic.conf).
-$frameable = str_starts_with($uri, '/classic/') || str_starts_with($uri, '/games/');
+// The security headers docker/nginx.conf sends: the same on every response
+// (docker/headers-base.conf), and for static files their content security
+// policy and framing rules: the classic games (/classic/) may be framed by
+// this site, which the Play screen does (docker/headers-classic.conf);
+// nothing else may (docker/headers.conf). Pages Laravel draws get theirs
+// from App\Http\Middleware\SecurityHeaders, as in the Docker image.
 header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: '.($frameable ? 'SAMEORIGIN' : 'DENY'));
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors ".($frameable ? "'self'" : "'none'"));
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+$staticHeaders = function () use ($uri) {
+    if (str_starts_with($uri, '/classic/')) {
+        header('X-Frame-Options: SAMEORIGIN');
+        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+    } else {
+        header('X-Frame-Options: DENY');
+        header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+    }
+};
 
 if ($uri !== '/' && $file !== false && is_file($file) && str_starts_with($file, $public.DIRECTORY_SEPARATOR)) {
     $types = [
@@ -34,6 +42,7 @@ if ($uri !== '/' && $file !== false && is_file($file) && str_starts_with($file, 
     if (! isset($types[$ext]) || str_ends_with($file, '.php')) {
         return false;
     }
+    $staticHeaders();
     $modified = gmdate('D, d M Y H:i:s', filemtime($file)).' GMT';
     header('Content-Type: '.$types[$ext]);
     header('Last-Modified: '.$modified);

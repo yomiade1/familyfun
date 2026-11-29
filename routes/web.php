@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ArticleStudioController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\ChildrenController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\GameItemController;
@@ -177,6 +178,8 @@ Route::middleware(Role::STEWARD)->group(function () {
     Route::get('/studio/game-items/{item}', [GameItemController::class, 'edit'])->whereNumber('item')->name('game-items.edit');
     Route::put('/studio/game-items/{item}', [GameItemController::class, 'update'])->whereNumber('item')->middleware('throttle:60,1')->name('game-items.update');
     Route::delete('/studio/game-items/{item}', [GameItemController::class, 'destroy'])->whereNumber('item')->name('game-items.destroy');
+    // Downloading a backup kept on the server (Milestone 13; made on Backups).
+    Route::get('/backups/{name}', [BackupController::class, 'download'])->where('name', '[a-z0-9-]+\.zip')->middleware('throttle:20,1')->name('backups.download');
 });
 
 // The existing games are static files in public/classic/, served directly by

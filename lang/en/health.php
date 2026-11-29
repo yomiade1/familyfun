@@ -1,0 +1,33 @@
+<?php
+
+// The steward's Health page (Milestone 13).
+return [
+    'nav' => 'Health',
+    'title' => 'Health',
+    'version' => 'Version',
+    'version_text' => 'Family Fun :version',
+    'version_help' => 'Moving to a newer version is described in docs/INSTALL.md, "Updating".',
+    'backup' => 'Last backup',
+    'backup_none' => 'None yet. The first nightly backup is made tonight; one can be made now on Backups.',
+    'backup_at' => ':when (:ago), :size',
+    'backup_old' => 'More than two days old: check that the site has been running.',
+    'disk' => 'Disk space',
+    'disk_text' => ':free free of :total on the data volume',
+    'disk_low' => 'Less than 1 GB free: backups and uploads may soon fail.',
+    'disk_unknown' => 'The free space could not be read.',
+    'database' => 'Database',
+    'database_text' => ':driver, :size',
+    'database_text_nosize' => ':driver',
+    'live' => 'Live connection',
+    'live_server' => 'From the server',
+    'live_server_ok' => 'The live connection server is running.',
+    'live_server_down' => 'The live connection server is not answering. Live games still work, more slowly (phones ask every three seconds).',
+    'live_server_off' => 'Turned off on this install. Live games work by asking every three seconds.',
+    'live_browser' => 'From this browser',
+    'live_browser_checking' => 'Checking…',
+    'live_browser_ok' => 'This browser connected.',
+    'live_browser_down' => 'This browser could not connect. Live games still work, more slowly. If this lasts, check that the proxy in front of the site passes WebSocket connections.',
+    'live_browser_noscript' => 'This check needs JavaScript.',
+    'ok' => 'Working',
+    'warning' => 'Needs a look',
+];

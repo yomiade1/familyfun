@@ -1,10 +1,20 @@
 # Family Fun on Coolify or any machine with Docker.
 #   docker compose up -d     then open http://localhost
-# The database and uploads are kept in the "familyfun-data" volume.
+# The database, uploads and backups are kept in the "familyfun-data" volume.
+#
+# This file runs a published release of Family Fun, pinned to one version.
+# To move to a newer release, change the version below (or set
+# FAMILYFUN_VERSION) to the new number, then redeploy (Coolify) or run
+# `docker compose pull && docker compose up -d`. The site backs itself up
+# before it updates its database; docs/INSTALL.md, "Updating", has the steps
+# and how to go back. Releases: https://github.com/yomiade1/familyfun/releases
+#
+# To build the image from this copy of the code instead (for development and
+# CI), add docker-compose.build.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
   app:
-    build: .
-    image: familyfun:local
+    image: "ghcr.io/yomiade1/familyfun:${FAMILYFUN_VERSION:-1.0.0}"
     restart: unless-stopped
     ports:
       - "${FAMILYFUN_PORT:-80}:80"

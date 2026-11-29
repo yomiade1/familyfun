@@ -7,6 +7,15 @@ site; review never blocks a launch.
 Milestone 7 (Home, globe and game nights) adds no content: no questions,
 quotes or articles. Family moments on Home show only what the family did.
 
+## Milestone 13
+
+No Bible, Message or Learning content was written in Milestone 13. Demo mode
+(for presentations, `database/data/demo-family.php`) adds the prototype's
+sample family: names, pictures, cities, ages, league points made of finished
+classic games, six of the Village's ready-made phrases and knocks, and a game
+night titled "Family quiz night". It quotes nothing and teaches nothing, and
+"Remove the sample family" takes it all away again.
+
 ## Milestone 11: Bible and Message games
 
 Six new games, each played from items in `database/data/game-items/`. Every item is live and "not yet reviewed", and is reviewed and flagged on its own (steward screens, **Game items**). Message items quote the sermons word for word, or use catalogue facts only; `scripts/verify-quotes` checks every quote against the sermon library at the pinned commit and every sermon against the catalogue. Bible items are the King James text, or plain questions answered directly by the verse cited (content rule 4), each checked against the KJV text while writing.
