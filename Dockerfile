@@ -23,6 +23,7 @@ RUN apk add --no-cache nginx supervisor sqlite icu-libs libpq libzip libpng libj
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/familyfun.ini"
 COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-familyfun.conf
 COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/headers-base.conf /etc/nginx/familyfun-headers-base.conf
 COPY docker/headers.conf /etc/nginx/familyfun-headers.conf
 COPY docker/headers-classic.conf /etc/nginx/familyfun-headers-classic.conf
 COPY docker/supervisord.conf /etc/supervisord.conf

@@ -37,6 +37,9 @@ class Settings
         // in the Village, as a list of {key, text}. Null: the phrases in
         // lang/en/village.php.
         'village_phrases' => null,
+        // Milestone 13: demo mode. Null when off; when on, the ids of every
+        // row the sample family added, by table, so they can all be removed.
+        'demo' => null,
     ];
 
     /** @var array<string, mixed>|null */
@@ -103,6 +106,14 @@ class Settings
         $value = $this->get('sermon_text');
 
         return is_array($value) ? $value : null;
+    }
+
+    /** @return array<string, list<int>>|null the rows demo mode added, or null when it is off */
+    public function demo(): ?array
+    {
+        $demo = $this->get('demo');
+
+        return is_array($demo) ? $demo : null;
     }
 
     public function setupComplete(): bool

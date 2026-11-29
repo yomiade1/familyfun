@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSetupComplete;
 use App\Http\Middleware\PreloadStyles;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\SignedInHint;
 use App\Support\SignIn;
@@ -21,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Coolify and most hosts put a proxy in front that handles HTTPS.
         $middleware->trustProxies(at: '*');
+        // The content security policy and framing rules on every page (Milestone 13).
+        $middleware->append(SecurityHeaders::class);
         // Until first-run setup is done, every page leads to /setup. Every
         // page speaks the language chosen on this browser (Milestone 12).
         $middleware->web(prepend: [SetLocale::class], append: [EnsureSetupComplete::class, SignedInHint::class, PreloadStyles::class]);
