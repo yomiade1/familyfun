@@ -316,6 +316,8 @@ scores, notes and a game night). **Remove the sample family** takes all of
 it away again and leaves the site as it was. Use it on a site set up for
 presenting, not on the family's real one.
 
+![The Village with the sample family](screenshots/milestone-13/demo-village-1280-light.png)
+
 ## Settings you may set
 
 | Variable | What it does | Default |

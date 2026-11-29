@@ -17,7 +17,6 @@ return [
     'file' => 'Backup file',
     'kept' => 'Kept backups',
     'kept_help' => 'Newest first. Download one to keep a copy somewhere safe, away from the server.',
-    'columns' => ['when' => 'Made', 'why' => 'Why', 'size' => 'Size', 'file' => 'File'],
     'download' => 'Download',
     'reasons' => [
         'manual' => 'Made by a steward',

@@ -15,12 +15,18 @@ test.use({ storageState: STEWARD });
 
 const shots = process.env.SCREENSHOTS ? 'docs/screenshots/milestone-13' : null;
 
+/** A download opened by navigating shows as an aborted request; that is the download, not a problem. */
+const real = problems => problems.filter(p => !/\/backups\/familyfun-[\w-]+\.zip net::ERR_ABORTED$/.test(p));
+
 async function screens(page, name) {
     if (!shots) return;
     for (const scheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme: scheme });
         for (const width of [360, 1280]) {
             await page.setViewportSize({ width, height: width === 360 ? 780 : 900 });
+            await page.reload();
+            await page.waitForLoadState('networkidle');
+            await page.waitForTimeout(600);
             await page.screenshot({ path: `${shots}/${name}-${width}-${scheme}.png`, fullPage: true });
         }
     }
@@ -44,12 +50,12 @@ test('a steward makes a backup, downloads it and sees it kept', async ({ page, b
     expect(bytes.includes(Buffer.from('manifest.json'))).toBe(true);
 
     await page.reload();
-    await expect(page.getByText(/^Last backup: /)).toBeVisible();
-    const row = page.getByRole('row').filter({ hasText: 'Made by a steward' }).first();
+    await expect(page.getByText(/Last backup: /)).toBeVisible();
+    const row = page.locator('.ff-backups li').filter({ hasText: 'Made by a steward' }).first();
     await expect(row).toBeVisible();
     await expect(row.getByRole('link', { name: /^Download/ })).toHaveAttribute('href', /\/backups\/familyfun-\d{8}-\d{6}-manual(-\d+)?\.zip$/);
     await expect(page.getByText(/php artisan familyfun:restore familyfun-/)).toBeVisible();
-    expect(problems).toEqual([]);
+    expect(real(problems)).toEqual([]);
 });
 
 test('Backups and Health pass axe, fit a phone and work by keyboard', async ({ page, baseURL }) => {
@@ -73,7 +79,7 @@ test('Backups and Health pass axe, fit a phone and work by keyboard', async ({ p
     const download = page.waitForEvent('download');
     await page.keyboard.press('Enter');
     expect((await download).suggestedFilename()).toMatch(/\.zip$/);
-    expect(problems).toEqual([]);
+    expect(real(problems)).toEqual([]);
 });
 
 test('Health shows the version, the last backup, disk space and a working live connection', async ({ page, baseURL, request }) => {
@@ -86,7 +92,7 @@ test('Health shows the version, the last backup, disk space and a working live c
     await expect(page.locator('[data-health="live-server"]')).toHaveAttribute('data-state', 'ok');
     await expect(page.locator('[data-health="live-browser"]')).toHaveAttribute('data-state', 'ok', { timeout: 10000 });
     await expect(page.locator('[data-health="live-browser"]')).toHaveText('This browser connected.');
-    expect(problems).toEqual([]);
+    expect(real(problems)).toEqual([]);
 
     // Once a backup exists, Health names it.
     await page.goto('/steward/backups');
@@ -102,11 +108,19 @@ test('Health shows the version, the last backup, disk space and a working live c
 
 test('demo mode will not fill a site that already has a family', async ({ page, baseURL }) => {
     const problems = watch(page, baseURL);
+    // Make sure the site has a family, whatever ran before.
+    await page.goto('/steward/people/create');
+    await page.getByRole('textbox', { name: /^Name/ }).fill(`Cousin ${Date.now().toString(36)}`);
+    await page.getByLabel('Picture').selectOption({ label: '🦁  Lion' });
+    await page.getByLabel('Role').selectOption({ label: 'Adult' });
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page).toHaveURL(/\/steward\/people\/\d+\/edit$/);
+
     await page.goto('/steward/settings');
     const section = page.locator('#demo');
     await expect(section).toContainText('Demo mode is off.');
     await section.getByRole('button', { name: 'Fill with the sample family' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
     await expect(page.getByText('Only an empty site can be filled with the sample family')).toBeVisible();
     await expect(section).toContainText('Demo mode is off.');
     await page.goto('/league');
@@ -116,5 +130,5 @@ test('demo mode will not fill a site that already has a family', async ({ page, 
         await page.locator('#demo').scrollIntoViewIfNeeded();
         await page.locator('#demo').screenshot({ path: `${shots}/demo-section-1280-light.png` });
     }
-    expect(problems).toEqual([]);
+    expect(real(problems)).toEqual([]);
 });

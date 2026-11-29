@@ -3,7 +3,7 @@
 set -eu
 cd /var/www/html
 
-mkdir -p /data/app/public /data/app/private
+mkdir -p /data/app/public /data/app/private /data/app/backups
 [ "${DB_CONNECTION:-sqlite}" = "sqlite" ] && [ ! -f "${DB_DATABASE:-/data/database.sqlite}" ] \
   && touch "${DB_DATABASE:-/data/database.sqlite}"
 

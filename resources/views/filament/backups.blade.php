@@ -23,32 +23,19 @@
         @if ($rows === [])
             <p>{{ __('backups.none') }}</p>
         @else
-            <div style="overflow-x:auto">
-                <table class="ff-backups" style="width:100%;border-collapse:collapse;text-align:start">
-                    <thead>
-                        <tr>
-                            <th scope="col" style="text-align:start;padding:.5rem">{{ __('backups.columns.when') }}</th>
-                            <th scope="col" style="text-align:start;padding:.5rem">{{ __('backups.columns.why') }}</th>
-                            <th scope="col" style="text-align:start;padding:.5rem">{{ __('backups.columns.size') }}</th>
-                            <th scope="col" style="text-align:start;padding:.5rem">{{ __('backups.columns.file') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $row)
-                            <tr style="border-top:1px solid rgba(127,127,127,.25)">
-                                <td style="padding:.5rem">{{ $row['when'] }}</td>
-                                <td style="padding:.5rem">{{ $row['why'] }}</td>
-                                <td style="padding:.5rem">{{ $row['size'] }}</td>
-                                <td style="padding:.5rem">
-                                    <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-arrow-down-tray" :href="$row['url']">
-                                        {{ __('backups.download') }}<span class="sr-only"> {{ $row['when'] }}</span>
-                                    </x-filament::button>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <ul class="ff-backups" style="display:grid;gap:0;margin:0;padding:0;list-style:none">
+                @foreach ($rows as $row)
+                    <li style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding:.75rem 0;border-top:1px solid rgba(127,127,127,.25)">
+                        <div style="min-width:0">
+                            <p style="font-weight:600">{{ $row['when'] }}</p>
+                            <p style="opacity:.85">{{ $row['why'] }} · {{ $row['size'] }}</p>
+                        </div>
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-arrow-down-tray" :href="$row['url']">
+                            {{ __('backups.download') }}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"> {{ $row['when'] }}</span>
+                        </x-filament::button>
+                    </li>
+                @endforeach
+            </ul>
         @endif
     </x-filament::section>
 
