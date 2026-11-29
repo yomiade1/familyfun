@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Article;
 use App\Models\Game;
 use App\Models\Pack;
 use App\Models\Person;
@@ -31,6 +32,8 @@ class StudioController
             'screen' => 'studio',
             'mine' => Pack::query()->where('author_id', $me->id)->withCount('questions')->latest('updated_at')->get(),
             'waiting' => $this->waitingFor($me),
+            // Discover articles (Milestone 10), written by grown-ups.
+            'articles' => $me->isGrownUp() ? Article::query()->where('author_id', $me->id)->latest('updated_at')->get() : collect(),
         ]);
     }
 

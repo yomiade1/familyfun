@@ -12,9 +12,11 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --ignore
 
 FROM php:8.4-fpm-alpine
 
-RUN apk add --no-cache nginx supervisor sqlite icu-libs libpq libzip \
- && apk add --no-cache --virtual .build $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev \
- && docker-php-ext-install -j"$(nproc)" intl pdo_pgsql pcntl opcache zip \
+# GD (with JPEG, PNG and WebP) makes Discover pictures smaller on upload (Milestone 10).
+RUN apk add --no-cache nginx supervisor sqlite icu-libs libpq libzip libpng libjpeg-turbo libwebp \
+ && apk add --no-cache --virtual .build $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev libpng-dev libjpeg-turbo-dev libwebp-dev \
+ && docker-php-ext-configure gd --with-jpeg --with-webp \
+ && docker-php-ext-install -j"$(nproc)" intl pdo_pgsql pcntl opcache zip gd exif \
  && apk del .build \
  && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 

@@ -18,6 +18,7 @@ return [
     'flag' => [
         'pack' => 'Flag this quiz',
         'question' => 'Flag this question',
+        'article' => 'Flag this article',
         'reason' => 'What looks wrong?',
         'reason_hint' => 'A few words for the steward.',
         'send' => 'Flag it',

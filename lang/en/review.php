@@ -45,4 +45,22 @@ return [
     'marked' => '“:title” is marked reviewed.',
     'restored' => '“:title” is shown to the family again.',
     'removed' => '“:title” has been removed.',
+
+    // Discover articles (Milestone 10).
+    'articles' => [
+        'nav' => 'Review articles',
+        'singular' => 'article',
+        'plural' => 'Articles to review',
+        'list_help' => 'Every Discover article is already live for the family unless it is flagged or waiting. Flagged articles are hidden from everyone but stewards until you restore, correct or remove them.',
+        'starter' => 'Family Fun starter article',
+        'topic' => 'Topic',
+        'read' => 'Read it',
+        'remove_confirm' => 'The article is taken away from the family for good. A removed starter article is not added again.',
+        'scripture' => 'Scripture',
+        'quiz' => 'Its quiz',
+        'when' => 'When',
+        'body' => 'The article',
+        'quotes' => 'Quotes',
+        'quote_line' => ':code, paragraph :n: “:quote”',
+    ],
 ];

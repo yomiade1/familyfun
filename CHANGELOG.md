@@ -2,6 +2,33 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 10: Discover, the family encyclopedia (2026-11-29)
+
+- **Discover** (in the menu) is a library of short articles on all three
+  shelves, in the spirit of the encyclopedias families used to own. Browse by
+  shelf and topic, or search for a word, a name or a place.
+- **Every article has a quiz.** Read it, then press **Play the quiz** to see
+  how much you remember, alone or live with the family.
+- Articles are in large, easy type, and **Read aloud** reads one out with
+  your browser's own voice.
+- **The timeline** puts articles in order of their year, and **the atlas**
+  puts them on the globe. Bible articles without a year are listed in the
+  order of the Bible.
+- **Forty articles to start with:** twenty on geography, science, numbers,
+  history and language; ten Bible articles, every sentence with its verse;
+  and ten Message articles made only of the sermons' own words, each quote
+  with its sermon and paragraph, beside the sermon's title, date and place.
+  Two new Message quizzes come with them, from 1951 and 1955.
+- **Grown-ups can write articles** in the Studio: a title, a topic, the text
+  with simple formatting, where it comes from (the same Scripture and sermon
+  pickers as quizzes), its quiz, a year and a place if there is one, and one
+  picture. Pictures are made small when they are uploaded and stay on your
+  own server; with data saver on, a picture waits until you tap it.
+- Articles follow the quiz rules: they are live at once and "not yet
+  reviewed", any grown-up can flag one (it is hidden at once), and stewards
+  review them under **Review articles** on the steward screens. With the
+  approval setting on, family Bible and Message articles wait for a steward.
+
 ## Milestone 9: The Village (2026-11-29)
 
 - **The Village** (in the menu) is open: a little world with a house for

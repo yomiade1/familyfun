@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Live\LiveGames;
+use App\Models\Article;
 use App\Models\Pack;
 use App\Models\Question;
 use App\Support\Packs;
@@ -105,7 +106,7 @@ class PackController
     public function flag(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'type' => ['required', 'in:pack,question'],
+            'type' => ['required', 'in:pack,question,article'],
             'id' => ['required', 'integer'],
             'reason' => ['required', 'string', 'min:3', 'max:'.config('familyfun.flag_reason_max')],
         ], ['reason.*' => __('packs.flag.reason_needed')]);
@@ -113,6 +114,10 @@ class PackController
         $me = $request->user();
         if ($data['type'] === 'pack') {
             $item = Pack::query()->findOrFail($data['id']);
+            abort_unless($item->isVisibleTo($me), 404);
+        } elseif ($data['type'] === 'article') {
+            // Discover articles (Milestone 10) follow the same flag rules.
+            $item = Article::query()->findOrFail($data['id']);
             abort_unless($item->isVisibleTo($me), 404);
         } else {
             $item = Question::query()->with('pack')->findOrFail($data['id']);
@@ -122,7 +127,12 @@ class PackController
 
         // A flagged pack is gone for the family, so they go back to Play;
         // after a question, practice carries on with the next one.
-        $back = $data['type'] === 'pack' && ! $me->isSteward() ? '/play' : url()->previous();
+        $back = match (true) {
+            $me->isSteward() => url()->previous(),
+            $data['type'] === 'pack' => '/play',
+            $data['type'] === 'article' => '/discover',
+            default => url()->previous(),
+        };
 
         return redirect($back)->with('toast', __('packs.flag.done'));
     }

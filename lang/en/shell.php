@@ -7,6 +7,7 @@ return [
         'play' => 'Play',
         'village' => 'Village',
         'studio' => 'Studio',
+        'discover' => 'Discover',
         'league' => 'League',
     ],
     'rail_foot' => 'Private to the family. No adverts and no strangers.',
@@ -63,6 +64,9 @@ return [
         'pending' => '{1} quiz waiting for approval|[0,*] quizzes waiting for approval',
         'unreviewed' => '{1} quiz not yet reviewed|[0,*] quizzes not yet reviewed',
         'action' => 'Open the review list',
+        'articles_pending' => '{1} article waiting for approval|[0,*] articles waiting for approval',
+        'articles_unreviewed' => '{1} Discover article not yet reviewed|[0,*] Discover articles not yet reviewed',
+        'articles_action' => 'Review articles',
     ],
 
     'soon' => [

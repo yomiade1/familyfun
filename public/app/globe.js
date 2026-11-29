@@ -34,7 +34,8 @@ function FFGlobe(cv, places, opts){
   const spots = places.map(p => ({ p, v: vec(p.lon, p.lat) }));
   /* Arcs: every city to the first one (the family's home base), lifted off the surface */
   const arcs = [];
-  for (let i = 1; i < spots.length; i++) {
+  /* The atlas (Milestone 10) draws its places without arcs */
+  for (let i = 1; opts.arcs !== false && i < spots.length; i++) {
     const a = spots[0].v, b = spots[i].v;
     const w = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
     if (w < .08) continue;

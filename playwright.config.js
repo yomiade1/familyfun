@@ -23,6 +23,10 @@
 // - "village": the Village (Milestone 9): two people walking and knocking,
 //   notes and the inbox, and the layout. Last, because it adds homes, people
 //   and notes, and changes the ready-made phrases.
+// - "discover": Discover, the family encyclopedia (Milestone 10): an adult
+//   writes an article with a quiz, a child reads it and plays; budgets, data
+//   saver, read aloud, the timeline and the atlas. Last, because it adds
+//   people, a quiz and an article.
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
 //
@@ -68,6 +72,7 @@ export default defineConfig({
         { name: 'nights', testMatch: 'nights.spec.js', dependencies: ['live'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'league', testMatch: 'league.spec.js', dependencies: ['nights'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'village', testMatch: 'village.spec.js', dependencies: ['league'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'discover', testMatch: 'discover.spec.js', dependencies: ['village'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),

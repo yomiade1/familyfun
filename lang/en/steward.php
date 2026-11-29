@@ -13,7 +13,7 @@ return [
         'quizzes' => 'Quizzes',
         'quizzes_description' => 'Quizzes written by the family publish at once and join the review list. A child’s quiz always waits for their guardian or a steward.',
         'approval_required' => 'Bible and Message quizzes wait for a steward',
-        'approval_required_help' => 'When on, a Bible or Message quiz written or loaded by the family stays hidden until a steward approves it.',
+        'approval_required_help' => 'When on, a Bible or Message quiz written or loaded by the family, and a Bible or Message article for Discover, stays hidden until a steward approves it.',
         'league' => 'League',
         'league_description' => 'Points, houses and badges for games played.',
         'league_shown' => 'Show the league',
