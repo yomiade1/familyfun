@@ -194,6 +194,82 @@ button.chip:hover,a.chip:hover{border-color:var(--ink-3)}
 .hero{display:grid;align-content:center;gap:8px;padding:24px 20px 20px;overflow:hidden;position:relative}
 .hero h1{font-size:clamp(1.75rem,6vw,2.75rem)}
 .hero p{max-width:44ch}
+/* Home (Milestone 7), from the prototype: globe, join box, game night, family moments, around the family */
+.hero .globe{width:100%;max-width:340px;aspect-ratio:1;justify-self:center;touch-action:pan-y;cursor:grab}
+.hero .join{display:grid;gap:6px;margin-top:10px;font-weight:800;font-size:.9375rem}
+.hero .join label{color:var(--on-night-2)}
+.hero .join-row{display:flex;gap:8px;flex-wrap:wrap}
+.hero .join input{
+  flex:1;min-width:0;max-width:220px;min-height:52px;padding:8px 16px;border-radius:var(--rf);border:2px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:800;font-size:1.125rem;letter-spacing:.14em;
+}
+.hero .join input::placeholder{color:rgba(255,255,255,.7);letter-spacing:.02em;font-weight:700}
+.hero .join .err{color:#ffd0c4}
+@media (min-width:760px){
+  .hero{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;padding:36px 36px 30px;gap:8px 24px}
+  .hero .globe{max-width:400px;grid-row:1 / span 5;grid-column:2}
+  .hero>*{grid-column:1}
+}
+.two{display:grid;gap:20px}
+@media (min-width:860px){ .two{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)} }
+.next-night .nn-h{margin:4px 0 0}
+.cd{display:flex;gap:8px;margin:12px 0 14px}
+.cd div{flex:1;max-width:84px;text-align:center;background:var(--sunken);border-radius:var(--r2);padding:10px 4px}
+.cd b{display:block;font-size:1.875rem;font-weight:800;line-height:1}
+.cd span{font-size:.6875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.your-time{margin:8px 0}
+.small{font-size:.875rem}
+.next-night .small{margin-bottom:8px}
+.zones{display:flex;flex-wrap:wrap;gap:6px;list-style:none}
+.zones li{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap;padding:4px 10px;border-radius:var(--rf);background:var(--sunken);font-size:.8125rem;font-weight:700}
+.zones b{font-weight:800}
+.zones li.late{box-shadow:inset 0 0 0 2px var(--bad)}
+.zones .tag{background:var(--bad-soft);color:var(--bad);padding:0 8px}
+.night-acts,.nn-join{margin-top:16px}
+.nn-more{margin-top:12px;font-weight:800;font-size:.9375rem}
+.nn-more a{display:inline-flex;align-items:center;min-height:44px}
+.row-scroll{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity;list-style:none;scrollbar-width:thin}
+/* The row scrolls sideways, so it takes keyboard focus (arrow keys scroll it) */
+.row-scroll:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r2)}
+.who{flex:none;width:132px;scroll-snap-align:start;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px}
+.who .nm{font-weight:800;font-size:.9375rem;line-height:1.2;overflow-wrap:anywhere}
+.who .pl{font-size:.75rem;color:var(--ink-2);font-weight:700}
+.who .av{position:relative}
+.who .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:var(--good);border:2px solid var(--surface)}
+.who.away .av::after{background:var(--line-strong)}
+.feed{list-style:none;display:flex;flex-direction:column}
+.feed li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.feed li:first-child{border-top:0}
+.feed time{margin-left:auto;font-size:.75rem;color:var(--ink-2);font-weight:700;white-space:nowrap}
+.see-all{font-weight:800;color:var(--ink-2);display:inline-flex;align-items:center;min-height:44px}
+.start-row .pack{display:flex;flex-direction:column}
+.start-row .pack a{height:auto;flex:1}
+.start-row .host-form{padding:0 16px 16px}
+/* The game-night reminder banner, on every family page */
+.night-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 18px}
+.night-banner .nb-ic{font-size:1.75rem}
+.night-banner .nb-text{flex:1 1 220px;display:grid;gap:2px}
+.night-banner .nb-wait{color:var(--on-night-2);font-weight:700;font-size:.875rem}
+.host-night{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.host-night .inp{width:auto;max-width:100%;min-height:44px;padding:6px 12px}
+/* On a night panel the picker sets its own colours, as the PIN field does */
+.nightbox .host-night .inp{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.45)}
+.nightbox .host-night .inp option{background:var(--night);color:#fff}
+/* Game nights: the list and the form's helper */
+.nights{list-style:none;display:grid;gap:16px}
+.night-card h2{font-size:1.375rem}
+.night-card .zones{margin-top:10px}
+.night-form{max-width:720px}
+.night-form .when{gap:10px}
+/* A 44px switch, for the touch-target budget */
+.night-form .switch input{width:72px;height:44px;border-radius:22px}
+.night-form .switch input::after{top:4px;left:4px;width:36px;height:36px}
+.night-form .switch input:checked::after{transform:translateX(28px)}
+.times-box{display:grid;gap:10px;justify-items:start;padding:14px 16px;border-radius:var(--r2);background:var(--sunken)}
+.times-box h2{font-size:1rem}
+.times-box .zones li{background:var(--surface)}
+.warn{color:var(--bad);font-weight:800;font-size:.875rem}
+.ok-note{color:var(--good);font-weight:800;font-size:.875rem}
 
 /* Coming soon */
 .soon{display:grid;gap:12px;justify-items:start;max-width:640px}

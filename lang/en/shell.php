@@ -25,6 +25,30 @@ return [
     ],
     'private_space' => ':family · private family space',
     'welcome' => 'This is your family’s own space. It is being built one piece at a time, and each piece appears here as it is ready.',
+
+    'home' => [
+        'awake' => '{0} Everyone else is asleep right now.|{1} One relative is awake right now.|[2,*] :count relatives are awake in :places right now.',
+        'places' => '{1} one place|[2,*] :count places',
+        'alone' => 'You are the first one here. The rest of the family will show up as they come in.',
+        'join_hint' => 'Got a code from someone? Jump straight into their game.',
+        'globe' => 'A globe showing where the family lives: :places',
+        'globe_empty' => 'A globe. No homes have been added yet.',
+        'around' => 'Around the family',
+        'around_sub' => 'Local time where each person is',
+        'around_empty' => 'Nobody else is here yet.',
+        'no_home' => 'No home yet',
+        'part' => [
+            'day' => '☀️ daytime',
+            'evening' => '🌙 evening',
+            'night' => '💤 night',
+        ],
+        'start' => 'Start a live game',
+        'see_all' => 'See all games',
+        'start_empty' => 'No quiz is ready to play live yet. Write one in the Studio.',
+        'host_live' => 'Host live',
+        'host_label' => 'Host :title live',
+        'pack_meta' => ':shelf · :questions · about :minutes min',
+    ],
     'welcome_toast' => 'Welcome! :family is set up.',
 
     'steward_card' => [
@@ -44,10 +68,6 @@ return [
     'soon' => [
         'eyebrow' => 'Coming soon',
         'body' => 'This part of Family Fun is being built and will appear here in a later update. Nothing needs doing in the meantime.',
-        'home' => [
-            'title' => 'The front room is being built',
-            'body' => 'Soon Home will show the next game night in every home’s own time, who is awake around the family, and games to start together.',
-        ],
         'village' => [
             'title' => 'The Village is on its way',
             'body' => 'A little shared world where every house is a real home. Walk over, knock, and see who is awake on the other side of the ocean.',

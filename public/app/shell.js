@@ -36,4 +36,55 @@
   document.addEventListener('touchstart', () => {}, { passive: true });
 
   if (data.toast) toast(data.toast);
+
+  /* Laravel's plural strings ("{1} :count minute|[2,*] :count minutes") */
+  function choice(str, n){
+    const parts = String(str || '').split('|');
+    for (const p of parts) {
+      const m = p.match(/^\s*(\{(\d+)\}|\[(\d+),(\d+|\*)\])\s*(.*)$/s);
+      if (!m) continue;
+      if (m[2] !== undefined ? n === +m[2] : n >= +m[3] && (m[4] === '*' || n <= +m[4])) return m[5];
+    }
+    return parts[parts.length - 1].replace(/^\s*(\{\d+\}|\[[^\]]*\])\s*/, '');
+  }
+  const fill = (str, vals) => String(str || '').replace(/:(\w+)/g, (all, k) => (k in vals ? vals[k] : all));
+  window.FF.choice = choice; window.FF.fill = fill;
+
+  /* The game-night reminder: counts down, and at the start asks every ten
+     seconds whether the host has opened the lobby, then offers to join */
+  const banner = $('#night-banner'), b = data.banner;
+  if (banner && b) {
+    const to = +banner.dataset.to, left = banner.querySelector('[data-nb-left]');
+    const join = banner.querySelector('.nb-join');
+    let timer = 0, asking = false;
+    const ask = () => {
+      if (asking) return; asking = true;
+      fetch('/nights/' + banner.dataset.night + '/lobby', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(r => (r.ok ? r.json() : {})).then(j => {
+          if (!j || !j.code) return;
+          join.querySelector('[name="code"]').value = j.code;
+          join.hidden = false;
+          const wait = banner.querySelector('.nb-wait'); if (wait) wait.remove();
+          banner.dataset.state = 'join'; clearInterval(timer);
+          say(fill(b.now, { title: b.title }));
+        }).catch(() => {}).finally(() => { asking = false; });
+    };
+    const tick = () => {
+      const ms = to - Date.now();
+      if (ms > 0) {
+        const mins = Math.max(1, Math.ceil(ms / 60000));
+        if (left) left.textContent = fill(b.soon, { title: b.title, time: fill(choice(b.minutes, mins), { count: mins }) });
+        return;
+      }
+      if (banner.dataset.state === 'soon') {
+        banner.dataset.state = 'waiting';
+        if (left) left.textContent = fill(b.now, { title: b.title });
+      }
+      if (banner.dataset.state === 'waiting') ask();
+    };
+    tick();
+    timer = setInterval(tick, 10000);
+    // Exactly at the start, not up to ten seconds after it.
+    if (to > Date.now() && to - Date.now() < 3600e3) setTimeout(tick, to - Date.now() + 50);
+  }
 })();

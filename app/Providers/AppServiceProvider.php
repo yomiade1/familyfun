@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Person;
+use App\Support\GameNights;
 use App\Support\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -41,6 +43,12 @@ class AppServiceProvider extends ServiceProvider
             if (! array_key_exists('settings', $view->getData())) {
                 $view->with('settings', app(Settings::class));
             }
+        });
+
+        // The game-night reminder banner (Milestone 7), on every family page.
+        View::composer('layouts.app', function ($view) {
+            $me = auth()->user();
+            $view->with('nightBanner', $me instanceof Person ? app(GameNights::class)->banner($me) : null);
         });
     }
 }

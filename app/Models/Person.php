@@ -115,6 +115,14 @@ class Person extends Authenticatable implements FilamentUser, HasAvatar, HasName
         return max(0, Carbon::now(app(Settings::class)->timezone())->year - $this->birth_year);
     }
 
+    /** The time zone this person's clock keeps: their home's, or the family's when they have no (active) home. */
+    public function timezone(): string
+    {
+        $home = $this->home;
+
+        return $home && $home->active && Settings::isTimezone($home->timezone) ? $home->timezone : app(Settings::class)->timezone();
+    }
+
     public function isLocked(): bool
     {
         return $this->locked_until !== null && $this->locked_until->isFuture();
