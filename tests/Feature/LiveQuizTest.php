@@ -445,14 +445,14 @@ it('skips a question flagged during the game', function () {
 it('polls cheaply: nothing is sent when nothing has changed', function () {
     $game = $this->live->host($this->steward, livePack());
     $v = $game->version;
-    $this->actingAs($this->steward)->get("/live/{$game->code}/state?v={$v}&r=0")->assertNoContent();
+    $this->actingAs($this->steward)->getJson("/live/{$game->code}/state?v={$v}&r=0")->assertOk()->assertExactJson(['same' => true]);
     $this->live->join($game, Person::factory()->create());
-    $this->actingAs($this->steward)->get("/live/{$game->code}/state?v={$v}&r=0")->assertOk();
+    $this->actingAs($this->steward)->getJson("/live/{$game->code}/state?v={$v}&r=0")->assertOk()->assertJsonPath('game.p', 2);
 });
 
 it('takes reactions from the fixed set only', function () {
     $game = $this->live->host($this->steward, livePack());
-    $this->actingAs($this->steward)->postJson("/live/{$game->code}/react", ['e' => 2])->assertNoContent();
+    $this->actingAs($this->steward)->postJson("/live/{$game->code}/react", ['e' => 2])->assertOk();
     $this->actingAs($this->steward)->postJson("/live/{$game->code}/react", ['e' => 99])->assertUnprocessable();
     expect($this->live->reactions($game))->toHaveCount(1)->and($this->live->reactions($game)[0]['e'])->toBe(2);
 });

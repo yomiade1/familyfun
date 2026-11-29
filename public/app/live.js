@@ -151,8 +151,8 @@
     try {
       const r = await api('GET', '/live/' + code + '/state' + (onlyIfNew ? '?v=' + version + '&r=' + lastReact : ''));
       if (r.status === 401 || r.status === 403 || r.status === 404) { location.reload(); return; }
-      fetchOk = r.ok || r.status === 204;
-      if (r.status === 200) applyFull(await r.json());
+      fetchOk = r.ok;
+      if (r.ok) { const st = await r.json(); if (!st.same) applyFull(st); }
     } catch (e) { fetchOk = false; }
     finally {
       pulling = false; syncNet();

@@ -9,7 +9,6 @@ use App\Models\Pack;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\View\View;
 
@@ -98,13 +97,15 @@ class LiveController
         ]);
     }
 
-    public function state(Request $request, string $code): JsonResponse|Response
+    public function state(Request $request, string $code): JsonResponse
     {
         [$game, $player] = $this->playing($request, $code);
         // Polling: nothing new since the version (and reaction) the player has.
         if ($request->filled('v') && (int) $request->query('v') === $game->version
             && (int) $request->query('r', 0) >= (int) collect($this->live->reactions($game))->max('n')) {
-            return response()->noContent();
+            // A tiny answer rather than 204: an empty reply through a compressing
+            // proxy can reach the browser with a body, which it then refuses.
+            return response()->json(['same' => true]);
         }
 
         return response()->json($this->live->state($game, $player), 200, [], JSON_UNESCAPED_UNICODE);
@@ -134,14 +135,14 @@ class LiveController
         return response()->json(['done' => $done, 'v' => $game->version]);
     }
 
-    public function react(Request $request, string $code): Response
+    public function react(Request $request, string $code): JsonResponse
     {
         [$game, $player] = $this->playing($request, $code);
         $e = (int) $request->input('e', -1);
         abort_unless($e >= 0 && $e < count(config('live.reactions')), 422);
         $this->live->react($game, $player, $e);
 
-        return response()->noContent();
+        return response()->json(['ok' => true]);
     }
 
     public function quote(Request $request, string $code): JsonResponse
