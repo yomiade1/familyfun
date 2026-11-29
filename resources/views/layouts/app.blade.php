@@ -1,8 +1,11 @@
 {{-- The family space: top bar, side rail on wide screens, bottom bar on phones. --}}
 @php
-    $me = auth()->user();
-    $banner = $nightBanner ?? null;
-    $shellData = ['toast' => session('toast'), 'strings' => ['liteOn' => __('shell.data_saver_on'), 'liteOff' => __('shell.data_saver_off')]];
+    // The offline page (Milestone 12) is kept on the device for anyone, so it names nobody.
+    $offline = $offline ?? false;
+    $me = $offline ? null : auth()->user();
+    $banner = $offline ? null : ($nightBanner ?? null);
+    $shellData = ['toast' => $offline ? null : session('toast'), 'strings' => ['liteOn' => __('shell.data_saver_on'), 'liteOff' => __('shell.data_saver_off'),
+        'offline' => __('offline.note'), 'online' => __('offline.back_online'), 'saved' => __('offline.saved_copy'), 'savedRefresh' => __('offline.saved_refresh')]];
     if ($banner) {
         // The banner's words, for its countdown and the change at the start.
         $shellData['banner'] = ['title' => $banner['night']->title, 'soon' => __('nights.banner.soon'), 'soonShort' => __('nights.banner.soon_short'),
@@ -15,7 +18,7 @@
     }
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" data-lite-default="{{ $settings->dataSaverDefault() ? '1' : '0' }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" @include('partials.lite-attrs')>
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
@@ -23,6 +26,9 @@
 <meta name="theme-color" content="#171034"/>
 <title>{{ __('common.title', ['page' => $title ?? __("shell.nav.$screen"), 'family' => $settings->familyName()]) }}</title>
 @include('partials.head')
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"/>
+<link rel="icon" href="{{ \App\Support\Asset::url('app/icons/icon.svg') }}" type="image/svg+xml"/>
+<link rel="apple-touch-icon" href="{{ \App\Support\Asset::url('app/icons/icon-192.png') }}"/>
 </head>
 <body>
 <a class="skip" href="#view">{{ __('common.skip') }}</a>
@@ -70,6 +76,7 @@
     @endif
   </header>
   <main id="view" tabindex="-1">
+    <p class="net-note" id="net-note" role="status" hidden></p>
     @if ($banner)@include('partials.night-banner')@endif
     @yield('content')
     @include('partials.foot')
@@ -80,5 +87,6 @@
 <div id="say" class="sr-only" aria-live="assertive"></div>
 <script type="application/json" id="ff-data">@json($shellData)</script>
 <script src="{{ \App\Support\Asset::url('app/shell.js') }}" defer></script>
+<script src="{{ \App\Support\Asset::url('app/outbox.js') }}" defer></script>
 </body>
 </html>

@@ -75,7 +75,15 @@ class PackController
 
         $question = $questions[$n - 1];
 
+        // The whole quiz, so practice carries on with no connection once the
+        // page has been opened (public/app/practice.js, Milestone 12).
+        $offline = $questions->map(fn (Question $q) => [
+            'text' => $q->text, 'answers' => array_values($q->answers), 'correct' => $q->correct,
+            'ref' => trim(view('packs.reference', ['question' => $q])->render()),
+        ])->all();
+
         return view('packs.practice', [
+            'offlineQuiz' => $offline,
             'screen' => 'play',
             'title' => $pack->title,
             'pack' => $pack,

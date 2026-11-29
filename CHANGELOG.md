@@ -2,6 +2,36 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 12: Offline, data saver, translation and accessibility pass (2026-11-29)
+
+- **Install it like an app.** On a phone, "Add to Home screen" now gives
+  Family Fun its own icon and opens it full screen, straight to Home.
+- **Works on a poor connection.** Pages, games and quizzes you have opened
+  are kept on your device. With no connection, the classic games and the
+  Bible and Message games still play, and quizzes you have practised before
+  can be practised again (answers are checked on the device).
+- **Scores are never lost.** A game finished with no connection is kept and
+  sent when the connection comes back, with the time you really played it.
+- **You can see when you are offline.** A quiet note at the top of the page
+  says so. Things that need a connection (live games, the Village, the
+  Studio, the steward screens) show a friendly page saying why, and what
+  still works.
+- **Faster on slow connections.** On a slow connection Home appears at once
+  from the copy kept last time (marked as such, with a link to the newest),
+  instead of waiting.
+- **Data saver follows you, and turns itself on.** Your choice is kept for
+  you, so it applies on your other devices too, while each device can still
+  make its own choice. A phone that asks to save data, or is on a 2G
+  connection, starts with data saver on.
+- **Ready for other languages.** Every word now comes from the translation
+  files, including the steward screens, dates and numbers. Adding a language
+  is one folder of files (see `docs/TRANSLATING.md`); when there are two, a
+  language picker appears at the foot of every page. Nothing is translated
+  yet.
+- **Accessibility checked page by page.** Every page was checked with the
+  keyboard, at 200% zoom and with an automatic accessibility checker, and
+  what was found was fixed. The results are in `docs/ACCESSIBILITY.md`.
+
 ## Milestone 11: New Bible and Message games (2026-11-29)
 
 - **Six new games** on the Play screen, made for the family and drawn from

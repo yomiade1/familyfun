@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSetupComplete;
+use App\Http\Middleware\PreloadStyles;
+use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\SignedInHint;
 use App\Support\SignIn;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -19,10 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Coolify and most hosts put a proxy in front that handles HTTPS.
         $middleware->trustProxies(at: '*');
-        // Until first-run setup is done, every page leads to /setup.
-        $middleware->web(append: [EnsureSetupComplete::class, SignedInHint::class]);
-        // The classic games read this hint, which says only "1" (Milestone 8).
-        $middleware->encryptCookies(except: [SignedInHint::COOKIE]);
+        // Until first-run setup is done, every page leads to /setup. Every
+        // page speaks the language chosen on this browser (Milestone 12).
+        $middleware->web(prepend: [SetLocale::class], append: [EnsureSetupComplete::class, SignedInHint::class, PreloadStyles::class]);
+        // The classic games read this hint, which says only "1" (Milestone 8);
+        // the language cookie holds only a language code.
+        $middleware->encryptCookies(except: [SignedInHint::COOKIE, 'ff_lang']);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureSetupComplete::class);
         // Every family route declares its roles: role:steward,adult,child (App\Support\Role).
         $middleware->alias(['role' => EnsureRole::class]);

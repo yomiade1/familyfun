@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Game;
 use App\Models\GameItem;
+use App\Models\Sermon;
 use App\Support\GameItems;
 use App\Support\Packs;
 use App\Support\Scripture;
@@ -81,7 +82,7 @@ class GameItemController
             'data' => $data,
             'books' => Scripture::books(),
             'textInstalled' => app(SermonText::class)->installed(),
-            'others' => collect($data['others'] ?? [])->map(fn ($code) => $code ? \App\Models\Sermon::query()->where('code', $code)->first() : null)->all(),
+            'others' => collect($data['others'] ?? [])->map(fn ($code) => $code ? Sermon::query()->where('code', $code)->first() : null)->all(),
             'studioData' => ['strings' => [
                 'noneFound' => __('studio.sermon.none_found'), 'chosen' => __('studio.sermon.chosen', ['label' => ':label']),
                 'noParagraph' => __('studio.sermon.no_paragraph'), 'searchNone' => __('studio.sermon.search_none'),

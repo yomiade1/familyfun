@@ -8,7 +8,7 @@
     };
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" data-lite-default="{{ $settings->dataSaverDefault() ? '1' : '0' }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" @include('partials.lite-attrs')>
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
@@ -156,6 +156,7 @@
 <footer class="wrap foot">
   <div class="weave" aria-hidden="true"></div>
   <p><span>{{ __('landing.foot.note') }}</span>@if ($signedIn)<a href="/platform#/blueprint">{{ __('landing.foot.blueprint') }}</a>@endif<a href="{{ $signedIn ? '/credits' : '#credits' }}">{{ __('credits.link') }}</a></p>
+  @include('partials.language')
   @unless ($signedIn)
     <section class="credits-mini" id="credits" aria-labelledby="credits-title">
       <h2 id="credits-title">{{ __('credits.title') }}</h2>

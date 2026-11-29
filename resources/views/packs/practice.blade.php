@@ -49,4 +49,7 @@
     <div class="card">@include('packs.flag', ['type' => 'question', 'id' => $question->id])</div>
   @endif
   <script>(function(){var r=document.getElementById('result');if(r&&location.hash==='#result')r.focus();})()</script>
+  @php $practiceData = ['pack' => $pack->id, 'title' => $pack->title, 'questions' => $offlineQuiz, 'strings' => __('packs.practice') + ['offline' => __('offline.practice_offline')]]; @endphp
+  <script type="application/json" id="practice-data">@json($practiceData)</script>
+  <script src="{{ \App\Support\Asset::url('app/practice.js') }}" defer></script>
 @endsection

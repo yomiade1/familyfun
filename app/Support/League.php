@@ -8,6 +8,7 @@ use App\Models\LiveGame;
 use App\Models\LivePlayer;
 use App\Models\Person;
 use App\Models\Score;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -152,19 +153,30 @@ class League
      * shared script). Counted when the person may play the game, and not
      * again for the same game within five minutes. Null when not counted.
      */
-    public function recordClassic(Person $person, Game $game): ?Score
+    /** Scores finished offline are accepted this long afterwards. */
+    public const OFFLINE_DAYS = 7;
+
+    public function recordClassic(Person $person, Game $game, ?CarbonInterface $playedAt = null): ?Score
     {
         if ($game->type !== 'classic' || ! $game->path || ! $game->isVisibleTo($person)) {
             return null;
         }
+        // A game finished offline is sent later with the time it was played
+        // (Milestone 12): kept if it is from the last seven days and not in
+        // the future (a minute's leeway for clocks), else it counts as now.
+        $at = now();
+        if ($playedAt !== null && $playedAt->greaterThan(now()->subDays(self::OFFLINE_DAYS)) && $playedAt->lessThanOrEqualTo(now()->addMinute())) {
+            $at = Carbon::instance($playedAt)->min(now());
+        }
+        $gap = self::CLASSIC_GAP_MINUTES;
         $recent = Score::query()->where('person_id', $person->id)->where('game_id', $game->id)
-            ->where('played_at', '>', now()->subMinutes(self::CLASSIC_GAP_MINUTES))->exists();
+            ->where('played_at', '>', $at->copy()->subMinutes($gap))->where('played_at', '<', $at->copy()->addMinutes($gap))->exists();
         if ($recent) {
             return null;
         }
         $score = Score::query()->create([
             'person_id' => $person->id, 'source' => Score::CLASSIC, 'game_id' => $game->id,
-            'points' => self::CLASSIC_POINTS, 'played_at' => now(),
+            'points' => self::CLASSIC_POINTS, 'played_at' => $at,
         ]);
         $this->badges->afterScore($score);
 

@@ -13,6 +13,7 @@ use App\Filament\Resources\Notes\NoteResource;
 use App\Filament\Resources\Packs\PackResource;
 use App\Filament\Resources\People\PersonResource;
 use App\Http\Middleware\EnsureSetupComplete;
+use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\EnsureSteward;
 use App\Support\Settings;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -57,6 +58,8 @@ class StewardPanelProvider extends PanelProvider
             ])
             ->middleware([
                 EncryptCookies::class,
+                // The language chosen on this browser (Milestone 12).
+                SetLocale::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 ShareErrorsFromSession::class,

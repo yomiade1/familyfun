@@ -7,6 +7,7 @@ use App\Support\Badges;
 use App\Support\League;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /** The League screen (Milestone 8), and classic games reporting that they are finished. */
@@ -46,7 +47,17 @@ class LeagueController
     {
         $slug = $request->input('game');
         $game = is_string($slug) ? Game::query()->where('slug', $slug)->first() : null;
-        $score = $game ? $this->league->recordClassic($request->user(), $game) : null;
+        // A game finished offline arrives later with the time it was played (Milestone 12).
+        $at = $request->input('played_at');
+        $playedAt = null;
+        if (is_string($at) && $at !== '') {
+            try {
+                $playedAt = Carbon::parse($at);
+            } catch (\Throwable) {
+                $playedAt = null;
+            }
+        }
+        $score = $game ? $this->league->recordClassic($request->user(), $game, $playedAt) : null;
 
         return response()->json(['recorded' => $score !== null, 'points' => $score?->points]);
     }
