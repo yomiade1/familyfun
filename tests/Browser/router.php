@@ -13,6 +13,17 @@ $uri = urldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 $gzip = str_contains($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip');
 $file = realpath($public.$uri);
 
+// The security headers docker/nginx.conf sends (docker/headers.conf): no page
+// may be framed, except the classic games (/classic/) and the Bible and
+// Message games (/games/), which the platform's own pages show in a frame
+// (docker/headers-classic.conf).
+$frameable = str_starts_with($uri, '/classic/') || str_starts_with($uri, '/games/');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: '.($frameable ? 'SAMEORIGIN' : 'DENY'));
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header("Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors ".($frameable ? "'self'" : "'none'"));
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+
 if ($uri !== '/' && $file !== false && is_file($file) && str_starts_with($file, $public.DIRECTORY_SEPARATOR)) {
     $types = [
         'html' => 'text/html; charset=utf-8', 'css' => 'text/css', 'js' => 'text/javascript',
