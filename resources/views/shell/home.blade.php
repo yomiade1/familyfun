@@ -92,7 +92,7 @@
     @if ($others->isEmpty())
       <p class="muted">{{ __('shell.home.around_empty') }}</p>
     @else
-      <ul class="row-scroll" id="around">
+      <ul class="row-scroll" id="around" tabindex="0" aria-labelledby="on">
         @foreach ($others as $o)
           <li class="card who @if ($o['part'] === 'night') away @endif" data-tz="{{ $o['tz'] }}">
             <span class="av lg" aria-hidden="true">{{ $o['person']->avatarEmoji() }}</span>

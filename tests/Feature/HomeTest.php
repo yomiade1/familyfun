@@ -49,7 +49,7 @@ it('shows everyone else around the family with their local time and part of the 
     Person::factory()->create(['name' => 'Gone', 'home_id' => $lagos->id, 'active' => false]);
 
     $html = $this->actingAs($this->steward)->get('/home')->assertOk()->getContent();
-    preg_match('#<ul class="row-scroll" id="around">(.*?)</ul>#s', $html, $m);
+    preg_match('#<ul class="row-scroll" id="around"[^>]*>(.*?)</ul>#s', $html, $m);
     $around = preg_replace('/\s+/', ' ', preg_replace('/<[^>]+>/', ' ', $m[1]));
 
     // In home order; the steward has no home, so is not in their own list; inactive people are left out.
