@@ -10,6 +10,7 @@ use App\Support\GameNights;
 use App\Support\Moments;
 use App\Support\Packs;
 use App\Support\Settings;
+use App\Support\Village;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -69,6 +70,8 @@ class ShellController
             'next' => $next,
             'moments' => $moments->recent(),
             'packs' => $packs,
+            // Notes and knocks waiting at this person's door (Milestone 9).
+            'unread' => app(Village::class)->unread($me),
         ]);
     }
 
@@ -80,7 +83,7 @@ class ShellController
 
     public function soon(string $screen): View
     {
-        abort_unless(in_array($screen, self::SCREENS, true) && ! in_array($screen, ['home', 'play', 'studio', 'league'], true), 404);
+        abort_unless(in_array($screen, self::SCREENS, true) && ! in_array($screen, ['home', 'play', 'village', 'studio', 'league'], true), 404);
 
         return view('shell.soon', ['screen' => $screen, 'picture' => self::PICTURES[$screen]]);
     }

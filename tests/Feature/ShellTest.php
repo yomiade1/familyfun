@@ -30,18 +30,18 @@ it('shows the shell with all five navigation entries', function () {
         ->toContain('🦒');
 });
 
-it('shows a coming-soon panel on screens not built yet', function (string $screen, string $title) {
+it('shows no coming-soon panel now every screen is built', function (string $screen) {
     $steward = completeSetup();
 
     $this->actingAs($steward)->get("/$screen")->assertOk()
-        ->assertSee('Coming soon')
-        ->assertSee($title)
+        ->assertDontSee('Coming soon')
         ->assertSee('<a href="/'.$screen.'"  aria-current="page" >', false);
 })->with([
     // Milestone 4 built the Play screen (tests/Feature/GameLibraryTest.php),
     // Milestone 5 the Studio (tests/Feature/StudioTest.php), Milestone 8
-    // the League (tests/Feature/LeagueTest.php).
-    ['village', 'The Village is on its way'],
+    // the League (tests/Feature/LeagueTest.php) and Milestone 9 the Village
+    // (tests/Feature/VillageTest.php), the last of the "coming soon" screens.
+    'village', 'studio', 'league', 'play',
 ]);
 
 it('shows the steward link only to stewards', function () {

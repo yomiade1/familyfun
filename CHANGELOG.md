@@ -2,6 +2,29 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 9: The Village (2026-11-29)
+
+- **The Village** (in the menu) is open: a little world with a house for
+  every home and the Game Hall in the middle. The lights come on where it is
+  evening, and each house shows its local time.
+- **See each other.** Everyone on the Village screen appears with their
+  picture, and you watch each other walk about. Tap the grass to walk, tap a
+  house to go to its door, or use the arrow keys.
+- **Knock** at a house to wave to whoever there is in the Village right now.
+  Those who are not will find your knock waiting for them.
+- **Leave a note** at any house. Grown-ups write up to 280 characters;
+  children choose from a list of ready-made phrases (stewards can change the
+  list under **Settings**). Children never type their own words.
+- **Your inbox** holds the notes and knocks left at your door, and Home tells
+  you when something new is waiting. Only the family can see notes, and each
+  home sees its own. Family moments says when someone left a note, never
+  what it said.
+- Stewards see every note under **Notes** on the steward screens and can
+  remove any of them.
+- Everything the picture does is also in plain lists below it, for keyboards
+  and screen readers. On a poor connection you still see who is there, just
+  not walking.
+
 ## Milestone 8: Scores, league, houses and badges (2026-11-29)
 
 - **Playing counts now.** A live quiz played to the end gives every player

@@ -806,3 +806,42 @@ body.framed{height:100%;display:flex;flex-direction:column;overflow:hidden}
 /* Not earned yet: the picture is greyed, the words keep full contrast. */
 .badges li.locked{border-style:dashed;background:var(--bg)}
 .badges li.locked .pic{opacity:.45;filter:grayscale(1)}
+
+/* Village (Milestone 9) ------------------------------------------- */
+.v-intro{max-width:62ch}
+.scene-wrap{border-radius:var(--r3);overflow:auto hidden;border:1px solid var(--line);background:#9fd68a}
+.scene-wrap:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.scene{display:block;width:100%;min-width:620px;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+.scene text{font-family:var(--ff);font-weight:800}
+.scene .bld{cursor:pointer}
+.scene .bld:focus{outline:none}
+.scene .bld:focus-visible .ring{stroke:#fff;stroke-width:5}
+.scene .lbl{font-size:15px;fill:#173b1a;text-anchor:middle;paint-order:stroke;stroke:rgba(255,255,255,.8);stroke-width:4px;stroke-linejoin:round}
+.scene .lbl.t{font-size:12.5px;font-weight:700}
+.scene .who-t{font-size:11.5px;fill:#173b1a;text-anchor:middle;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:3px}
+.scene .emo{font-size:22px;text-anchor:middle;dominant-baseline:central}
+.scene .bub{font-size:20px;text-anchor:middle}
+.v-net{margin-top:-8px}
+.here{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.here h2{font-size:1.1875rem}
+.here .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.unread-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.unread-note .btn{margin-left:auto}
+.v-places,.v-people{list-style:none;display:grid;gap:10px}
+.v-place{display:flex;gap:12px;align-items:flex-start;padding:14px}
+.v-in{display:grid;gap:2px;min-width:0;flex:1}
+.v-in h3{font-size:1.0625rem;overflow-wrap:anywhere}
+.v-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.v-person{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.v-person:first-child{border-top:0}
+.v-person .v-who{display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
+.v-person .av{position:relative}
+.v-person .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:var(--good);border:2px solid var(--surface)}
+.v-person.away .av::after{background:var(--line-strong)}
+.v-inbox{margin-top:12px}
+.phrases label{font-weight:700}
+.inbox li{align-items:flex-start;flex-wrap:wrap}
+.inbox .in-body{display:grid;gap:2px;flex:1;min-width:12ch;overflow-wrap:anywhere}
+.inbox .in-words{white-space:pre-line}
+.inbox li.is-new .in-words{font-weight:800}
+.inbox .tag{justify-self:start}

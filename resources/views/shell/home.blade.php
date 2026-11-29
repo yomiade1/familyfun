@@ -26,6 +26,10 @@
     <canvas class="globe" id="globe" role="img" aria-label="{{ count($places) ? __('shell.home.globe', ['places' => $placeNames]) : __('shell.home.globe_empty') }}"></canvas>
   </section>
 
+  @if ($unread)
+    <p class="card unread-note" id="home-unread"><span aria-hidden="true">📬</span> <b>{{ trans_choice('village.unread', $unread, ['count' => $unread]) }}</b> <a class="btn sm" href="/village/inbox">{{ __('village.unread_action') }}</a></p>
+  @endif
+
   <div class="two">
     <section class="card next-night" aria-labelledby="gn">
       <p class="eyebrow">{{ __('nights.next.eyebrow') }}</p>

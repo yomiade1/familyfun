@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\LiveGame;
 use App\Models\LivePlayer;
+use App\Models\Note;
 use App\Models\Pack;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * "Family moments" on Home, built from what really happened: live games won
  * quizzes the family made, and badges earned (Milestone 8, while the league
- * is shown). Notes (Milestone 9) join the feed when that milestone adds them.
+ * is shown), and notes left in the Village (Milestone 9; who left one, and
+ * at which home, never its words).
  *
  * Live games are kept for 24 hours after they finish (Milestone 6), so a win
  * shows for a day.
@@ -29,7 +31,7 @@ class Moments
     {
         $badges = app(Settings::class)->leagueShown() ? $this->badges() : collect();
 
-        return $this->wins()->concat($this->newPacks())->concat($badges)
+        return $this->wins()->concat($this->newPacks())->concat($badges)->concat($this->notes())
             ->sortByDesc(fn (array $m) => $m['at']->getTimestamp())
             ->take($limit)->values();
     }
@@ -73,6 +75,21 @@ class Moments
                 'avatar' => config('familyfun.avatars.'.$row->avatar, '🙂'),
                 'text' => __('league.moment', ['name' => $row->name, 'badge' => __("league.badges.{$row->key}.name")]),
                 'at' => Carbon::parse($row->awarded_at),
+            ]);
+    }
+
+    /** Notes left in the Village lately: who left one and at which home, not what it says. */
+    private function notes(): Collection
+    {
+        return Note::query()->with(['from', 'home'])->where('kind', Note::NOTE)
+            ->where('created_at', '>=', now()->subDays(self::DAYS))
+            ->whereHas('from', fn ($q) => $q->where('active', true))
+            ->whereHas('home', fn ($q) => $q->where('active', true))
+            ->latest('created_at')->limit(10)->get()
+            ->map(fn (Note $note) => [
+                'avatar' => $note->from->avatarEmoji(),
+                'text' => __('village.moment', ['name' => $note->from->name, 'home' => $note->home->name]),
+                'at' => $note->created_at,
             ]);
     }
 
