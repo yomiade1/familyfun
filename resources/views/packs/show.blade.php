@@ -29,6 +29,20 @@
     @endif
   </div>
 
+  @if ($canHost)
+    <section class="card host-card" aria-labelledby="host-title">
+      <h2 id="host-title" class="sub-h">{{ __('live.host') }}</h2>
+      <p class="muted">{{ __('live.host_help') }}</p>
+      <form method="post" action="/live">
+        @csrf
+        <input type="hidden" name="pack" value="{{ $pack->id }}"/>
+        <button class="btn gold big" id="host-live">{{ __('live.host') }}<svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
+      </form>
+    </section>
+  @elseif ($me->isChild() && $pack->isPublished() && $pack->shelf !== 'learning')
+    <p class="muted">{{ __('live.host_child_only_learning') }}</p>
+  @endif
+
   @if ($me->isGrownUp())
     <section class="card form pack-tools">
       <div>

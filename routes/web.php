@@ -3,6 +3,7 @@
 use App\Http\Controllers\ChildrenController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\LiveController;
 use App\Http\Controllers\PackController;
 use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PrototypePageController;
@@ -60,6 +61,21 @@ Route::middleware(Role::ANYONE)->group(function () {
     Route::get('/studio/sermons', [SermonLookupController::class, 'catalogue'])->middleware('throttle:120,1')->name('studio.sermons');
     Route::get('/studio/sermons/{code}/{number}', [SermonLookupController::class, 'paragraph'])->where('code', '[0-9A-Za-z-]+')->whereNumber('number')->name('studio.paragraph');
     Route::get('/studio/text', [SermonLookupController::class, 'search'])->middleware('throttle:60,1')->name('studio.text');
+    // The live quiz (Milestone 6): host, join by code, play. The protocol is in
+    // docs/BUILD-PLAN.md, section 4; App\Live\LiveGames owns the game.
+    Route::post('/live', [LiveController::class, 'host'])->middleware('throttle:20,1')->name('live.host');
+    Route::post('/live/join', [LiveController::class, 'join'])->middleware('throttle:30,1')->name('live.join');
+    Route::get('/join', [LiveController::class, 'joinLink'])->middleware('throttle:30,1')->name('live.join-link');
+    Route::prefix('/live/{code}')->where(['code' => '[0-9]{6}'])->group(function () {
+        Route::get('/', [LiveController::class, 'show'])->name('live.show');
+        Route::get('/state', [LiveController::class, 'state'])->middleware('throttle:live')->name('live.state');
+        Route::post('/answer', [LiveController::class, 'answer'])->middleware('throttle:live')->name('live.answer');
+        Route::post('/advance', [LiveController::class, 'advance'])->middleware('throttle:live')->name('live.advance');
+        Route::post('/react', [LiveController::class, 'react'])->middleware('throttle:30,1')->name('live.react');
+        Route::get('/quote', [LiveController::class, 'quote'])->middleware('throttle:live')->name('live.quote');
+    });
+    // The socket's sign-in to a game's presence channel (routes/channels.php).
+    Route::post('/broadcasting/auth', [LiveController::class, 'socketAuth'])->middleware('throttle:live')->name('live.socket-auth');
     // The credits: the sermon library, its licence and the King James Version.
     Route::view('/credits', 'credits', ['screen' => 'credits'])->name('credits');
     foreach (['village', 'league'] as $screen) {

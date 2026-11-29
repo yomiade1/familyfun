@@ -116,7 +116,12 @@ volume. `docker compose down -v` also deletes the data.
 ## What runs inside
 
 One container runs the web server (nginx and PHP), a background worker for
-queued jobs, and the scheduler, kept running by supervisord. On every start
+queued jobs, the scheduler, and the live quiz's connection server (Laravel
+Reverb), kept running by supervisord. The live connection is reached through
+the same address as the site, at `/live-socket/`, so nothing else needs
+opening: Coolify's proxy passes it through as it is. If a network blocks it,
+live games still work; players' phones simply ask the site every three
+seconds instead. On every start
 it updates the database to the current version before serving pages. A health
 check at `/up` tells Coolify or Docker whether the site is working.
 

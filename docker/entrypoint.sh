@@ -7,11 +7,30 @@ mkdir -p /data/app/public /data/app/private
 [ "${DB_CONNECTION:-sqlite}" = "sqlite" ] && [ ! -f "${DB_DATABASE:-/data/database.sqlite}" ] \
   && touch "${DB_DATABASE:-/data/database.sqlite}"
 
+# The live quiz's socket server and the app share a secret. It is made once
+# and kept on the volume unless one is given. This comes first: starting the
+# app needs it.
+if [ -z "${REVERB_APP_SECRET:-}" ]; then
+  if [ ! -s /data/reverb-secret ]; then
+    php -r 'echo bin2hex(random_bytes(24));' > /data/reverb-secret.new
+    mv /data/reverb-secret.new /data/reverb-secret
+    chmod 600 /data/reverb-secret
+  fi
+  REVERB_APP_SECRET="$(cat /data/reverb-secret)"
+  export REVERB_APP_SECRET
+fi
+
 # A family should not have to make a key by hand. If none is given, make one
-# once and keep it on the volume so sessions survive restarts.
+# once and keep it on the volume so sessions survive restarts. It is made
+# with plain PHP, without starting the app, and checked before it is used: a
+# file that holds anything but a key (an earlier image could leave an error
+# message there) is replaced.
+valid_key() { grep -Eq '^base64:[A-Za-z0-9+/]{43}=$' "$1" 2>/dev/null; }
 if [ -z "${APP_KEY:-}" ]; then
-  if [ ! -s /data/app-key ]; then
-    php artisan key:generate --show --no-interaction > /data/app-key
+  if ! valid_key /data/app-key; then
+    php -r 'echo "base64:".base64_encode(random_bytes(32));' > /data/app-key.new
+    valid_key /data/app-key.new
+    mv /data/app-key.new /data/app-key
     chmod 600 /data/app-key
   fi
   APP_KEY="$(cat /data/app-key)"

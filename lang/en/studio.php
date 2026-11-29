@@ -109,6 +109,7 @@ return [
 
     'errors_heading' => 'Please check these before saving:',
     'errors' => [
+        'too_long_live' => 'Question :n is too long to play live, with its answers. Please shorten the question or its answers a little.',
         'title' => 'Give the quiz a name.',
         'no_questions' => 'Add at least one question.',
         'text' => 'Question :n needs its question.',

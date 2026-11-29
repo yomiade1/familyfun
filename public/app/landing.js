@@ -20,14 +20,15 @@
     tick(); setInterval(tick, 5000);
   }
 
-  /* Live games with a code arrive in Milestone 6; until then, say so */
+  /* The game code: signed in, it joins the game (Milestone 6); signed out,
+     it leads to "Who's playing?", or says how to get in on a new device */
   const join = document.getElementById('join');
   if (join) join.addEventListener('submit', e => {
-    e.preventDefault();
     const input = document.getElementById('code'), note = document.getElementById('join-note');
     const code = input.value.replace(/\D/g, '');
-    if (code.length < 4) { note.textContent = t('joinShort'); input.focus(); return; }
-    note.textContent = t('joinSoon');
+    if (code.length !== 6) { e.preventDefault(); note.textContent = t('joinShort'); input.focus(); return; }
+    if (join.dataset.join === 'none') { e.preventDefault(); note.textContent = t('joinSignIn'); return; }
+    input.value = code;
   });
 
   const tiles = [...document.querySelectorAll('.game')];

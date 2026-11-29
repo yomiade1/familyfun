@@ -19,13 +19,13 @@ test('shows the family name and colours from settings, and a globe with no citie
     expect(problems).toEqual([]);
 });
 
-test('the game code box says live games are coming', async ({ page }) => {
+test('the game code box asks a new device to sign in first (live games arrived in Milestone 6)', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Join' }).click();
     await expect(page.locator('#join-note')).toHaveText('Please type the code you were given.');
     await page.getByLabel('Got a game code?').fill('123456');
     await page.getByRole('button', { name: 'Join' }).click();
-    await expect(page.locator('#join-note')).toHaveText('Live games with a code are coming soon.');
+    await expect(page.locator('#join-note')).toHaveText('Live games are for the family. Open your personal invitation link on this device first, then type the code again.');
 });
 
 test('number keys open games, as in the prototype', async ({ page }) => {
