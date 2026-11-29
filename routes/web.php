@@ -3,11 +3,13 @@
 use App\Http\Controllers\ArticleStudioController;
 use App\Http\Controllers\ChildrenController;
 use App\Http\Controllers\DiscoverController;
+use App\Http\Controllers\GameItemController;
 use App\Http\Controllers\GameNightController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeagueController;
 use App\Http\Controllers\LiveController;
+use App\Http\Controllers\MadeGameController;
 use App\Http\Controllers\PackController;
 use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PrototypePageController;
@@ -115,6 +117,9 @@ Route::middleware(Role::ANYONE)->group(function () {
     Route::get('/discover/atlas', [DiscoverController::class, 'atlas'])->name('discover.atlas');
     Route::get('/discover/{article}', [DiscoverController::class, 'show'])->whereNumber('article')->name('discover.show');
     Route::get('/discover/{article}/picture', [DiscoverController::class, 'picture'])->whereNumber('article')->name('discover.picture');
+    // The Bible and Message games made for the platform (Milestone 11): each
+    // is one page, opened in the Play screen's frame like the classic games.
+    Route::get('/games/{slug}', [MadeGameController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('made.show');
     // The design prototype, kept as a reference (Milestone 1).
     Route::get('/platform', [PrototypePageController::class, 'platform'])->name('prototype.platform');
 });
@@ -140,6 +145,8 @@ Route::middleware(Role::GROWN_UP)->group(function () {
         Route::post('/draft', [ArticleStudioController::class, 'autosave'])->middleware('throttle:120,1')->name('studio.articles.autosave');
         Route::delete('/', [ArticleStudioController::class, 'destroy'])->name('studio.articles.destroy');
     });
+    // Flagging one item of a Bible or Message game, from inside the game (Milestone 11).
+    Route::post('/games/items/{item}/flag', [MadeGameController::class, 'flag'])->whereNumber('item')->middleware('throttle:30,1')->name('made.flag');
     // Planning game nights (Milestone 7), in the creator's own time zone.
     Route::get('/nights/new', [GameNightController::class, 'create'])->name('nights.create');
     Route::post('/nights', [GameNightController::class, 'store'])->middleware('throttle:30,1')->name('nights.store');
@@ -155,6 +162,13 @@ Route::middleware(Role::GROWN_UP)->group(function () {
 // A steward removes any note left in the Village (Milestone 9).
 Route::middleware(Role::STEWARD)->group(function () {
     Route::delete('/village/notes/{note}', [VillageController::class, 'destroyNote'])->whereNumber('note')->name('village.notes.destroy');
+    // Adding, correcting and removing the Bible and Message games' items
+    // (Milestone 11), with the Studio's sermon and Scripture pickers.
+    Route::get('/studio/games/{game}/new', [GameItemController::class, 'create'])->where('game', '[a-z0-9-]+')->name('game-items.create');
+    Route::post('/studio/games/{game}', [GameItemController::class, 'store'])->where('game', '[a-z0-9-]+')->middleware('throttle:60,1')->name('game-items.store');
+    Route::get('/studio/game-items/{item}', [GameItemController::class, 'edit'])->whereNumber('item')->name('game-items.edit');
+    Route::put('/studio/game-items/{item}', [GameItemController::class, 'update'])->whereNumber('item')->middleware('throttle:60,1')->name('game-items.update');
+    Route::delete('/studio/game-items/{item}', [GameItemController::class, 'destroy'])->whereNumber('item')->name('game-items.destroy');
 });
 
 // The existing games are static files in public/classic/, served directly by

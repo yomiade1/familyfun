@@ -91,7 +91,8 @@ it('seeds safely on every start, keeping a steward\'s changes', function () {
 
     $this->seed(DatabaseSeeder::class);
 
-    expect(Game::query()->count())->toBe(31);
+    // The 31 classic games and, from Milestone 11, the six Bible and Message games.
+    expect(Game::query()->count())->toBe(31 + 6);
     $connect4 = Game::query()->where('slug', 'connect4')->sole();
     expect($connect4->shelf)->toBe('bible')
         ->and($connect4->published)->toBeFalse()

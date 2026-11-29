@@ -1,0 +1,104 @@
+/* Family Fun: the Bible and Message games made for the platform
+   (Milestone 11). They use the classic games' stylesheet
+   (/classic/family.css); these are only their own pieces. */
+@font-face{font-family:'Nunito';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/nunito-400.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/nunito-600.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/nunito-700.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/nunito-800.woff2) format('woff2')}
+
+.crest-emoji{display:block;font-size:3.5rem;line-height:1.1}
+.final-head .crest-emoji{margin-bottom:var(--s2)}
+.turn-n{font-size:.8125rem;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.kicker{display:flex;align-items:center;gap:var(--s2);font-weight:800;color:var(--tc-strong,var(--ink))}
+#prompt{outline:none}
+
+/* Finger-sized everywhere, not only on touch screens: the segmented
+   control's label is the target, its radio takes no room of its own. */
+.seg input{width:0;height:0}
+.seg label{min-height:44px}
+.x-btn{width:44px;height:44px}
+.btn-quiet{min-height:44px}
+
+/* Players */
+.nrow .input{flex:1;min-width:0}
+.pick-list{display:flex;flex-direction:column;gap:var(--s2)}
+.pick-list label{display:flex;align-items:center;gap:var(--s3);min-height:48px;padding:var(--s2) var(--s3);
+  border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);font-weight:700;cursor:pointer}
+.pick-list input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.pick-list label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pick-list small{display:block;font-weight:600;color:var(--ink-2)}
+
+/* What is played: a quote, a sermon card, a question */
+.said{font-family:var(--serif);font-size:1.25rem;line-height:1.5;color:var(--ink);padding:var(--s4);
+  border-radius:var(--r2);background:var(--card);border:1px solid var(--card-line);overflow-wrap:anywhere}
+.said .gap{display:inline-block;min-width:4.5em;border-bottom:3px solid var(--ink);margin:0 .15em;text-align:center}
+.said.done .gap{border-bottom-color:var(--good);font-weight:700}
+.sermon-card{padding:var(--s4);border-radius:var(--r2);background:var(--card);border:1px solid var(--card-line);text-align:center}
+.sermon-card b{display:block;font-family:var(--serif);font-size:1.375rem;line-height:1.3;color:var(--navy)}
+.sermon-card span{display:block;margin-top:var(--s1);font-weight:700;color:var(--ink-2)}
+.question{font-size:1.125rem;font-weight:700}
+
+/* Four choices */
+.choices{display:grid;grid-template-columns:1fr;gap:var(--s2);list-style:none}
+@media (min-width:520px){ .choices.short{grid-template-columns:1fr 1fr} }
+.choice{width:100%;text-align:left;justify-content:flex-start;background:var(--surface);color:var(--ink);border:2px solid var(--line);font-weight:700}
+.choice .k{display:inline-grid;place-items:center;flex:none;width:1.75em;height:1.75em;margin-right:var(--s2);border-radius:var(--rf);background:var(--sunken);font-size:.8125rem}
+.choice[data-state="right"]{border-color:var(--good);background:var(--good-soft)}
+.choice[data-state="wrong"]{border-color:var(--hot);background:var(--hot-soft)}
+.choice:disabled{opacity:1;cursor:default}
+.choice[data-state="dim"]{opacity:.6}
+
+/* After a turn */
+.reveal{display:flex;flex-direction:column;gap:var(--s3)}
+.source{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3) var(--s4);border-left:3px solid var(--gold);background:var(--surface);border-radius:0 var(--r2) var(--r2) 0}
+.source blockquote{font-family:var(--serif);font-size:1.0625rem;line-height:1.55}
+.source cite{font-style:normal;font-weight:800;font-size:.875rem;color:var(--ink)}
+.source .facts{font-size:.875rem;font-weight:600;color:var(--ink-2)}
+.flag-btn{align-self:flex-start;font-size:.875rem}
+
+/* Sermon timeline */
+.order{list-style:none;display:flex;flex-direction:column;gap:var(--s2)}
+.order li{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s2) var(--s2) var(--s3);border-radius:var(--r2);background:var(--surface);border:2px solid var(--line)}
+.order .t{flex:1;min-width:0;font-weight:700}
+.order .t small{display:block;font-weight:600;color:var(--ink-2)}
+.order li[data-state="right"]{border-color:var(--good);background:var(--good-soft)}
+.order li[data-state="wrong"]{border-color:var(--hot);background:var(--hot-soft)}
+.order .icon-btn{width:44px;height:44px}
+
+/* Verse builder */
+.built{min-height:96px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:var(--s2);padding:var(--s3);border:2px dashed var(--line-strong);border-radius:var(--r2);background:var(--card)}
+.built .empty{color:var(--ink-2);font-weight:600}
+.tiles{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.tile{min-height:44px;min-width:44px;padding:var(--s2) var(--s3);border-radius:var(--r1);border:1px solid var(--line-strong);background:var(--surface);font-family:var(--serif);font-size:1.0625rem;cursor:pointer}
+.built .tile{background:var(--seg-on)}
+.tile:disabled{visibility:hidden}
+.tools{display:flex;gap:var(--s2);flex-wrap:wrap}
+.tools .btn{flex:1}
+
+/* Bible journeys: a simple map */
+.map{border-radius:var(--r2);overflow:hidden;background:#cfe3ee;border:1px solid var(--line)}
+.map svg{display:block;width:100%;height:auto;max-height:46vh}
+.map .land{fill:#efe6cf;stroke:#b9a57a;stroke-width:.08}
+.map .route{fill:none;stroke:var(--navy);stroke-width:.25;stroke-dasharray:.6 .4}
+.map .stop{fill:#fff;stroke:var(--navy);stroke-width:.18}
+.map .stop.done{fill:var(--navy)}
+.map .stop.here{fill:var(--hot);stroke:#fff}
+.map text{font-family:var(--ff);font-weight:800;fill:#1b2430;paint-order:stroke;stroke:#fff;stroke-width:.3}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .map{background:#16303d}
+  :root:not([data-theme="light"]) .map .land{fill:#3a3528;stroke:#6f6243}
+  :root:not([data-theme="light"]) .map .route{stroke:#d9c496}
+  :root:not([data-theme="light"]) .map .stop{stroke:#d9c496}
+  :root:not([data-theme="light"]) .map .stop.done{fill:#d9c496}
+}
+
+/* Data saver and reduced motion: nothing moves */
+.lite *,.lite *::before,.lite *::after{animation:none !important;transition:none !important}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none !important;transition:none !important} }
+
+/* Wide screens: one centred column. The classic games' two-column step
+   puts a picture on the left; these games have none, so it would stay empty. */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .topbar,.scoreboard,.panel{max-width:800px}
+  #play.step{display:flex}
+}

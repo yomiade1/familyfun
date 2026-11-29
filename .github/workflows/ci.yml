@@ -114,6 +114,11 @@ jobs:
         run: |
           curl -sI "http://localhost/app/app.css?v=1" | tee /dev/stderr | grep -i 'cache-control: public, max-age=31536000, immutable'
           curl -sI "http://localhost/app/app.css?v=1" | grep -i 'x-frame-options: DENY'
+          # The classic games and the Bible and Message games open in the Play
+          # frame, so they may be framed by this site (and no other).
+          curl -sI http://localhost/classic/ark.html | grep -i 'x-frame-options: SAMEORIGIN'
+          curl -sI http://localhost/games/verse-builder | grep -i 'x-frame-options: SAMEORIGIN'
+          curl -sI http://localhost/play | grep -i 'x-frame-options: DENY'
           curl -sI -H 'Accept-Encoding: gzip' http://localhost/app/app.css | grep -i 'content-encoding: gzip'
       - name: Setup, the shell, budgets, accessibility and every game, from the container
         run: npx playwright test --trace off

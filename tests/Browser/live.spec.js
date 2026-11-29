@@ -225,6 +225,11 @@ test.describe('the live quiz', () => {
         // And he plays on.
         await b.locator('#g-a button').nth(0).click();
         await expect(b.locator('#g-note')).toHaveText('Locked in! Waiting for the rest of the family…');
+        // Cleanup, not a check: play on to the podium, so no unfinished game
+        // is left behind. In the Docker image the scheduler (live:tick) would
+        // otherwise finish it minutes later and write the steward's league
+        // points in the middle of another project's test (league.spec.js).
+        await playToPodium(host, [host, a, b], (p, n) => (p === b && n === 0) ? null : 0);
         await Promise.all(contexts.map(c => c.close()));
     });
 
