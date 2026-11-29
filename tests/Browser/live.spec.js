@@ -131,7 +131,10 @@ async function podiumOf(page) {
 }
 
 test.describe('the live quiz', () => {
-    test.describe.configure({ mode: 'serial' });
+    // Independent: one failure does not stop the others. They still run one
+    // at a time (the live project is not parallel), since each game uses the
+    // test server's few workers.
+    test.describe.configure({ mode: 'default' });
     const run = mark();
     let ada, ben;
 
