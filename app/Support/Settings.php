@@ -33,6 +33,10 @@ class Settings
         // family. A steward can hide it for families who would rather not
         // rank children.
         'league_shown' => true,
+        // Milestone 9: the ready-made phrases children choose from for notes
+        // in the Village, as a list of {key, text}. Null: the phrases in
+        // lang/en/village.php.
+        'village_phrases' => null,
     ];
 
     /** @var array<string, mixed>|null */

@@ -14,3 +14,9 @@ Broadcast::channel('live.{game}', function (Person $person, int $game) {
 
     return ['id' => $person->id, 'name' => $person->name];
 });
+
+// The Village's presence channel (Milestone 9): everyone in the family may
+// listen. Steps, arrivals and waves are sent by the server; browsers only listen.
+Broadcast::channel('village', function (Person $person) {
+    return $person->active ? ['id' => $person->id, 'name' => $person->name] : false;
+});

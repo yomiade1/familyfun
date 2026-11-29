@@ -7,6 +7,7 @@ use App\Filament\Pages\Settings as SettingsPage;
 use App\Filament\Resources\GameNights\GameNightResource;
 use App\Filament\Resources\Games\GameResource;
 use App\Filament\Resources\Homes\HomeResource;
+use App\Filament\Resources\Notes\NoteResource;
 use App\Filament\Resources\Packs\PackResource;
 use App\Filament\Resources\People\PersonResource;
 use App\Http\Middleware\EnsureSetupComplete;
@@ -42,7 +43,7 @@ class StewardPanelProvider extends PanelProvider
             ->userMenu(false)
             ->homeUrl(fn () => SettingsPage::getUrl())
             ->pages([SettingsPage::class, SermonLibrary::class])
-            ->resources([PersonResource::class, HomeResource::class, GameResource::class, PackResource::class, GameNightResource::class])
+            ->resources([PersonResource::class, HomeResource::class, GameResource::class, PackResource::class, GameNightResource::class, NoteResource::class])
             // Every page's footer links to the credits.
             ->renderHook(PanelsRenderHook::FOOTER, fn () => view('partials.foot'))
             ->navigationItems([

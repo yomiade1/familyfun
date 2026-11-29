@@ -4,9 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Models\Person;
 use App\Support\Settings as FamilySettings;
+use App\Support\Village;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -23,7 +26,8 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * The family's settings: the same fields as first-run setup, plus the
- * data-saver default, quiz approval and whether the league is shown. Changes show on every page at the next load.
+ * data-saver default, quiz approval, whether the league is shown and the
+ * Village's ready-made phrases for children's notes. Changes show on every page at the next load.
  *
  * @property-read Schema $form
  */
@@ -59,6 +63,7 @@ class Settings extends Page
             'data_saver_default' => $settings->dataSaverDefault(),
             'approval_required' => $settings->approvalRequired(),
             'league_shown' => $settings->leagueShown(),
+            'village_phrases' => app(Village::class)->phraseList(),
             'name' => $me->name,
             'avatar' => $me->avatar,
         ]);
@@ -113,6 +118,23 @@ class Settings extends Page
                         Toggle::make('league_shown')
                             ->label(__('steward.settings.league_shown'))
                             ->helperText(__('steward.settings.league_shown_help')),
+                    ]),
+                Section::make(__('village.steward.phrases'))
+                    ->description(__('village.steward.phrases_description'))
+                    ->schema([
+                        Repeater::make('village_phrases')
+                            ->hiddenLabel()
+                            ->schema([
+                                Hidden::make('key'),
+                                TextInput::make('text')
+                                    ->label(__('village.steward.phrase'))
+                                    ->helperText(__('village.steward.phrase_max'))
+                                    ->required()
+                                    ->maxLength(80),
+                            ])
+                            ->addActionLabel(__('village.steward.add_phrase'))
+                            ->reorderable()
+                            ->defaultItems(0),
                     ]),
                 Section::make(__('steward.settings.you'))
                     ->description(__('steward.settings.you_description'))
@@ -176,6 +198,7 @@ class Settings extends Page
             'approval_required' => (bool) ($data['approval_required'] ?? false),
             'league_shown' => (bool) ($data['league_shown'] ?? false),
         ]);
+        app(Village::class)->savePhrases(array_values($data['village_phrases'] ?? []));
 
         $me = $this->steward();
         $me->name = trim($data['name']);

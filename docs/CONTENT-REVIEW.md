@@ -143,6 +143,17 @@ and "not yet reviewed".
 - `database/data/packs/learning.php`: 7 packs, 56 questions of general
   knowledge (geography, science, numbers, history, words, nature).
 
+## Milestone 9
+
+No Bible, Message or Learning content was written in Milestone 9 (the
+Village). The only words added for children to send are the ten default
+ready-made phrases for notes (`lang/en/village.php`, `phrases.defaults`):
+"Hello! 👋", "I miss you 💛", "I love you ❤️", "Good morning! ☀️",
+"Good night! 🌙", "Come and play a game with me! 🎲", "Thank you! 🙏",
+"Happy birthday! 🎂", "Well done! ⭐" and "See you at game night! 🎉". They
+quote nothing and teach nothing; stewards can change them under
+**Settings → Village phrases**.
+
 ## Milestone 4
 
 No Bible, Message or Learning content was written. The game library lists

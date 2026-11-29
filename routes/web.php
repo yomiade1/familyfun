@@ -13,6 +13,7 @@ use App\Http\Controllers\SermonLookupController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\ShellController;
 use App\Http\Controllers\StudioController;
+use App\Http\Controllers\VillageController;
 use App\Http\Controllers\WhoController;
 use App\Support\Role;
 use Illuminate\Support\Facades\Route;
@@ -93,7 +94,18 @@ Route::middleware(Role::ANYONE)->group(function () {
     // season; and classic games saying they are finished.
     Route::get('/league', [LeagueController::class, 'index'])->name('league');
     Route::post('/scores/classic', [LeagueController::class, 'classic'])->middleware('throttle:30,1')->name('scores.classic');
-    Route::get('/village', [ShellController::class, 'soon'])->defaults('screen', 'village')->name('village');
+    // The Village (Milestone 9): a house for every home, who is there and
+    // where they walk, knocks, notes and each home's inbox.
+    Route::get('/village', [VillageController::class, 'index'])->name('village');
+    Route::post('/village/here', [VillageController::class, 'here'])->middleware('throttle:live')->name('village.here');
+    // Steps are limited to four a second by App\Support\Village itself.
+    Route::post('/village/move', [VillageController::class, 'move'])->name('village.move');
+    // Leaving is sent as the page closes, often beside the next page's own requests.
+    Route::post('/village/leave', [VillageController::class, 'leave'])->name('village.leave');
+    Route::post('/village/knock', [VillageController::class, 'knock'])->middleware('throttle:20,1')->name('village.knock');
+    Route::get('/village/note/{home}', [VillageController::class, 'noteForm'])->whereNumber('home')->name('village.note');
+    Route::post('/village/notes', [VillageController::class, 'storeNote'])->middleware('throttle:20,1')->name('village.notes.store');
+    Route::get('/village/inbox', [VillageController::class, 'inbox'])->name('village.inbox');
     // The design prototype, kept as a reference (Milestone 1).
     Route::get('/platform', [PrototypePageController::class, 'platform'])->name('prototype.platform');
 });
@@ -121,6 +133,11 @@ Route::middleware(Role::GROWN_UP)->group(function () {
         Route::delete('/', [GameNightController::class, 'destroy'])->name('nights.destroy');
         Route::post('/host', [GameNightController::class, 'host'])->middleware('throttle:20,1')->name('nights.host');
     });
+});
+
+// A steward removes any note left in the Village (Milestone 9).
+Route::middleware(Role::STEWARD)->group(function () {
+    Route::delete('/village/notes/{note}', [VillageController::class, 'destroyNote'])->whereNumber('note')->name('village.notes.destroy');
 });
 
 // The existing games are static files in public/classic/, served directly by
