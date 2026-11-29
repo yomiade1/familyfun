@@ -117,6 +117,52 @@ it('seeds safely on every start: nothing doubled, a steward\'s changes kept, rem
         ->and(Sermon::query()->count())->toBe(1206);
 });
 
+it('spreads the correct answer across positions in every starter pack, with no simple pattern', function () {
+    foreach (['bible', 'learning', 'message'] as $file) {
+        foreach (require database_path("data/packs/$file.php") as $pack) {
+            $positions = array_column($pack['questions'], 'correct');
+            $n = count($positions);
+            // No position holds more than 60% of a pack's right answers.
+            expect(max(array_count_values($positions)) / $n, $pack['key'])->toBeLessThanOrEqual(0.6);
+            // Not a cycle (0,1,2,3,0,... or 3,2,1,0,3,...), and never three in a row in one place.
+            foreach ([1, 3] as $step) {
+                $cycle = true;
+                for ($i = 1; $i < $n; $i++) {
+                    $cycle = $cycle && $positions[$i] === ($positions[$i - 1] + $step) % 4;
+                }
+                expect($cycle, "{$pack['key']} cycles")->toBeFalse();
+            }
+            for ($i = 2; $i < $n; $i++) {
+                expect($positions[$i] === $positions[$i - 1] && $positions[$i] === $positions[$i - 2], "{$pack['key']} three in a row")->toBeFalse();
+            }
+        }
+    }
+});
+
+it('brings untouched starter questions on a seeded install up to the content file\'s answer order', function () {
+    $file = collect(require database_path('data/packs/bible.php'))->firstWhere('key', 'bible-noah');
+    $pack = Pack::query()->where('starter_key', 'bible-noah')->sole();
+    [$first, $second, $third] = $pack->questions->take(3)->all();
+    // As an earlier seed left them: the same answers in another order.
+    foreach ([$first, $second, $third] as $q) {
+        $q->timestamps = false;
+        $q->forceFill(['answers' => array_reverse($q->answers), 'correct' => count($q->answers) - 1 - $q->correct])->save();
+    }
+    // A steward has reviewed the second, and edited the third.
+    $second->timestamps = false;
+    $second->forceFill(['review_state' => 'reviewed', 'reviewed_by' => $this->steward->id])->save();
+    $third->forceFill(['updated_at' => now()->addMinute()])->save();
+    $before = [$second->fresh()->answers, $third->fresh()->answers];
+
+    $this->seed(StarterPackSeeder::class);
+
+    $first = $first->fresh();
+    expect($first->answers)->toBe($file['questions'][0]['answers'])
+        ->and($first->correct)->toBe($file['questions'][0]['correct'])
+        ->and($first->updated_at->equalTo($first->created_at))->toBeTrue()
+        ->and([$second->fresh()->answers, $third->fresh()->answers])->toBe($before);
+});
+
 it('refuses to seed a Message pack without its quote', function () {
     $packs = app(Packs::class);
     $starter = ['key' => 'test-no-quote', 'title' => 'No quote', 'cover' => '🕊️', 'seconds' => 15, 'description' => '',

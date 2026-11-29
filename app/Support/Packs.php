@@ -521,9 +521,51 @@ class Packs
      *
      * @param  array<string, mixed>  $starter  an entry of database/data/packs/*.php
      */
+    /**
+     * Brings a seeded starter pack's answer order up to date with the content
+     * file. Only the order of the options and the correct index change, and
+     * only on questions nobody has touched: same text, same answers and the
+     * same right answer, never edited, never reviewed and not flagged. Their
+     * timestamps are kept, so they still count as untouched.
+     *
+     * @param  array<string, mixed>  $starter
+     */
+    public function syncStarterOrder(Pack $pack, array $starter): int
+    {
+        if ($pack->trashed() || ! $pack->starter || $pack->origin !== 'starter') {
+            return 0;
+        }
+        $changed = 0;
+        foreach ($pack->questions()->get()->values() as $i => $question) {
+            $want = $starter['questions'][$i] ?? null;
+            if ($want === null || $question->text !== $want['text'] || $question->review_state !== Pack::UNREVIEWED
+                || $question->reviewed_by !== null || ! $question->updated_at?->equalTo($question->created_at)) {
+                continue;
+            }
+            $have = $question->answers;
+            $answers = array_values($want['answers']);
+            $sortedHave = $have;
+            $sortedWant = $answers;
+            sort($sortedHave);
+            sort($sortedWant);
+            if ($sortedHave !== $sortedWant || ($have[$question->correct] ?? null) !== $answers[$want['correct']]
+                || ($have === $answers && $question->correct === $want['correct'])) {
+                continue;
+            }
+            $question->timestamps = false;
+            $question->forceFill(['answers' => $answers, 'correct' => $want['correct']])->save();
+            $changed++;
+        }
+
+        return $changed;
+    }
+
     public function seedStarter(array $starter, string $shelf): bool
     {
-        if (Pack::withTrashed()->where('starter_key', $starter['key'])->exists()) {
+        $existing = Pack::withTrashed()->where('starter_key', $starter['key'])->first();
+        if ($existing) {
+            $this->syncStarterOrder($existing, $starter);
+
             return false;
         }
         if (! in_array($starter['cover'] ?? null, config('familyfun.covers'), true)) {
