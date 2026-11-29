@@ -20,7 +20,7 @@ return [
         'code_label' => 'Got a game code?',
         'code_placeholder' => '6 digits',
         'join' => 'Join',
-        'join_soon' => 'Live games with a code are coming soon.',
+        'join_sign_in' => 'Live games are for the family. Open your personal invitation link on this device first, then type the code again.',
         'join_short' => 'Please type the code you were given.',
         'verse' => '“Behold, how good and how pleasant it is for brethren to dwell together in unity!”',
         'verse_ref' => 'Psalm 133:1',

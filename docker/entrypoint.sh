@@ -18,6 +18,17 @@ if [ -z "${APP_KEY:-}" ]; then
   export APP_KEY
 fi
 
+# The live quiz's socket server and the app share a secret. Like the key,
+# it is made once and kept on the volume unless one is given.
+if [ -z "${REVERB_APP_SECRET:-}" ]; then
+  if [ ! -s /data/reverb-secret ]; then
+    php -r 'echo bin2hex(random_bytes(24));' > /data/reverb-secret
+    chmod 600 /data/reverb-secret
+  fi
+  REVERB_APP_SECRET="$(cat /data/reverb-secret)"
+  export REVERB_APP_SECRET
+fi
+
 php artisan migrate --force --no-interaction
 # Adds what every install needs (the game library) and changes nothing a
 # steward has edited, so it is safe on every start.

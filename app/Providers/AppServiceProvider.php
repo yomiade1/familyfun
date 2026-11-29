@@ -31,6 +31,12 @@ class AppServiceProvider extends ServiceProvider
         // Opening and using invitation links: stops anyone guessing links.
         RateLimiter::for('invite', fn (Request $request) => Limit::perMinute(60)->by('invite|'.$request->ip()));
 
+        // The live quiz: polling every three seconds, answers and the host's taps, per person.
+        RateLimiter::for('live', fn (Request $request) => Limit::perMinute(240)->by('live|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
+        // Who may listen on which socket channel (the live quiz, Milestone 6).
+        require base_path('routes/channels.php');
+
         View::composer('*', function ($view) {
             if (! array_key_exists('settings', $view->getData())) {
                 $view->with('settings', app(Settings::class));

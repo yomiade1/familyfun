@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Live\LiveGames;
 use App\Models\Pack;
 use App\Models\Question;
 use App\Support\Packs;
@@ -35,6 +36,8 @@ class PackController
             'pack' => $pack->load('author'),
             'count' => $questions->count(),
             'hidden' => $me->isSteward() ? $questions->where('review_state', Pack::FLAGGED)->count() : 0,
+            // The live quiz (Milestone 6): published, unflagged packs; a child hosts Learning packs only.
+            'canHost' => app(LiveGames::class)->canHost($me, $pack),
         ]);
     }
 

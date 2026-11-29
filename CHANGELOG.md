@@ -2,6 +2,29 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 6: Live quiz (2026-11-29)
+
+- **Play a quiz together, live**, each on your own phone, wherever you are.
+  Open any quiz and press **Host a live game**: you get a six-digit code to
+  share. Everyone else types it in the new **Got a game code?** box on Home,
+  or on the front page.
+- The game runs as in the design: "3, 2, 1", each question with a timer and
+  four coloured, shaped answers, then the right answer with how many chose
+  each, where it comes from (the Scripture, or the sermon's title, code and
+  paragraph, with the quote one tap away), a scoreboard that moves, reactions,
+  and a podium at the end. Faster right answers score more, and a run of right
+  answers earns a little extra.
+- **Drop-proof**: lose signal and come back, and you are where the game is,
+  with your score. If the live connection cannot get through at all, the game
+  carries on by checking every three seconds, with a small "Reconnecting…"
+  note on screen. If the host disappears for 30 seconds, the game moves on by
+  itself.
+- **Sounds**, with a mute button on the game screen. No sounds with data
+  saver on.
+- Any grown-up can host any published quiz; children can host Learning quizzes.
+  Flagged quizzes and questions are never played.
+- Finished games are cleared away after a day.
+
 ## Milestone 5: Quiz packs, references, review and the Studio (2026-11-29)
 
 - **Quizzes** are here, on every shelf. A new site starts with 25: ten from

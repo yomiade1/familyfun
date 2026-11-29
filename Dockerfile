@@ -1,5 +1,5 @@
 # Family Fun: one image running the web server (nginx + PHP-FPM), the queue
-# worker and the scheduler under supervisord. Reverb joins in Milestone 6.
+# worker, the scheduler and Reverb (the live quiz's socket) under supervisord.
 # The database and uploads live on the volume mounted at /data.
 
 FROM composer:2 AS vendor
@@ -44,7 +44,13 @@ ENV APP_ENV=production \
     DB_DATABASE=/data/database.sqlite \
     SESSION_DRIVER=database \
     CACHE_STORE=database \
-    QUEUE_CONNECTION=database
+    QUEUE_CONNECTION=database \
+    BROADCAST_CONNECTION=reverb \
+    REVERB_APP_ID=familyfun \
+    REVERB_APP_KEY=familyfun \
+    REVERB_HOST=127.0.0.1 \
+    REVERB_PORT=8080 \
+    REVERB_SCHEME=http
 
 VOLUME /data
 EXPOSE 80

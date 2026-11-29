@@ -41,11 +41,12 @@
         <a class="btn gold big" href="/home">{{ __('landing.hero.enter') }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <a class="btn ghost big" href="#games">{{ __('landing.hero.play_now') }}</a>
       </div>
-      <form class="join" id="join" novalidate>
+      <form class="join" id="join" novalidate method="{{ $join === 'post' ? 'post' : 'get' }}" action="{{ $join === 'post' ? '/live/join' : '/join' }}" data-join="{{ $join }}">
+        @if ($join === 'post') @csrf @endif
         <label for="code">{{ __('landing.hero.code_label') }}</label>
-        <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="{{ __('landing.hero.code_placeholder') }}" aria-describedby="join-note"/>
+        <input id="code" name="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="{{ __('landing.hero.code_placeholder') }}" aria-describedby="join-note"/>
         <button class="btn">{{ __('landing.hero.join') }}</button>
-        <p class="join-note" id="join-note" aria-live="polite"></p>
+        <p class="join-note" id="join-note" aria-live="polite">{{ session('join_error') }}</p>
       </form>
       <blockquote class="opening">
         {{ __('landing.hero.verse') }}
@@ -162,7 +163,7 @@
     </section>
   @endunless
 </footer>
-<script type="application/json" id="ff-data">@json(['places' => $places, 'strings' => ['joinSoon' => __('landing.hero.join_soon'), 'joinShort' => __('landing.hero.join_short')]])</script>
+<script type="application/json" id="ff-data">@json(['places' => $places, 'strings' => ['joinSignIn' => __('landing.hero.join_sign_in'), 'joinShort' => __('landing.hero.join_short')]])</script>
 <script src="{{ \App\Support\Asset::url('app/globe.js') }}" defer></script>
 <script src="{{ \App\Support\Asset::url('app/landing.js') }}" defer></script>
 </body>
