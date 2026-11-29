@@ -4,6 +4,9 @@ One line per item of starter content written for the platform, so the owner
 can review it on paper as well as on screen. Stewards review and flag on the
 site; review never blocks a launch.
 
+Milestone 7 (Home, globe and game nights) adds no content: no questions,
+quotes or articles. Family moments on Home show only what the family did.
+
 ## Message questions (Milestone 5)
 
 Every starter Message question, pack by pack: the sermon code, the paragraph

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ChildrenController;
+use App\Http\Controllers\GameNightController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LiveController;
@@ -76,6 +77,15 @@ Route::middleware(Role::ANYONE)->group(function () {
     });
     // The socket's sign-in to a game's presence channel (routes/channels.php).
     Route::post('/broadcasting/auth', [LiveController::class, 'socketAuth'])->middleware('throttle:live')->name('live.socket-auth');
+    // Game nights (Milestone 7): everyone sees them in their own time, asks
+    // to be reminded, and joins the lobby its host opens.
+    Route::get('/nights', [GameNightController::class, 'index'])->name('nights');
+    Route::prefix('/nights/{night}')->whereNumber('night')->group(function () {
+        Route::post('/remind', [GameNightController::class, 'remind'])->middleware('throttle:30,1')->name('nights.remind');
+        Route::delete('/remind', [GameNightController::class, 'forget'])->middleware('throttle:30,1')->name('nights.forget');
+        Route::get('/calendar', [GameNightController::class, 'calendar'])->middleware('throttle:30,1')->name('nights.calendar');
+        Route::get('/lobby', [GameNightController::class, 'lobby'])->middleware('throttle:60,1')->name('nights.lobby');
+    });
     // The credits: the sermon library, its licence and the King James Version.
     Route::view('/credits', 'credits', ['screen' => 'credits'])->name('credits');
     foreach (['village', 'league'] as $screen) {
@@ -98,6 +108,16 @@ Route::middleware(Role::GROWN_UP)->group(function () {
     Route::post('/studio/import', [StudioController::class, 'import'])->middleware('throttle:20,1')->name('studio.import');
     Route::post('/studio/{pack}/approve', [StudioController::class, 'approve'])->whereNumber('pack')->name('studio.approve');
     Route::post('/studio/{pack}/reject', [StudioController::class, 'reject'])->whereNumber('pack')->name('studio.reject');
+    // Planning game nights (Milestone 7), in the creator's own time zone.
+    Route::get('/nights/new', [GameNightController::class, 'create'])->name('nights.create');
+    Route::post('/nights', [GameNightController::class, 'store'])->middleware('throttle:30,1')->name('nights.store');
+    Route::get('/nights/times', [GameNightController::class, 'times'])->middleware('throttle:120,1')->name('nights.times');
+    Route::prefix('/nights/{night}')->whereNumber('night')->group(function () {
+        Route::get('/edit', [GameNightController::class, 'edit'])->name('nights.edit');
+        Route::put('/', [GameNightController::class, 'update'])->name('nights.update');
+        Route::delete('/', [GameNightController::class, 'destroy'])->name('nights.destroy');
+        Route::post('/host', [GameNightController::class, 'host'])->middleware('throttle:20,1')->name('nights.host');
+    });
 });
 
 // The existing games are static files in public/classic/, served directly by

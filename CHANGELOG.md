@@ -2,6 +2,29 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 7: Home, globe and game nights (2026-11-29)
+
+- **Home is the family's front room now**, as in the design: a greeting in
+  your own time of day, the **Got a game code?** box, and a globe with every
+  home on it (it stands still with data saver on or when your device asks
+  for less motion).
+- **Game nights.** Any grown-up can plan one from Home: a name, a date and a
+  time in their own time zone, every week if wanted, and a quiz if they like.
+  Before saving, the form shows the time in every home and warns when it falls
+  between 10 pm and 7 am anywhere. A weekly night stays at the same time for
+  the person who planned it when the clocks change.
+- Home shows **the next game night** with a countdown and its start time in
+  every home. **Remind me** downloads a calendar file and puts a reminder at the
+  top of every page from an hour before. At the start, once the host opens the
+  lobby, the reminder becomes a **Join the game** button.
+- **Around the family** shows everyone's local time and whether it is day,
+  evening or night where they are.
+- **Family moments** shows real things that happened: who won a live game
+  (for a day after it) and new quizzes the family made. Badges and notes will
+  join it when they arrive.
+- **Start a live game**: a row of quizzes you can host straight from Home.
+- Stewards see every game night in the steward screens, under **Game nights**.
+
 ## Milestone 6: Live quiz (2026-11-29)
 
 - **Play a quiz together, live**, each on your own phone, wherever you are.

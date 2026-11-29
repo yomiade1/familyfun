@@ -16,6 +16,8 @@
 // - "live": the live quiz (Milestone 6): three players in three browsers,
 //   dropping out and coming back, and a whole game with the socket blocked.
 //   Last, because it adds people and games.
+// - "nights": Home, the globe and game nights (Milestone 7). Last, because it
+//   adds homes, people and game nights.
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
 //
@@ -58,6 +60,7 @@ export default defineConfig({
         { name: 'library', testMatch: 'library.spec.js', dependencies: ['people'], use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'packs', testMatch: 'packs.spec.js', dependencies: ['library'], use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'live', testMatch: 'live.spec.js', dependencies: ['packs'], use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'nights', testMatch: 'nights.spec.js', dependencies: ['live'], use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),

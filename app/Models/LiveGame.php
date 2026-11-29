@@ -45,7 +45,7 @@ class LiveGame extends Model
     public const STATES = [self::LOBBY, self::QUESTION, self::REVEAL, self::BOARD, self::FINISHED];
 
     protected $fillable = ['code', 'pack_id', 'host_id', 'state', 'question_ids', 'question_index', 'seconds',
-        'started_at_ms', 'state_at_ms', 'host_seen_ms', 'version', 'expires_at', 'finished_at'];
+        'started_at_ms', 'state_at_ms', 'host_seen_ms', 'version', 'expires_at', 'finished_at', 'game_night_id'];
 
     protected function casts(): array
     {

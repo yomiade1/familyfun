@@ -48,7 +48,7 @@ function FFGlobe(cv, places, opts){
   }
 
   let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = opts.lon == null ? -30 : opts.lon, lat0 = 18;
-  let raf = 0, running = false, held = 0, drag = null, seen = true, t0 = performance.now();
+  let raf = 0, running = false, held = 0, drag = null, seen = true, t0 = performance.now(), shown = [];
   const still = () => !!opts.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const css = n => getComputedStyle(cv).getPropertyValue(n).trim();
 
@@ -126,14 +126,17 @@ function FFGlobe(cv, places, opts){
       ctx.fillStyle = css('--globe-dot') || '#ff6b4a'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
       if (opts.labels !== false) {
-        const tw = ctx.measureText(sp.p.name).width, left = q[0] < -.1 || x + 16 + tw > W, lx = left ? x - 10 - tw : x + 10;
-        if (used.some(u => lx - 5 < u[0] + u[2] && lx + tw + 5 > u[0] && y - 9 < u[1] + 18 && y + 9 > u[1])) return;
+        const tw = ctx.measureText(sp.p.name).width, left = q[0] < -.1 || x + 16 + tw > W;
+        const lx = Math.max(5, Math.min(W - tw - 5, left ? x - 10 - tw : x + 10));
+        /* a label that would cover another, or not fit, is left out */
+        if (y - 9 < 0 || y + 9 > H || used.some(u => lx - 5 < u[0] + u[2] && lx + tw + 5 > u[0] && y - 9 < u[1] + 18 && y + 9 > u[1])) return;
         used.push([lx - 5, y - 9, tw + 10]);
         ctx.fillStyle = 'rgba(14,10,40,.72)'; ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(lx - 5, y - 9, tw + 10, 18, 9); else ctx.rect(lx - 5, y - 9, tw + 10, 18);
         ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(sp.p.name, lx, y + .5);
       }
     });
+    shown = used.map(u => ({ x: u[0], y: u[1], w: u[2], h: 18 }));
   }
   function frame(now){
     raf = 0;
@@ -158,7 +161,13 @@ function FFGlobe(cv, places, opts){
   return {
     start(){ running = true; size(); kick(); },
     stop(){ running = false; },
-    redraw(){ draw(performance.now()); kick(); }
+    redraw(){ draw(performance.now()); kick(); },
+    /* data saver switched on or off */
+    still(v){ opts.still = !!v; draw(performance.now()); kick(); },
+    /* for tests: the label boxes last drawn, and whether a frame is due */
+    labels(){ return shown.slice(); },
+    animating(){ return running && raf !== 0; },
+    size(){ return { w: W, h: H }; }
   };
 }
 window.FFGlobe = FFGlobe;

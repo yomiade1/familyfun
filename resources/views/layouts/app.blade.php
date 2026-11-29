@@ -1,6 +1,13 @@
 {{-- The family space: top bar, side rail on wide screens, bottom bar on phones. --}}
 @php
     $me = auth()->user();
+    $banner = $nightBanner ?? null;
+    $shellData = ['toast' => session('toast'), 'strings' => ['liteOn' => __('shell.data_saver_on'), 'liteOff' => __('shell.data_saver_off')]];
+    if ($banner) {
+        // The banner's words, for its countdown and the change at the start.
+        $shellData['banner'] = ['title' => $banner['night']->title, 'soon' => __('nights.banner.soon'), 'soonShort' => __('nights.banner.soon_short'),
+            'now' => __('nights.banner.now'), 'minutes' => __('nights.banner.minutes')];
+    }
     $icons = ['home' => 'i-home', 'play' => 'i-play', 'village' => 'i-world', 'studio' => 'i-wand', 'league' => 'i-cup'];
 @endphp
 <!DOCTYPE html>
@@ -58,6 +65,7 @@
     @endif
   </header>
   <main id="view" tabindex="-1">
+    @if ($banner)@include('partials.night-banner')@endif
     @yield('content')
     @include('partials.foot')
   </main>
@@ -65,7 +73,7 @@
 
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="say" class="sr-only" aria-live="assertive"></div>
-<script type="application/json" id="ff-data">@json(['toast' => session('toast'), 'strings' => ['liteOn' => __('shell.data_saver_on'), 'liteOff' => __('shell.data_saver_off')]])</script>
+<script type="application/json" id="ff-data">@json($shellData)</script>
 <script src="{{ \App\Support\Asset::url('app/shell.js') }}" defer></script>
 </body>
 </html>
