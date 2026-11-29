@@ -249,7 +249,7 @@ class GameNights
     /** Text escaped for a calendar file. */
     private function icsText(string $text): string
     {
-        return str_replace(["\\", "\r\n", "\n", ',', ';'], ['\\\\', '\\n', '\\n', '\\,', '\\;'], $text);
+        return str_replace(['\\', "\r\n", "\n", ',', ';'], ['\\\\', '\\n', '\\n', '\\,', '\\;'], $text);
     }
 
     /** Lines longer than 75 bytes are folded, without splitting a character. */

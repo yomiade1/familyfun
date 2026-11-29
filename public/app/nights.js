@@ -5,7 +5,8 @@
   'use strict';
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
-  const FF = window.FF || {};
+  // shell.js runs after this script, so window.FF is looked up when needed.
+  const FF = () => window.FF || {};
 
   /* The countdown: days, hours, minutes and seconds to the start */
   $$('.cd[data-to]').forEach(cd => {
@@ -36,7 +37,7 @@
         const m = document.createElement('input'); m.type = 'hidden'; m.name = '_method'; m.value = 'delete';
         form.append(m); form.dataset.remind = 'off';
         btn.textContent = form.dataset.stop; btn.classList.add('plain');
-        if (FF.toast) FF.toast(form.dataset.done);
+        if (FF().toast) FF().toast(form.dataset.done);
       })
       .catch(() => { form.dataset.remind = 'send'; form.submit(); })
       .finally(() => { btn.disabled = false; });

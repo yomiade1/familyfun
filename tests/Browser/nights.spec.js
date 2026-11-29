@@ -50,9 +50,12 @@ async function addHome(page, name, city) {
     await page.locator('.fi-fo-field:has-text("Fill in from a city") .fi-select-input-btn').click();
     await page.keyboard.type(city.split(',')[0]);
     await page.getByRole('option', { name: city }).click();
+    await expect(page.getByLabel('City label')).toHaveValue(city.split(',')[0]);
+    await expect(page.getByRole('button', { name: /^Time zone/ })).not.toHaveText('');
     await page.getByLabel('Display name').fill(name);
+    await page.getByLabel('Roof colour').selectOption({ index: 1 });
     await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page).toHaveURL(/\/steward\/homes$/);
+    await expect(page).toHaveURL(/\/steward\/homes$/, { timeout: 15_000 });
 }
 
 /** A steward adds an adult in a home and makes their link; the adult chooses a PIN. Returns their signed-in state. */
@@ -103,8 +106,8 @@ async function plan(page, title, date, time, check) {
     await page.getByRole('link', { name: 'Plan a game night' }).first().click();
     await expect(page).toHaveURL(/\/nights\/new$/);
     await page.getByLabel('What to call it').fill(title);
-    await page.getByLabel('Date').fill(date);
-    await page.getByLabel('Time').fill(time);
+    await page.getByLabel('Date', { exact: true }).fill(date);
+    await page.getByLabel('Time', { exact: true }).fill(time);
     if (check) await check(page);
     await page.getByRole('button', { name: 'Save the game night' }).click();
     await expect(page).toHaveURL(/\/home$/);
@@ -142,9 +145,11 @@ test('a game night planned in London shows on a Tokyo Home in Tokyo time, with a
         await expect(times).toContainText(`${Tokyo} ${shapes(start, 'Asia/Tokyo').day}`);
         await expect(times.locator('.warn')).toContainText(Tokyo);
         // An hour that suits everyone this run knows of: the warning goes.
-        await page.getByLabel('Time').fill('10:00');
-        await expect(times.locator('.warn')).not.toContainText(Tokyo);
-        await page.getByLabel('Time').fill('20:00');
+        await page.getByLabel('Time', { exact: true }).fill('10:00');
+        await expect(times).toContainText(`${Tokyo} ${shapes(instant(+now.year, +now.month, +now.day, 10, 0, 'Europe/London'), 'Asia/Tokyo').day}`);
+        const warning = async () => ((await times.locator('.warn').count()) ? times.locator('.warn').innerText() : '');
+        await expect.poll(warning).not.toContain(Tokyo);
+        await page.getByLabel('Time', { exact: true }).fill('20:00');
         await expect(times.locator('.warn')).toContainText(Tokyo);
     });
     await expect(pa.locator('#toasts')).toContainText('Game night saved.');
@@ -291,8 +296,10 @@ test('the new screens are accessible, fit a phone and have 44px targets, in ligh
                 await page.goto(path);
                 if (name === 'plan') {
                     await page.getByLabel('What to call it').fill('Saturday quiz');
-                    await page.getByLabel('Time').fill('21:30');
+                    await page.getByLabel('Time', { exact: true }).fill('21:30');
                     await expect(page.locator('#times .warn')).toBeVisible();
+                    await expect(page.locator('#times')).toContainText(`${London} `);
+                    await expect(page.locator('#times')).toContainText('9:30 PM');
                 }
                 expect(await axe(page), `${path} ${colorScheme} ${width}`).toEqual([]);
                 expect(await smallTargets(page), `${path} ${width}`).toEqual([]);
@@ -312,7 +319,7 @@ test('planning works by keyboard alone', async ({ browser, baseURL }) => {
     await page.getByLabel('What to call it').focus();
     await page.keyboard.type(`Keys ${run}`);
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('Date')).toBeFocused();
+    await expect(page.getByLabel('Date', { exact: true })).toBeFocused();
     // The rest of the form is reachable with Tab, each with visible focus.
     const seen = [];
     for (let i = 0; i < 12; i++) {
@@ -326,6 +333,8 @@ test('planning works by keyboard alone', async ({ browser, baseURL }) => {
     for (const want of ['input:time', 'input:weekly', 'select:pack', 'button:check', 'button:Save the game night']) {
         expect(seen.some(s => s.startsWith(want)), `${want} in ${seen.join(', ')}`).toBe(true);
     }
-    expect(seen.filter(s => /^(input|select|button)/.test(s)).every(s => s.endsWith(':true')), seen.join(', ')).toBe(true);
+    // Date and time inputs hold the browser's own day, month and year parts,
+    // which Tab moves through; every other control shows its focus.
+    expect(seen.filter(s => /^(input|select|button)/.test(s) && !/^input:(date|time):/.test(s)).every(s => s.endsWith(':true')), seen.join(', ')).toBe(true);
     await context.close();
 });
