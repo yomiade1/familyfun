@@ -236,7 +236,7 @@ test('unpublishing a game removes it for everyone but stewards', async ({ browse
     try {
         // Gone for the adult, from the list and from its own address.
         await adult.goto('/play');
-        await expect(adult.locator('#found')).toHaveText('30 games match.');
+        await expect(adult.locator('#found')).toHaveText('36 games match.');
         await expect(adult.locator('.lib a[href="/play/spymaster"]')).toHaveCount(0);
         expect((await adult.goto('/play/spymaster')).status()).toBe(404);
 
