@@ -64,3 +64,13 @@ owner can see at a glance that each game earns its place.
 No other game was flagged. Spymaster was the closest call: it is a word game
 with no set subject, but its own page names vocabulary and lateral thinking,
 and choosing one word that links several others does exercise both.
+
+## Scores (Milestone 8)
+
+Every game page now carries one more line, `<script src="scores.js"
+defer></script>`, which tells the platform when the game is finished so it
+earns league points. Nothing else in the pages changed. A game is "finished"
+when it opens its end sheet (`#final` or `#result`, which 29 games show when
+a game is over) or, for The Pilgrim's Path, when it says "Journey complete".
+**Family History Timeline** has no end (it is a record the family keeps
+adding to), so it never reports a finished game and earns no points.

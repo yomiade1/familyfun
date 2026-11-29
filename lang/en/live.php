@@ -88,6 +88,8 @@ return [
         'won' => 'You won! 🎉',
         'wins' => ':name wins!',
         'finishedNth' => 'You finished :place of :total with :score points.',
+        'leagueHouse' => 'You earned :points league points for :house.',
+        'league' => 'You earned :points league points.',
         'ordinal' => ['one' => ':nst', 'two' => ':nnd', 'few' => ':nrd', 'other' => ':nth'],
         'podium' => 'Podium: :list',
         'podiumPlace' => '{1}first :name|{2}second :name|{3}third :name',

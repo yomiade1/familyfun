@@ -7,11 +7,12 @@ use App\Models\LivePlayer;
 use App\Models\Pack;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * "Family moments" on Home, built from what really happened: live games won
- * and quizzes the family made. Badges (Milestone 8) and notes (Milestone 9)
- * join the feed when those milestones add them.
+ * quizzes the family made, and badges earned (Milestone 8, while the league
+ * is shown). Notes (Milestone 9) join the feed when that milestone adds them.
  *
  * Live games are kept for 24 hours after they finish (Milestone 6), so a win
  * shows for a day.
@@ -26,7 +27,9 @@ class Moments
      */
     public function recent(int $limit = 6): Collection
     {
-        return $this->wins()->concat($this->newPacks())
+        $badges = app(Settings::class)->leagueShown() ? $this->badges() : collect();
+
+        return $this->wins()->concat($this->newPacks())->concat($badges)
             ->sortByDesc(fn (array $m) => $m['at']->getTimestamp())
             ->take($limit)->values();
     }
@@ -51,6 +54,26 @@ class Moments
                     'at' => $game->finished_at,
                 ];
             })->filter()->values();
+    }
+
+    /**
+     * Badges earned lately (Milestone 8), by people still in the family.
+     * Not shown while a steward has hidden the league.
+     */
+    private function badges(): Collection
+    {
+        return DB::table('badge_person')
+            ->join('badges', 'badges.id', '=', 'badge_person.badge_id')
+            ->join('people', 'people.id', '=', 'badge_person.person_id')
+            ->where('people.active', true)
+            ->where('badge_person.awarded_at', '>=', now()->subDays(self::DAYS))
+            ->orderByDesc('badge_person.awarded_at')->limit(10)
+            ->get(['people.name', 'people.avatar', 'badges.key', 'badge_person.awarded_at'])
+            ->map(fn ($row) => [
+                'avatar' => config('familyfun.avatars.'.$row->avatar, '🙂'),
+                'text' => __('league.moment', ['name' => $row->name, 'badge' => __("league.badges.{$row->key}.name")]),
+                'at' => Carbon::parse($row->awarded_at),
+            ]);
     }
 
     /** Quizzes written by the family and published lately, that this person can see. */

@@ -343,8 +343,10 @@ class Packs
                 $question->delete();
             }
         }
+        // Milestone 8: publishing a family quiz earns its author the Maker badge.
+        app(Badges::class)->afterPack($pack->refresh());
 
-        return $pack->refresh();
+        return $pack;
     }
 
     /**
@@ -395,6 +397,7 @@ class Packs
     public function approve(Pack $pack, Person $by): void
     {
         $pack->update(['status' => Pack::APPROVED, 'approved_by' => $by->id, 'approved_at' => now()]);
+        app(Badges::class)->afterPack($pack);
     }
 
     public function reject(Pack $pack, Person $by): void

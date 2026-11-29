@@ -138,7 +138,7 @@
   let G = null;                  // the game's latest state message
   let version = 0, lastReact = 0;
   let me = { id: B.me, score: 0, rank: 0 };
-  let host = { id: null, name: '' }, pack = {}, again = null, answeredCount = null;
+  let host = { id: null, name: '' }, pack = {}, again = null, answeredCount = null, league = null;
   let qInfo = { i: -1, q: '', a: [] };   // the question being played: its text and answers
   const mine = {};               // question number -> { choice, sent, result }
   const isHost = () => host.id === B.me;
@@ -167,7 +167,7 @@
     if (st.game && st.game.v < version) { (st.players || []).forEach(p => { if (!roster.has(p[0])) roster.set(p[0], p); }); return; }
     (st.players || []).forEach(p => roster.set(p[0], p));
     me = Object.assign(me, st.me || {});
-    host = st.host || host; pack = st.pack || pack; again = st.again || null;
+    host = st.host || host; pack = st.pack || pack; again = st.again || null; league = st.league || null;
     answeredCount = st.answered;
     const g = st.game;
     if (st.question && g) qInfo = { i: g.i, q: st.question.q, a: st.question.a || [] };
@@ -580,7 +580,7 @@
       eyebrow(pack.title || ''),
       h('h1', { text: won ? t('won') : t('wins', { name: top[1] || '' }) }),
       h('div.podium', { role: 'img', 'aria-label': t('podium', { list }) }, col(1, 'p2'), col(0, 'p1'), col(2, 'p3')),
-      h('p.note#placed', { text: me.rank ? t('finishedNth', { place: ordinal(me.rank), total: G.p || r.length, score: num(me.score) }) : '' }),
+      h('p.note#placed', { text: placed(r.length) }),
       nextGame(),
       acts,
     ], (won ? t('won') : t('wins', { name: top[1] || '' })));
@@ -592,9 +592,15 @@
     return h('div.next-game#next-game', {}, h('p.muted', { text: t('nextGameBody', { name: host.name }) }),
       h('button.btn.gold.big', { type: 'button', on: { click: () => { const f = $('#next-form'); f.elements.code.value = again; f.submit(); } } }, t('nextGame'), ic('i-go')));
   }
+  /* "You finished 2nd of 5 with 3,200 points", and the league points it earned (Milestone 8) */
+  function placed(total){
+    if (!me.rank) return '';
+    const lg = league ? ' ' + t(league.house ? 'leagueHouse' : 'league', { points: num(league.points), house: league.house || '' }) : '';
+    return t('finishedNth', { place: ordinal(me.rank), total: G.p || total, score: num(me.score) }) + lg;
+  }
   function updatePodium(){
     const p = $('#placed', view);
-    if (p) p.textContent = me.rank ? t('finishedNth', { place: ordinal(me.rank), total: G.p || 0, score: num(me.score) }) : '';
+    if (p) p.textContent = placed(0);
     const n = $('#next-game', view); if (n) n.replaceWith(nextGame());
   }
   function confetti(){

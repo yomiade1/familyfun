@@ -781,3 +781,28 @@ body.framed{height:100%;display:flex;flex-direction:column;overflow:hidden}
 .host-card{display:grid;gap:8px;justify-items:start;max-width:640px}
 @media (prefers-reduced-motion:reduce){ .board li{transition:none} .net::before{animation:none} }
 .lite .board li{transition:none}
+/* League (Milestone 8) ---------------------------------------- */
+.lg-intro{max-width:62ch}
+.seasons ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
+.seasons .chip[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.past-note{margin:0}
+.lg-side{display:grid;gap:28px;align-content:start}
+.lg-empty{margin-bottom:10px}
+.rank{list-style:none;display:flex;flex-direction:column;gap:8px}
+.rank li{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 10px;border-radius:var(--r2);background:var(--surface);border:1px solid var(--line);min-height:56px}
+.rank .pos{width:28px;flex:none;text-align:center;font-weight:800;color:var(--ink-3)}
+.rank .lg-who{flex:1;min-width:0;overflow-wrap:anywhere}
+.rank .nm{font-weight:800;line-height:1.2}
+.rank .pl{font-size:.75rem;color:var(--ink-2);font-weight:700}
+.rank .pts{margin-left:auto;font-weight:800;white-space:nowrap}
+.rank li.is-me{border-color:var(--brand-text);box-shadow:0 0 0 1px var(--brand-text)}
+.meter{display:block;height:10px;border-radius:5px;background:var(--sunken);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;border-radius:5px;background:var(--brand-2)}
+.badges{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));list-style:none}
+.badges li{text-align:center;padding:16px 10px;display:grid;gap:4px;align-content:start}
+.badges .pic{font-size:2.25rem;display:block;line-height:1.2}
+.badges b{display:block;font-size:.9375rem}
+.badges small{color:var(--ink-2);font-weight:600}
+/* Not earned yet: the picture is greyed, the words keep full contrast. */
+.badges li.locked{border-style:dashed;background:var(--bg)}
+.badges li.locked .pic{opacity:.45;filter:grayscale(1)}
