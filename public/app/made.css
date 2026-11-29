@@ -95,3 +95,10 @@
 /* Data saver and reduced motion: nothing moves */
 .lite *,.lite *::before,.lite *::after{animation:none !important;transition:none !important}
 @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none !important;transition:none !important} }
+
+/* Wide screens: one centred column. The classic games' two-column step
+   puts a picture on the left; these games have none, so it would stay empty. */
+@media (min-width:760px) and (min-height:600px) and (orientation:landscape){
+  .topbar,.scoreboard,.panel{max-width:800px}
+  #play.step{display:flex}
+}
