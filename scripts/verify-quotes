@@ -1,0 +1,101 @@
+#!/usr/bin/env php
+<?php
+/*
+ * Checks every stored Message quote against the sermon library at the
+ * commit pinned in config/familyfun.php: each quote must be found word for
+ * word in the paragraph it cites. Fails (exit 1) on any mismatch.
+ *
+ *   scripts/verify-quotes                 fetch the cited sermon files
+ *   scripts/verify-quotes --library=DIR   use a local copy of the library
+ *                                         (a checkout of the pinned commit)
+ *
+ * Downloaded files are kept in storage/framework/cache/sermon-library/ so a
+ * second run needs no network.
+ */
+$root = dirname(__DIR__);
+$config = require $root.'/config/familyfun.php';
+$library = $config['sermon_library'];
+$local = null;
+foreach (array_slice($argv, 1) as $arg) {
+    if (str_starts_with($arg, '--library=')) {
+        $local = rtrim(substr($arg, 10), '/');
+    }
+}
+
+$catalogue = [];
+foreach (json_decode(file_get_contents($root.'/database/data/sermon-library/catalogue.json'), true) as $entry) {
+    $catalogue[$entry['code']] = $entry;
+}
+
+// Every file of content that carries Message quotes.
+$sources = glob($root.'/database/data/packs/*.php');
+$quotes = [];
+foreach ($sources as $file) {
+    foreach (require $file as $pack) {
+        foreach ($pack['questions'] as $i => $q) {
+            if (isset($q['quote']) || isset($q['sermon'])) {
+                $quotes[] = ['where' => basename($file).' '.$pack['key'].' #'.($i + 1)] + $q;
+            }
+        }
+    }
+}
+
+$cache = $root.'/storage/framework/cache/sermon-library/'.$library['commit'];
+@mkdir($cache, 0775, true);
+
+function sermonFile(string $name, ?string $local, string $cache, string $raw): ?array
+{
+    if ($local !== null) {
+        $path = $local.'/output/'.$name;
+        return is_file($path) ? json_decode(file_get_contents($path), true) : null;
+    }
+    $path = $cache.'/'.$name;
+    if (! is_file($path)) {
+        $context = stream_context_create(['http' => ['timeout' => 60, 'user_agent' => 'family-fun-verify-quotes']]);
+        $body = @file_get_contents($raw.rawurlencode($name), false, $context);
+        if ($body === false) {
+            return null;
+        }
+        file_put_contents($path, $body);
+    }
+    return json_decode(file_get_contents($path), true);
+}
+
+$failures = [];
+$checked = 0;
+foreach ($quotes as $q) {
+    $where = $q['where'];
+    if (empty($q['sermon']) || empty($q['paragraph']) || ! isset($q['quote']) || trim($q['quote']) === '') {
+        $failures[] = "$where: needs a sermon, a paragraph number and a quote";
+        continue;
+    }
+    $entry = $catalogue[$q['sermon']] ?? null;
+    if ($entry === null) {
+        $failures[] = "$where: sermon {$q['sermon']} is not in the catalogue";
+        continue;
+    }
+    $sermon = sermonFile($entry['file'], $local, $cache, $library['raw']);
+    if ($sermon === null) {
+        $failures[] = "$where: could not read {$entry['file']} from the library";
+        continue;
+    }
+    $text = null;
+    foreach ($sermon['paragraphs'] as $p) {
+        if ((int) $p['number'] === (int) $q['paragraph']) {
+            $text = $p['text'];
+        }
+    }
+    if ($text === null) {
+        $failures[] = "$where: {$q['sermon']} has no paragraph {$q['paragraph']}";
+    } elseif (! str_contains($text, $q['quote'])) {
+        $failures[] = "$where: the quote is not word for word in {$q['sermon']} paragraph {$q['paragraph']}";
+    } else {
+        $checked++;
+    }
+}
+
+foreach ($failures as $failure) {
+    fwrite(STDERR, "FAIL $failure\n");
+}
+echo "$checked of ".count($quotes)." Message quotes match the library at {$library['commit']}.\n";
+exit($failures ? 1 : 0);

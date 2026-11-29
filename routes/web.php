@@ -3,10 +3,13 @@
 use App\Http\Controllers\ChildrenController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PackController;
 use App\Http\Controllers\PlayController;
 use App\Http\Controllers\PrototypePageController;
+use App\Http\Controllers\SermonLookupController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\ShellController;
+use App\Http\Controllers\StudioController;
 use App\Http\Controllers\WhoController;
 use App\Support\Role;
 use Illuminate\Support\Facades\Route;
@@ -43,7 +46,23 @@ Route::middleware(Role::ANYONE)->group(function () {
     // The game library (Milestone 4).
     Route::get('/play', [PlayController::class, 'index'])->name('play');
     Route::get('/play/{game}', [PlayController::class, 'show'])->where('game', '[a-z0-9-]+')->name('play.game');
-    foreach (['village', 'studio', 'league'] as $screen) {
+    // Quiz packs: their page, solo practice and saving as a file (Milestone 5).
+    Route::get('/packs/{pack}', [PackController::class, 'show'])->whereNumber('pack')->name('packs.show');
+    Route::get('/practice/{pack}', [PackController::class, 'practice'])->whereNumber('pack')->name('practice');
+    Route::post('/practice/{pack}', [PackController::class, 'answer'])->whereNumber('pack')->name('practice.answer');
+    // The Studio: anyone can write a quiz; a child's waits for a grown-up.
+    Route::get('/studio', [StudioController::class, 'index'])->name('studio');
+    Route::post('/studio', [StudioController::class, 'create'])->middleware('throttle:30,1')->name('studio.create');
+    Route::get('/studio/{pack}', [StudioController::class, 'edit'])->whereNumber('pack')->name('studio.edit');
+    Route::put('/studio/{pack}', [StudioController::class, 'update'])->whereNumber('pack')->name('studio.update');
+    Route::post('/studio/{pack}/draft', [StudioController::class, 'autosave'])->whereNumber('pack')->middleware('throttle:120,1')->name('studio.autosave');
+    Route::delete('/studio/{pack}', [StudioController::class, 'destroy'])->whereNumber('pack')->name('studio.destroy');
+    Route::get('/studio/sermons', [SermonLookupController::class, 'catalogue'])->middleware('throttle:120,1')->name('studio.sermons');
+    Route::get('/studio/sermons/{code}/{number}', [SermonLookupController::class, 'paragraph'])->where('code', '[0-9A-Za-z-]+')->whereNumber('number')->name('studio.paragraph');
+    Route::get('/studio/text', [SermonLookupController::class, 'search'])->middleware('throttle:60,1')->name('studio.text');
+    // The credits: the sermon library, its licence and the King James Version.
+    Route::view('/credits', 'credits', ['screen' => 'credits'])->name('credits');
+    foreach (['village', 'league'] as $screen) {
         Route::get("/{$screen}", [ShellController::class, 'soon'])->defaults('screen', $screen)->name($screen);
     }
     // The design prototype, kept as a reference (Milestone 1).
@@ -57,6 +76,12 @@ Route::middleware(Role::GROWN_UP)->group(function () {
     Route::post('/children', [ChildrenController::class, 'store'])->name('children.store');
     Route::get('/children/{child}', [ChildrenController::class, 'edit'])->whereNumber('child')->name('children.edit');
     Route::put('/children/{child}', [ChildrenController::class, 'update'])->whereNumber('child')->name('children.update');
+    // Packs as files, flags, and approving children's quizzes (Milestone 5).
+    Route::get('/packs/{pack}/export', [PackController::class, 'export'])->whereNumber('pack')->name('packs.export');
+    Route::post('/flags', [PackController::class, 'flag'])->middleware('throttle:30,1')->name('flags.store');
+    Route::post('/studio/import', [StudioController::class, 'import'])->middleware('throttle:20,1')->name('studio.import');
+    Route::post('/studio/{pack}/approve', [StudioController::class, 'approve'])->whereNumber('pack')->name('studio.approve');
+    Route::post('/studio/{pack}/reject', [StudioController::class, 'reject'])->whereNumber('pack')->name('studio.reject');
 });
 
 // The existing games are static files in public/classic/, served directly by

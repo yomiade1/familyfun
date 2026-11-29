@@ -14,6 +14,7 @@
 <a class="skip" href="#gate">{{ __('common.skip') }}</a>
 <main class="{{ $class ?? 'gate' }} nightbox" id="gate" tabindex="-1">
   @yield('content')
+  @include('partials.foot')
 </main>
 <div id="toasts" role="status" aria-live="polite"></div>
 <script type="application/json" id="ff-data">@json(['toast' => session('toast')])</script>

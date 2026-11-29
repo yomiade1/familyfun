@@ -130,3 +130,18 @@ check at `/up` tells Coolify or Docker whether the site is working.
 
 Everything about the family itself (name, colours, people, homes) is set on
 the site's own screens, not here.
+
+## The sermon text (optional)
+
+Family Fun works without it, and its starter Message quizzes carry their own
+quotes. To let the Studio show sermon paragraphs and attach exact quotes, a
+steward opens **Sermon library** in the steward screens and either:
+
+- presses **Download the text**: the server downloads the sermon library
+  once, at the exact version Family Fun uses, from `codeload.github.com`
+  (about 35 MB), or
+- uploads the library archive (.zip or .tar.gz, up to 300 MB), for a server
+  that cannot reach GitHub.
+
+Installing runs in the background and takes a few minutes. It adds about
+160 MB to the database on the data volume.

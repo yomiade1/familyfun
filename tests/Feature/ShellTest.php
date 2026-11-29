@@ -38,9 +38,9 @@ it('shows a coming-soon panel on screens not built yet', function (string $scree
         ->assertSee($title)
         ->assertSee('<a href="/'.$screen.'"  aria-current="page" >', false);
 })->with([
-    // Milestone 4 built the Play screen (tests/Feature/GameLibraryTest.php).
+    // Milestone 4 built the Play screen (tests/Feature/GameLibraryTest.php),
+    // Milestone 5 the Studio (tests/Feature/StudioTest.php).
     ['village', 'The Village is on its way'],
-    ['studio', 'The Studio is on its way'],
     ['league', 'The League is on its way'],
 ]);
 

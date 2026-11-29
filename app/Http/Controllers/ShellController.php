@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Packs;
 use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,12 +24,13 @@ class ShellController
             'screen' => 'home',
             'greeting' => __("shell.greeting.$greeting", ['name' => $request->user()->name]),
             'picture' => self::PICTURES['home'],
+            'review' => $request->user()->isSteward() ? app(Packs::class)->reviewCounts() : null,
         ]);
     }
 
     public function soon(string $screen): View
     {
-        abort_unless(in_array($screen, self::SCREENS, true) && ! in_array($screen, ['home', 'play'], true), 404);
+        abort_unless(in_array($screen, self::SCREENS, true) && ! in_array($screen, ['home', 'play', 'studio'], true), 404);
 
         return view('shell.soon', ['screen' => $screen, 'picture' => self::PICTURES[$screen]]);
     }

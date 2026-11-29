@@ -2,6 +2,36 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 5: Quiz packs, references, review and the Studio (2026-11-29)
+
+- **Quizzes** are here, on every shelf. A new site starts with 25: ten from
+  the Bible, seven for learning about the world, and eight from the Message.
+  Every Message question quotes the sermon word for word, with its title,
+  code and paragraph number, so anyone can check it.
+- **Practise** any quiz on your own: one question at a time, with where each
+  answer comes from shown straight after you choose.
+- **The Studio** lets anyone in the family make a quiz: name, shelf, picture,
+  questions with two to four answers, and where each comes from. Bible
+  questions need their book, chapter and verse; Message questions need their
+  sermon and paragraph. Your work is kept as a draft as you type.
+  A grown-up's quiz goes live straight away; a child's waits for their
+  parent or a steward to have a look.
+- **Flag** anything that looks wrong: it is hidden from the family at once
+  until a steward has looked. Stewards see what needs them on Home and in
+  the new **Review** list, where they mark quizzes and questions reviewed,
+  restore them, correct them or remove them.
+- Stewards can make Bible and Message quizzes written by the family wait for
+  approval (in Settings; off unless turned on).
+- **Save a quiz as a file** and load it in another family's Studio.
+- Stewards can install the full sermon text from the new **Sermon library**
+  screen. With it, the Studio shows any paragraph, searches the sermons and
+  attaches exact quotes. Everything else works without it.
+- A **Credits** page, linked at the foot of every page, thanks Voice of God
+  Recordings, the sermon library and its licence, the golden dataset and the
+  King James Version.
+- [docs/CONTENT-REVIEW.md](docs/CONTENT-REVIEW.md) lists every starter
+  Message question with its sermon, paragraph and answer, for review on paper.
+
 ## Milestone 4: Game library, shelves and the existing games (2026-11-28)
 
 - **Play** now lists every game on its shelf: the Bible, the Message and

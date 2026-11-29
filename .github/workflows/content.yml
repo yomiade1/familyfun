@@ -1,0 +1,26 @@
+name: Content
+
+# Every stored Message quote must be found word for word in the paragraph it
+# cites, in the sermon library at the commit pinned in config/familyfun.php
+# (docs/BUILD-PLAN.md, section 4). Runs whenever content files change.
+on:
+  push:
+    branches: [main]
+    paths: ['database/data/**', 'scripts/verify-quotes', 'config/familyfun.php', '.github/workflows/content.yml']
+  pull_request:
+    paths: ['database/data/**', 'scripts/verify-quotes', 'config/familyfun.php', '.github/workflows/content.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  verify-quotes:
+    name: Message quotes match the sermon library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - run: scripts/verify-quotes

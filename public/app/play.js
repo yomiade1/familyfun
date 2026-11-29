@@ -27,6 +27,7 @@
         if (show) here++;
       });
       count += here;
+      shelf.querySelectorAll('.packs > li').forEach(li => { li.hidden = !words.every(w => (li.dataset.text || '').includes(w)); });
       const none = shelf.querySelector('.none');
       if (none && items.length) none.hidden = here > 0;
     });

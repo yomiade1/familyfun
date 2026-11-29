@@ -102,8 +102,10 @@ test('search and the age filter narrow the list as you type, and the address kee
     await page.locator('.ages label', { hasText: 'Any age' }).click();
     await expect(page.locator('#found')).toHaveText('31 games match.');
 
-    // The Message shelf explains itself.
-    await expect(page.locator('[data-shelf="message"]')).toContainText('This shelf is being filled');
+    // The Message shelf explained itself while it was empty (Milestone 4); from
+    // Milestone 5 it holds the starter Message quizzes (packs.spec.js).
+    await expect(page.locator('[data-shelf="message"] .packs > li').first()).toBeVisible();
+    await expect(page.locator('[data-shelf="message"]')).not.toContainText('This shelf is being filled');
     expect(problems).toEqual([]);
 });
 

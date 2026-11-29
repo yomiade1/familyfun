@@ -2,9 +2,11 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\SermonLibrary;
 use App\Filament\Pages\Settings as SettingsPage;
 use App\Filament\Resources\Games\GameResource;
 use App\Filament\Resources\Homes\HomeResource;
+use App\Filament\Resources\Packs\PackResource;
 use App\Filament\Resources\People\PersonResource;
 use App\Http\Middleware\EnsureSetupComplete;
 use App\Http\Middleware\EnsureSteward;
@@ -16,6 +18,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -37,8 +40,10 @@ class StewardPanelProvider extends PanelProvider
             // Signing out is done in the family space, on "Who's playing?".
             ->userMenu(false)
             ->homeUrl(fn () => SettingsPage::getUrl())
-            ->pages([SettingsPage::class])
-            ->resources([PersonResource::class, HomeResource::class, GameResource::class])
+            ->pages([SettingsPage::class, SermonLibrary::class])
+            ->resources([PersonResource::class, HomeResource::class, GameResource::class, PackResource::class])
+            // Every page's footer links to the credits.
+            ->renderHook(PanelsRenderHook::FOOTER, fn () => view('partials.foot'))
             ->navigationItems([
                 NavigationItem::make('family-space')
                     ->label(fn () => __('steward.back'))

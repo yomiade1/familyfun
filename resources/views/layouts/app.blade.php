@@ -25,6 +25,15 @@
     <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 14M5 19c3-5 6-8 10-10"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
     <symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-bin" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2 4 2 4H6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="s0" viewBox="0 0 24 24"><path d="M12 3 22 20H2z"/></symbol>
+    <symbol id="s1" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12z"/></symbol>
+    <symbol id="s2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></symbol>
+    <symbol id="s3" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
     <symbol id="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#171034"/><circle cx="20" cy="20" r="11" fill="#3a67c9"/><path d="M14 13c3-1 6 0 6 3s-3 3-2 6 4 3 3 6c-4 1-8-1-9-5s0-8 2-10z" fill="#f4c95d"/><path d="M9.5 24a11 11 0 0 1 21 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4"/><circle cx="29" cy="11" r="4" fill="#ff6b4a" stroke="#171034" stroke-width="2"/></symbol>
   </defs>
 </svg>
@@ -50,6 +59,7 @@
   </header>
   <main id="view" tabindex="-1">
     @yield('content')
+    @include('partials.foot')
   </main>
 </div>
 
