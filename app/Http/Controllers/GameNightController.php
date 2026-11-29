@@ -98,11 +98,13 @@ class GameNightController
     }
 
     /** "Remind me": remembered for the banner, and the calendar file downloads. */
-    public function remind(Request $request, GameNight $night): Response|RedirectResponse
+    public function remind(Request $request, GameNight $night): Response|JsonResponse
     {
         $night->reminded()->syncWithoutDetaching([$request->user()->id]);
+        // The page script gets a small 200, never an empty 204: browsers have
+        // aborted empty replies through a compressing proxy (see Milestone 6).
         if ($request->expectsJson()) {
-            return response()->noContent();
+            return response()->json(['reminded' => true, 'calendar' => "/nights/{$night->id}/calendar"]);
         }
 
         return $this->calendarFile($night);

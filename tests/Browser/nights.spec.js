@@ -113,7 +113,9 @@ async function plan(page, title, date, time, check) {
     await expect(page).toHaveURL(/\/home$/);
 }
 
-test.describe.configure({ mode: 'serial' });
+// Independent tests (not serial): one failure does not stop the others. The
+// project runs them one at a time (playwright.config.js), since each counts
+// on being the next game night.
 
 test.beforeAll(async ({ browser, baseURL }) => {
     test.setTimeout(120_000);

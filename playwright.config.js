@@ -60,7 +60,7 @@ export default defineConfig({
         { name: 'library', testMatch: 'library.spec.js', dependencies: ['people'], use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'packs', testMatch: 'packs.spec.js', dependencies: ['library'], use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'live', testMatch: 'live.spec.js', dependencies: ['packs'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
-        { name: 'nights', testMatch: 'nights.spec.js', dependencies: ['live'], use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'nights', testMatch: 'nights.spec.js', dependencies: ['live'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),

@@ -238,7 +238,8 @@ it('downloads a calendar file and remembers the reminder', function () {
     expect($night->reminded()->pluck('people.id')->all())->toBe([$this->newYork->id]);
 
     // Asked again: still one reminder. From the page script, no file comes back.
-    $this->actingAs($this->newYork)->postJson("/nights/{$night->id}/remind")->assertNoContent();
+    $this->actingAs($this->newYork)->postJson("/nights/{$night->id}/remind")->assertOk()
+        ->assertExactJson(['reminded' => true, 'calendar' => "/nights/{$night->id}/calendar"]);
     expect($night->reminded()->count())->toBe(1);
     $this->actingAs($this->newYork)->get('/home')->assertSee('Stop reminding me');
 
