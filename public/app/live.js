@@ -162,6 +162,9 @@
   const pullSoon = (ms) => setTimeout(() => pull(false), ms + Math.random() * 600);
 
   function applyFull(st){
+    // A reply asked for before a newer message arrived is out of date: it must
+    // not overwrite anything (the question's words, our score) with older ones.
+    if (st.game && st.game.v < version) { (st.players || []).forEach(p => { if (!roster.has(p[0])) roster.set(p[0], p); }); return; }
     (st.players || []).forEach(p => roster.set(p[0], p));
     me = Object.assign(me, st.me || {});
     host = st.host || host; pack = st.pack || pack; again = st.again || null;
@@ -358,7 +361,8 @@
   function answerButtons(done, counts, correct){
     const my = mine[cur ? cur.i : G.i];
     const shapes = S.shapes || [];
-    return h('ul.answers#g-a', {}, (qInfo.i === G.i ? qInfo.a : []).map((txt, k) => {
+    const words = !done && cur ? cur.a : (qInfo.i === G.i ? qInfo.a : []);
+    return h('ul.answers#g-a', {}, words.map((txt, k) => {
       const right = done && k === correct, isMine = my && my.choice === k;
       const cls = 'button.b' + k + (done && !right ? '.dim' : '') + (isMine ? '.mine' : '');
       let label = t('answerLabel', { shape: shapes[k] || '', answer: txt });
