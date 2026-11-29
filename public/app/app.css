@@ -845,3 +845,52 @@ body.framed{height:100%;display:flex;flex-direction:column;overflow:hidden}
 .inbox .in-words{white-space:pre-line}
 .inbox li.is-new .in-words{font-weight:800}
 .inbox .tag{justify-self:start}
+
+/* Discover, the family encyclopedia (Milestone 10) --------------- */
+.chips-row{display:flex;flex-wrap:wrap;gap:8px}
+.arts .cover{height:72px;font-size:2.25rem}
+.arts .eyebrow{font-size:.6875rem}
+.shelf .see{font-weight:800;display:inline-flex;align-items:center;min-height:44px}
+.article{display:grid;gap:20px;max-width:70ch}
+.art-sum{font-size:1.1875rem;color:var(--ink-2);font-weight:600}
+.art-text{display:grid;gap:16px;font-size:1.1875rem;line-height:1.7}
+.art-text h2{font-size:1.375rem;margin-top:8px}
+.art-text ul{padding-left:1.3em;display:grid;gap:6px}
+.art-text strong{font-weight:800}
+.art-pic{margin:0;display:grid;gap:8px}
+.art-pic img{width:100%;height:auto;max-width:640px;border-radius:var(--r2);background:var(--sunken)}
+.art-pic-ask{display:grid;gap:8px;justify-items:start;padding:14px 16px;border:1px dashed var(--line-strong);border-radius:var(--r2)}
+.art-facts{padding:16px 18px;font-size:1rem;line-height:1.5}
+.art-facts dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px}
+.art-facts dt{font-weight:800;color:var(--ink-2)}
+.art-facts cite{font-style:normal;font-weight:800}
+.art-quotes{display:grid;gap:18px}
+.art-quote{margin:0;display:grid;gap:6px}
+.art-quote .sermon-quote{font-size:1.1875rem;line-height:1.7}
+.art-quote .ref-line,.art-ref{font-size:.9375rem}
+.art-quiz{max-width:70ch}
+.tl{list-style:none;display:grid;gap:12px;position:relative;padding-left:18px;border-left:3px solid var(--line-strong);margin-left:6px}
+.tl-item{display:grid;gap:6px;position:relative}
+.tl-item::before{content:"";position:absolute;left:-27px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--brand);border:3px solid var(--bg)}
+.tl-item.sh-bible::before{background:#2a1c66}
+.tl-item.sh-message::before{background:#7a4bc2}
+.tl-item.sh-learning::before{background:#17803f}
+.tl-year{font-weight:800;color:var(--ink-2);font-size:.9375rem}
+.tl-card{display:grid;gap:2px;padding:12px 16px;text-decoration:none;color:inherit;max-width:60ch}
+.tl-card:hover{border-color:var(--ink-3)}
+.tl-card .name{font-weight:800;font-size:1.0625rem}
+.tl-card .desc{font-size:.875rem}
+.atlas{display:grid;gap:24px}
+.atlas .globe{width:100%;max-width:420px;aspect-ratio:1;justify-self:center;touch-action:pan-y;cursor:grab}
+.atlas-list{display:grid;gap:10px}
+.places{list-style:none;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.places a{display:grid;gap:2px;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);text-decoration:none;color:inherit}
+.places a span{font-size:.875rem;color:var(--ink-2)}
+@media (min-width:900px){ .atlas{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start} }
+/* The article editor */
+#article{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.fmt-bar{display:flex;flex-wrap:wrap;gap:6px}
+.art-body-inp{min-height:16em;line-height:1.55;font-size:1rem}
+.passage .q-top b{font-size:.9375rem}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;cursor:pointer}
+.check input{width:44px;height:44px;margin:0;flex:none;accent-color:var(--brand);cursor:pointer}

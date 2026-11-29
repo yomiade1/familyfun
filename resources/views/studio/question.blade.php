@@ -61,52 +61,6 @@
     </div>
   </fieldset>
 
-  <fieldset class="ref" data-ref="message" @if ($shelf !== 'message') hidden @endif>
-    <legend>{{ __('studio.sermon.legend') }}</legend>
-    <div class="field finder-sermon" hidden data-js>
-      <label for="{{ $id('find') }}" data-id="q#-find">{{ __('studio.sermon.find') }}</label>
-      <input class="inp" id="{{ $id('find') }}" data-id="q#-find" type="search" data-act="find" placeholder="{{ __('studio.sermon.find_placeholder') }}" autocomplete="off"/>
-      <ul class="picks" data-picks></ul>
-    </div>
-    <div class="ref-row">
-      <div class="field">
-        <label for="{{ $id('sermon') }}" data-id="q#-sermon">{{ __('studio.sermon.code') }}</label>
-        <input class="inp" id="{{ $id('sermon') }}" data-id="q#-sermon" name="{{ $nm('sermon') }}" data-name="questions[#][sermon]" maxlength="16" autocomplete="off" value="{{ $q['sermon'] ?? '' }}" data-f="sermon"/>
-      </div>
-      <div class="field num">
-        <label for="{{ $id('paragraph') }}" data-id="q#-paragraph">{{ __('studio.sermon.paragraph') }}</label>
-        <input class="inp" id="{{ $id('paragraph') }}" data-id="q#-paragraph" name="{{ $nm('paragraph') }}" data-name="questions[#][paragraph]" type="number" inputmode="numeric" min="1" value="{{ $q['paragraph'] ?? '' }}" data-f="paragraph"/>
-      </div>
-    </div>
-    <p class="muted chosen" data-chosen aria-live="polite"></p>
-    <input type="hidden" name="{{ $nm('quote') }}" data-name="questions[#][quote]" value="{{ $q['quote'] ?? '' }}" data-f="quote"/>
-    <figure class="quote" data-quote-box @if (empty($q['quote'])) hidden @endif>
-      <blockquote data-quote-text>{{ $q['quote'] ?? '' }}</blockquote>
-      <button type="button" class="btn sm plain" data-act="unquote" hidden data-js>{{ __('studio.sermon.remove_quote') }}</button>
-    </figure>
-    @if ($textInstalled)
-      <div class="text-tools" hidden data-js>
-        <button type="button" class="btn sm plain" data-act="show-para">{{ __('studio.sermon.show') }}</button>
-        <div class="para" data-para hidden>
-          <p class="para-text" data-para-text></p>
-          <div class="ref-row">
-            <div class="field num"><label for="{{ $id('from') }}" data-id="q#-from">{{ __('studio.sermon.from_word') }}</label><input class="inp" id="{{ $id('from') }}" data-id="q#-from" type="number" min="1" data-f="from"/></div>
-            <div class="field num"><label for="{{ $id('upto') }}" data-id="q#-upto">{{ __('studio.sermon.to_word') }}</label><input class="inp" id="{{ $id('upto') }}" data-id="q#-upto" type="number" min="1" data-f="upto"/></div>
-          </div>
-          <div class="bar-acts">
-            <button type="button" class="btn sm" data-act="quote-all">{{ __('studio.sermon.quote_all') }}</button>
-            <button type="button" class="btn sm plain" data-act="quote-words">{{ __('studio.sermon.quote_words') }}</button>
-            <button type="button" class="btn sm plain" data-act="quote-selected">{{ __('studio.sermon.quote_selected') }}</button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="{{ $id('search') }}" data-id="q#-search">{{ __('studio.sermon.search_text') }}</label>
-          <div class="bar-acts"><input class="inp" id="{{ $id('search') }}" data-id="q#-search" type="search" data-f="search" placeholder="{{ __('studio.sermon.search_text_placeholder') }}" autocomplete="off"/><button type="button" class="btn sm plain" data-act="search">{{ __('studio.sermon.search_go') }}</button></div>
-          <ul class="picks" data-hits></ul>
-        </div>
-      </div>
-    @else
-      <p class="muted fine">{{ __('studio.sermon.text_missing') }}</p>
-    @endif
-  </fieldset>
+  @include('studio.sermon-ref', ['nm' => $nm, 'id' => $id, 'dn' => fn (string $f) => "questions[#][$f]", 'di' => fn (string $f) => "q#-$f",
+      'ref' => $q, 'attrs' => 'data-ref="message"', 'hide' => $shelf !== 'message', 'legend' => __('studio.sermon.legend')])
 </fieldset>

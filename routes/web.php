@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\ArticleStudioController;
 use App\Http\Controllers\ChildrenController;
+use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\GameNightController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LandingController;
@@ -106,6 +108,13 @@ Route::middleware(Role::ANYONE)->group(function () {
     Route::get('/village/note/{home}', [VillageController::class, 'noteForm'])->whereNumber('home')->name('village.note');
     Route::post('/village/notes', [VillageController::class, 'storeNote'])->middleware('throttle:20,1')->name('village.notes.store');
     Route::get('/village/inbox', [VillageController::class, 'inbox'])->name('village.inbox');
+    // Discover, the family encyclopedia (Milestone 10): browse, search, read,
+    // the timeline and the atlas. Everyone signed in reads; grown-ups write.
+    Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
+    Route::get('/discover/timeline', [DiscoverController::class, 'timeline'])->name('discover.timeline');
+    Route::get('/discover/atlas', [DiscoverController::class, 'atlas'])->name('discover.atlas');
+    Route::get('/discover/{article}', [DiscoverController::class, 'show'])->whereNumber('article')->name('discover.show');
+    Route::get('/discover/{article}/picture', [DiscoverController::class, 'picture'])->whereNumber('article')->name('discover.picture');
     // The design prototype, kept as a reference (Milestone 1).
     Route::get('/platform', [PrototypePageController::class, 'platform'])->name('prototype.platform');
 });
@@ -123,6 +132,14 @@ Route::middleware(Role::GROWN_UP)->group(function () {
     Route::post('/studio/import', [StudioController::class, 'import'])->middleware('throttle:20,1')->name('studio.import');
     Route::post('/studio/{pack}/approve', [StudioController::class, 'approve'])->whereNumber('pack')->name('studio.approve');
     Route::post('/studio/{pack}/reject', [StudioController::class, 'reject'])->whereNumber('pack')->name('studio.reject');
+    // Writing Discover articles in the Studio (Milestone 10).
+    Route::post('/studio/articles', [ArticleStudioController::class, 'create'])->middleware('throttle:30,1')->name('studio.articles.create');
+    Route::prefix('/studio/articles/{article}')->whereNumber('article')->group(function () {
+        Route::get('/', [ArticleStudioController::class, 'edit'])->name('studio.articles.edit');
+        Route::put('/', [ArticleStudioController::class, 'update'])->middleware('throttle:60,1')->name('studio.articles.update');
+        Route::post('/draft', [ArticleStudioController::class, 'autosave'])->middleware('throttle:120,1')->name('studio.articles.autosave');
+        Route::delete('/', [ArticleStudioController::class, 'destroy'])->name('studio.articles.destroy');
+    });
     // Planning game nights (Milestone 7), in the creator's own time zone.
     Route::get('/nights/new', [GameNightController::class, 'create'])->name('nights.create');
     Route::post('/nights', [GameNightController::class, 'store'])->middleware('throttle:30,1')->name('nights.store');

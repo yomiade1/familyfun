@@ -150,11 +150,19 @@
       <span class="pic" aria-hidden="true">🔎</span>
       <h2 id="review-title">{{ __('shell.review.title') }}</h2>
       <ul class="counts">
-        <li class="{{ $review['flagged'] ? 'hot' : '' }}"><b>{{ $review['flagged'] }}</b> {{ trans_choice('shell.review.flagged', $review['flagged']) }}</li>
+        @php $flagged = $review['flagged'] + ($articleReview['flagged'] ?? 0); @endphp
+        <li class="{{ $flagged ? 'hot' : '' }}"><b>{{ $flagged }}</b> {{ trans_choice('shell.review.flagged', $flagged) }}</li>
         <li><b>{{ $review['pending'] }}</b> {{ trans_choice('shell.review.pending', $review['pending']) }}</li>
         <li><b>{{ $review['unreviewed'] }}</b> {{ trans_choice('shell.review.unreviewed', $review['unreviewed']) }}</li>
+        @if ($articleReview)
+          @if ($articleReview['pending'])<li><b>{{ $articleReview['pending'] }}</b> {{ trans_choice('shell.review.articles_pending', $articleReview['pending']) }}</li>@endif
+          <li><b>{{ $articleReview['unreviewed'] }}</b> {{ trans_choice('shell.review.articles_unreviewed', $articleReview['unreviewed']) }}</li>
+        @endif
       </ul>
-      <a class="btn" href="/steward/packs">{{ __('shell.review.action') }}</a>
+      <div class="bar-acts">
+        <a class="btn" href="/steward/packs">{{ __('shell.review.action') }}</a>
+        <a class="btn plain" href="/steward/articles">{{ __('shell.review.articles_action') }}</a>
+      </div>
     </section>
   @endif
 

@@ -16,8 +16,9 @@ test('every navigation entry opens its screen', async ({ page, baseURL }) => {
         await expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');
         await expect(page).toHaveTitle(`${label} · The Adeyemi Family · Family Fun`);
         // Milestone 4 built the Play screen (tests/Browser/library.spec.js), Milestone 5 the Studio (packs.spec.js),
-        // Milestone 8 the League (league.spec.js), Milestone 9 the Village (village.spec.js).
-        if (!['home', 'play', 'village', 'studio', 'league'].includes(screen)) await expect(page.locator('#view')).toContainText('Coming soon');
+        // Milestone 8 the League (league.spec.js), Milestone 9 the Village (village.spec.js),
+        // Milestone 10 Discover (discover.spec.js).
+        if (!['home', 'play', 'discover', 'village', 'studio', 'league'].includes(screen)) await expect(page.locator('#view')).toContainText('Coming soon');
     }
     expect(problems).toEqual([]);
 });

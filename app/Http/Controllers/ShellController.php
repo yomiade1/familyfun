@@ -6,6 +6,7 @@ use App\Live\LiveGames;
 use App\Models\Home;
 use App\Models\Pack;
 use App\Models\Person;
+use App\Support\Articles;
 use App\Support\GameNights;
 use App\Support\Moments;
 use App\Support\Packs;
@@ -63,6 +64,8 @@ class ShellController
             'greeting' => __("shell.greeting.$greeting", ['name' => $me->name]),
             'picture' => self::PICTURES['home'],
             'review' => $me->isSteward() ? app(Packs::class)->reviewCounts() : null,
+            // Discover articles waiting for a steward (Milestone 10); flagged ones count with the rest.
+            'articleReview' => $me->isSteward() ? app(Articles::class)->reviewCounts() : null,
             'places' => Home::places(),
             'others' => $others,
             'awake' => $awake->count(),

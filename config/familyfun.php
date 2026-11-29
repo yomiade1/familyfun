@@ -51,6 +51,24 @@ return [
     'questions_max' => 30,
     'flag_reason_max' => 200,
 
+    // Discover, the family encyclopedia (Milestone 10). Each shelf's topics;
+    // their names are in lang/en/discover.php.
+    'article_topics' => [
+        'bible' => ['people', 'stories', 'places'],
+        'message' => ['sermons', 'places', 'people'],
+        'learning' => ['geography', 'science', 'numbers', 'history', 'language', 'nature'],
+    ],
+    'article_title_max' => 80,
+    'article_summary_max' => 160,
+    'article_body_max' => 6000,
+    'article_passages_max' => 12,
+    'article_place_max' => 60,
+    'article_image_alt_max' => 140,
+    // Pictures are made smaller on upload, so pages stay light.
+    'article_image_upload_max_kb' => 8192,
+    'article_image_side' => 800,
+    'article_image_bytes' => 40960,
+
     'family_name_max' => 32,
     'person_name_max' => 40,
 ];

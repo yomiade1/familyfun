@@ -53,4 +53,4 @@ export async function scrollsSideways(page) {
     return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 }
 
-export const SCREENS = ['home', 'play', 'village', 'studio', 'league'];
+export const SCREENS = ['home', 'play', 'discover', 'village', 'studio', 'league'];

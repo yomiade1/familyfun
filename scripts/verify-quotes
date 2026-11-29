@@ -27,15 +27,25 @@ foreach (json_decode(file_get_contents($root.'/database/data/sermon-library/cata
     $catalogue[$entry['code']] = $entry;
 }
 
-// Every file of content that carries Message quotes.
-$sources = glob($root.'/database/data/packs/*.php');
+// Every file of content that carries Message quotes: the quiz packs'
+// questions, and the Discover articles' passages (Milestone 10).
 $quotes = [];
-foreach ($sources as $file) {
+foreach (glob($root.'/database/data/packs/*.php') as $file) {
     foreach (require $file as $pack) {
         foreach ($pack['questions'] as $i => $q) {
             if (isset($q['quote']) || isset($q['sermon'])) {
-                $quotes[] = ['where' => basename($file).' '.$pack['key'].' #'.($i + 1)] + $q;
+                $quotes[] = ['where' => 'packs/'.basename($file).' '.$pack['key'].' #'.($i + 1)] + $q;
             }
+        }
+    }
+}
+foreach (glob($root.'/database/data/articles/*.php') as $file) {
+    foreach (require $file as $article) {
+        foreach ($article['passages'] ?? [] as $i => $p) {
+            $quotes[] = ['where' => 'articles/'.basename($file).' '.$article['key'].' quote '.($i + 1)] + $p;
+        }
+        if (basename($file) === 'message.php' && empty($article['passages'])) {
+            $quotes[] = ['where' => 'articles/message.php '.$article['key'], 'sermon' => null];
         }
     }
 }

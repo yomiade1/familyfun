@@ -73,6 +73,37 @@
   </section>
 
   @if ($me->isGrownUp())
+    <section aria-labelledby="articles-title" class="studio-sec">
+      <div class="sec-h"><h2 id="articles-title">{{ __('discover.editor.mine') }}</h2><p>{{ __('discover.editor.new_help') }}</p></div>
+      <form method="post" action="/studio/articles" class="bar-acts">
+        @csrf
+        <button class="btn plain" type="submit" id="new-article"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>{{ __('discover.editor.new') }}</button>
+      </form>
+      @if ($articles->isEmpty())
+        <p class="muted">{{ __('discover.editor.mine_none') }}</p>
+      @else
+        <ul class="mine">
+          @foreach ($articles as $article)
+            @php $title = $article->title ?: __('studio.untitled'); $state = $article->isFlagged() ? 'flagged' : $article->status; @endphp
+            <li class="card" data-article="{{ $article->id }}">
+              <span class="pic" aria-hidden="true">{{ __("play.shelves.{$article->shelf}.picture") }}</span>
+              <div class="body">
+                <b>{{ $title }}</b>
+                <span class="meta">{{ __("play.shelves.{$article->shelf}.title") }} · {{ __("discover.topics.{$article->shelf}.{$article->topic}") }}</span>
+                <span class="tag st-{{ $state }}">{{ __("studio.status.$state") }}</span>
+              </div>
+              <div class="acts">
+                <a class="btn sm" href="/studio/articles/{{ $article->id }}" aria-label="{{ __('studio.edit_label', ['title' => $title]) }}">{{ __('studio.edit') }}</a>
+                @if ($article->isPublished())
+                  <a class="btn sm plain" href="/discover/{{ $article->id }}">{{ __('discover.read') }}</a>
+                @endif
+              </div>
+            </li>
+          @endforeach
+        </ul>
+      @endif
+    </section>
+
     <section aria-labelledby="import-title" class="card form studio-sec import">
       <h2 id="import-title">{{ __('studio.import') }}</h2>
       <p class="muted">{{ __('studio.import_help') }}</p>

@@ -1,11 +1,13 @@
 /* Family Fun: the Studio's quiz editor. Adds and removes questions, shows the
    reference fields for the chosen shelf, keeps a draft as you type, and runs
-   the sermon picker (catalogue search, paragraph, exact quotes). Without this
-   script the form still works with its own buttons. Every word shown comes
-   from the page (translation files). */
+   the sermon picker (catalogue search, paragraph, exact quotes). The article
+   editor (Milestone 10) uses it too: its quotes are the boxes, and it adds
+   the topics for the chosen shelf, a city to fill in a place, and buttons
+   for the simple formatting. Without this script the form still works with
+   its own buttons. Every word shown comes from the page (translation files). */
 (() => {
   'use strict';
-  const form = document.getElementById('quiz');
+  const form = document.getElementById('quiz') || document.getElementById('article');
   if (!form) return;
   let data = {};
   try { data = JSON.parse(document.getElementById('studio-data').textContent) || {}; } catch (e) {}
@@ -52,9 +54,15 @@
 
   /* Shelf -------------------------------------------------------------- */
   const shelf = $('#shelf');
+  const topic = $('#topic');
   function showShelf(){
     $$('[data-ref]', form).forEach(el => { el.hidden = el.dataset.ref !== shelf.value; });
+    if (topic) {
+      $$('option', topic).forEach(o => { o.hidden = o.disabled = o.dataset.shelf !== shelf.value; });
+      if (topic.selectedOptions[0] && topic.selectedOptions[0].disabled) topic.value = ($('option:not([disabled])', topic) || {}).value || '';
+    }
   }
+  if (topic) showShelf();
   shelf.addEventListener('change', showShelf);
 
   /* Autosave ----------------------------------------------------------- */
@@ -68,6 +76,7 @@
     try {
       const body = new FormData(form);
       body.delete('_method');
+      ['image', 'remove_image'].forEach(k => body.delete(k));
       const res = await fetch(form.dataset.autosave, { method: 'POST', body, headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token }, credentials: 'same-origin' });
       say(res.ok ? (S.saved || '') : (S.failed || ''));
       if (!res.ok) timer = setTimeout(save, 8000);
@@ -214,6 +223,27 @@
       changed();
     }
   });
+
+  /* The article editor: a city fills in the place; buttons add the simple formatting */
+  const city = $('#city');
+  if (city) city.addEventListener('change', () => {
+    const o = city.selectedOptions[0];
+    if (!o || !o.value) return;
+    $('#place').value = o.dataset.name; $('#lat').value = o.dataset.lat; $('#lon').value = o.dataset.lon;
+    changed();
+  });
+  const text = $('#body');
+  $$('[data-fmt]', form).forEach(b => b.addEventListener('click', () => {
+    const a = text.selectionStart, z = text.selectionEnd, v = text.value, sel = v.slice(a, z), f = b.dataset.fmt;
+    const lineStart = v.lastIndexOf('\n', a - 1) + 1;
+    let out, from = a;
+    if (f === 'bold') out = '**' + sel + '**';
+    else if (f === 'italic') out = '_' + sel + '_';
+    else { from = lineStart; out = (f === 'heading' ? '## ' : '- ') + v.slice(lineStart, z); }
+    text.setRangeText(out, from, z, 'end');
+    text.focus();
+    changed();
+  }));
 
   renumber();
 })();

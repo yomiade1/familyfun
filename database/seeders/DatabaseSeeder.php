@@ -13,6 +13,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([GameSeeder::class, SermonSeeder::class, StarterPackSeeder::class, BadgeSeeder::class]);
+        $this->call([GameSeeder::class, SermonSeeder::class, StarterPackSeeder::class, ArticleSeeder::class, BadgeSeeder::class]);
     }
 }
