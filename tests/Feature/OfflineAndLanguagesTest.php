@@ -7,6 +7,7 @@ use App\Support\Languages;
 use Database\Seeders\GameSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Number;
 
 uses(RefreshDatabase::class);
 
@@ -159,7 +160,7 @@ it('shows the language picker only when more than one language is installed', fu
 
 it('writes numbers the way the chosen language does', function () {
     app()->setLocale('en');
-    expect(\Illuminate\Support\Number::format(12345))->toBe('12,345');
+    expect(Number::format(12345))->toBe('12,345');
     $this->actingAs($this->adult)->withUnencryptedCookie('ff_lang', 'en-XA')->get('/home')->assertOk();
     expect(app()->getLocale())->toBe('en-XA');
 });

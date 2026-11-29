@@ -91,7 +91,10 @@
       // This page came before the worker: ask for it to be kept as well.
       if (first && reg.active) reg.active.postMessage({ keep: location.pathname });
     }).catch(() => {});
-    if (document.readyState === 'complete') register(); else addEventListener('load', register);
+    // A few seconds after the page has loaded, when it is idle, so the
+    // worker's first downloads never compete with the page's own.
+    const later = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(register), 3000);
+    if (document.readyState === 'complete') later(); else addEventListener('load', later);
   }
 
   // iOS Safari only shows the :active press on pages that listen for touches

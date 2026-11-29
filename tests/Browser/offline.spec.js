@@ -182,9 +182,6 @@ test.describe('slow connections', () => {
         await cdp.send('Network.emulateNetworkConditions', SLOW_3G);
         const first = await timeHome(page);
         console.log(`slow 3G, first visit to Home: ${first} ms`);
-        console.log(await page.evaluate(() => performance.getEntries().filter(e => e.responseEnd).map(e => `${e.name.slice(-40)} start ${Math.round(e.startTime)} resp ${Math.round(e.responseStart)} end ${Math.round(e.responseEnd)} ${e.transferSize}`).join('\n')));
-        const info = await page.evaluate(() => navigator.connection && navigator.connection.effectiveType);
-        console.log('effectiveType', info);
         await page.waitForLoadState('load');
         await controlled(page);
         expect(await throttleWorkers(browser, SLOW_3G)).toBeGreaterThan(0);
@@ -192,8 +189,9 @@ test.describe('slow connections', () => {
         await expect.poll(() => page.evaluate(async () => !!(await caches.match('/home'))), { timeout: 20_000 }).toBe(true);
         const later = await timeHome(page);
         console.log(`slow 3G, later visit to Home: ${later} ms`);
-        const later2 = await timeHome(page);
-        console.log(`slow 3G, later visit 2 to Home: ${later2} ms`, await page.evaluate(() => document.documentElement.dataset.saved));
+        // The kept copy says so, with a link to the newest.
+        await expect(page.locator('#net-note[data-kind="saved"]')).toBeVisible();
+        await expect(page.locator('#net-note a')).toHaveText('Show the newest');
         expect(first).toBeLessThan(5000);
         expect(later).toBeLessThan(2000);
         await context.close();
@@ -206,16 +204,16 @@ async function everyRoute(page) {
     const href = async (path, selector) => {
         await page.goto(path);
         const link = page.locator(selector).first();
-        return (await link.count()) ? link.getAttribute('href') : null;
+        return (await link.count()) ? new URL(await link.getAttribute('href'), page.url()).pathname : null;
     };
     const pack = await href('/play', 'a[href^="/packs/"]');
     const article = await href('/discover', 'a[href^="/discover/"][href$="0"], a[href^="/discover/"]:not([href*="timeline"]):not([href*="atlas"])');
     const note = await href('/village', 'a[href^="/village/note/"]');
-    const item = await href('/steward/game-items', 'a[href^="/studio/game-items/"]');
+    const item = await href('/steward/game-items', 'a[href*="/studio/game-items/"]');
     // A game night is planned by earlier tests; only its edit page needs one.
     const night = await href('/nights', 'a[href^="/nights/"][href$="/edit"]');
-    const person = await href('/steward/people', 'a[href^="/steward/people/"][href$="/edit"]');
-    const home = await href('/steward/homes', 'a[href^="/steward/homes/"][href$="/edit"]');
+    const person = await href('/steward/people', 'a[href*="/steward/people/"][href$="/edit"]');
+    const home = await href('/steward/homes', 'a[href*="/steward/homes/"][href$="/edit"]');
     const id = pack.match(/\d+/)[0];
     await page.goto(pack);
     await page.getByRole('button', { name: 'Host a live game' }).click();
@@ -263,7 +261,8 @@ async function clipped(page) {
     return page.evaluate(() => [...document.querySelectorAll('a.btn, button, .chip, label, select, .tag, nav a, h1, h2, h3')]
         .filter(el => {
             const r = el.getBoundingClientRect();
-            if (!r.width || el.closest('[aria-hidden="true"]')) return false;
+            // Words only for screen readers sit in a 1px box on purpose.
+            if (r.width <= 2 || el.closest('[aria-hidden="true"], .sr-only, .fi-sr-only')) return false;
             const cs = getComputedStyle(el);
             const hides = /hidden|clip/.test(cs.overflowX) || /hidden|clip/.test(cs.overflow);
             return hides && el.scrollWidth > el.clientWidth + 2 && cs.textOverflow !== 'ellipsis';
@@ -286,7 +285,13 @@ test.describe('every route', () => {
         await context.addCookies([{ name: 'ff_lang', value: 'en-XA', url: baseURL }]);
         await page.setViewportSize({ width: 360, height: 800 });
         const problems = [];
+        // Data the page scripts fetch (the live quiz's state, for one) is family data too.
+        let fetched = '';
+        page.on('response', async r => {
+            if ((r.headers()['content-type'] || '').includes('json')) fetched += await r.text().catch(() => '');
+        });
         for (const path of [...routes.family, ...routes.steward]) {
+            fetched = '';
             const res = await page.goto(path);
             expect(res.status(), path).toBe(200);
             // The page as the server sent it: tests/Feature/PseudoLocaleTest.php checks
@@ -294,8 +299,11 @@ test.describe('every route', () => {
             const sent = (await res.text()).replace(/\\u([0-9a-f]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\\//g, '/');
             await page.waitForLoadState('networkidle').catch(() => {});
             expect(await page.locator('html').getAttribute('lang'), path).toBe('en-XA');
+            const all = sent + fetched.replace(/\\u([0-9a-f]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
             for (const w of await plainWords(page)) {
-                if (!sent.includes(w) && !w.split(/[\s·,:]+/).every(p => !/[A-Za-z]{2,}/.test(p) || sent.includes(p))) problems.push(`${path}: ${w}`);
+                // Clock times (from the browser's own Intl, in the page's language) and time zone names.
+                if (/^\d{1,2}[:.]\d{2}\s?(AM|PM)?$/i.test(w) || /^([A-Z][A-Za-z_-]+\/[A-Za-z_/+-]+|UTC)$/.test(w)) continue;
+                if (!all.includes(w) && !w.split(/[\s·,:]+/).every(p => !/[A-Za-z]{2,}/.test(p) || all.includes(p))) problems.push(`${path}: ${w}`);
             }
             if (await scrollsSideways(page)) problems.push(`${path}: scrolls sideways`);
             for (const c of await clipped(page)) problems.push(`${path}: cut off: ${c}`);

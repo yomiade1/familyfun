@@ -11,11 +11,13 @@ use App\Models\Person;
 use App\Support\Devices;
 use App\Support\Invitations;
 use App\Support\PseudoLocale;
+use App\Support\Settings;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Features\SupportAutoInjectedAssets\SupportAutoInjectedAssets;
 
 uses(RefreshDatabase::class);
 
@@ -160,6 +162,10 @@ beforeEach(function () {
     $this->data = familyData();
 });
 
+afterEach(function () {
+    SupportAutoInjectedAssets::$hasRenderedAComponentThisRequest = false;
+});
+
 it('finds words left untranslated, so the check itself works', function () {
     expect(untranslated('<p>Hello there</p>', "\n"))->toBe(['Hello there'])
         ->and(untranslated('<p>⟦Ĥéļļö⟧ Bob</p><button aria-label="Close it">x</button>', "\nBob\n"))->toBe(['Close it'])
@@ -222,8 +228,10 @@ it('shows no string that is not in the translation files, on any page', function
     foreach ($pages as $name => [$who, $uri]) {
         $this->flushSession();
         auth()->logout();
-        // Each page finds its language for itself, as on a real request.
+        // Each page finds its language for itself, as on a real request, and
+        // Livewire forgets the steward screens it drew for the page before.
         app()->setLocale('en');
+        SupportAutoInjectedAssets::$hasRenderedAComponentThisRequest = false;
         $request = $this->withUnencryptedCookie('ff_lang', 'en-XA');
         if ($who === 'device') {
             $request = $request->withCookie(Devices::COOKIE, rememberBrowser($this->adult, $this->steward));
@@ -248,7 +256,7 @@ it('shows no string that is not in the translation files, on any page', function
 });
 
 it('speaks the pseudo-locale on the setup screen of a fresh install, and in the app manifest', function () {
-    app(\App\Support\Settings::class)->set(['setup_complete' => false]);
+    app(Settings::class)->set(['setup_complete' => false]);
     $response = $this->withUnencryptedCookie('ff_lang', 'en-XA')->get('/setup');
     $response->assertOk();
     expect(untranslated($response->getContent(), $this->data))->toBe([]);
