@@ -1,5 +1,6 @@
 <?php
 
+use App\Live\LiveFrame;
 use App\Live\LiveGames;
 use App\Live\Timing;
 use App\Models\LiveAnswer;
@@ -9,6 +10,7 @@ use App\Models\Pack;
 use App\Models\Person;
 use App\Models\Question;
 use App\Models\Sermon;
+use App\Support\Packs;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -480,61 +482,108 @@ it('shows the reference with the answer, and the quote on request, never before 
 
 // ---- The 1 KB budget ------------------------------------------------------------------
 
-/** The bytes a player receives for one message: Reverb's frame, as sent over the socket. */
+/** The bytes a player receives for one message: Reverb's frame, exactly as it is written to the socket. */
 function frameBytes(LiveGame $game, array $payload): int
 {
-    // The app sends the message already encoded (LiveGames::encode); Reverb
-    // puts that text in its frame with PHP's ordinary json_encode.
-    return strlen(json_encode(['event' => 'state', 'data' => LiveGames::encode($payload), 'channel' => $game->channel()]));
+    return LiveFrame::bytes($game->channel(), 'state', $payload);
 }
 
-it('keeps every question\'s message under 1 KB, at the longest the Studio allows', function () {
-    $q = config('familyfun.question_max');
-    $a = config('familyfun.answer_max');
-    $pack = livePack(n: 0, seconds: 30);
-    // The longest question and answers: plain letters; a family's ordinary
-    // writing (letters with accents and marks, curly quotes, an emoji);
-    // nothing but accented letters; nothing but quotation marks.
-    $texts = ['plain' => 'w', 'mixed' => 'Ọmọ “Adéyẹmí” ní Èkó — who went to the river? 🌊 ', 'accents' => 'é', 'quotes' => '"'];
-    foreach ($texts as $text) {
-        $pack->questions()->create([
-            'text' => mb_substr(str_repeat($text, 200), 0, $q),
-            'answers' => array_fill(0, 4, mb_substr(str_repeat($text, 200), 0, $a)),
-            'correct' => 3,
-        ]);
+/**
+ * The longest question the Studio accepts written entirely in one kind of
+ * text: the question and all four answers at the same fraction of their
+ * longest allowed length, as large as the Studio will save.
+ *
+ * @return array{text: string, answers: list<string>, refusedAtMax: bool}
+ */
+function longestAccepted(string $unit): array
+{
+    $packs = app(Packs::class);
+    $make = function (float $f) use ($unit) {
+        $q = max(1, (int) floor(config('familyfun.question_max') * $f));
+        $a = max(1, (int) floor(config('familyfun.answer_max') * $f));
+        $answers = [];
+        foreach (range(1, 4) as $n) {
+            // Different answers (the Studio refuses two the same): a number, then the text.
+            $answers[] = mb_substr($n.str_repeat($unit, 200), 0, $a);
+        }
+
+        return ['text' => mb_substr(str_repeat($unit, 200), 0, $q), 'answers' => $answers];
+    };
+    $accepted = function (array $q) use ($packs) {
+        $data = $packs->clean(['title' => 'Long', 'shelf' => 'learning', 'questions' => [['text' => $q['text'], 'answers' => $q['answers'], 'correct' => 0]]]);
+        $errors = $packs->errors($data);
+        expect($errors->keys())->toBeIn([[], ['questions.0.text']]);
+
+        return $errors->isEmpty();
+    };
+    $refusedAtMax = ! $accepted($make(1.0));
+    for ($f = 1.0; $f > 0; $f -= 0.01) {
+        if ($accepted($q = $make($f))) {
+            return $q + ['refusedAtMax' => $refusedAtMax];
+        }
     }
-    $people = Person::factory()->count(9)->create();
+    throw new RuntimeException('nothing accepted');
+}
+
+it('sends every question the Studio can save in a frame under 1 KB, even at the worst case', function () {
+    // Every kind of text: plain letters, a family's mixed writing, all accented
+    // letters, Yoruba with tone marks, Chinese, emoji, quotation marks, backslashes.
+    $kinds = ['plain' => 'w', 'mixed' => 'Ọmọ “Adéyẹmí” ní Èkó — who went to the river? 🌊 ', 'accents' => 'é',
+        'yoruba' => 'ọ́', 'chinese' => '中', 'emoji' => '😀', 'quotes' => '"', 'backslashes' => '\\'];
+    $pack = livePack(n: 0, seconds: 30);
+    $refused = [];
+    foreach ($kinds as $kind => $unit) {
+        $q = longestAccepted($unit);
+        $refused[$kind] = $q['refusedAtMax'];
+        $pack->questions()->create(['text' => $q['text'], 'answers' => $q['answers'], 'correct' => 0]);
+    }
+    // Plain writing at the very longest the Studio allows is never refused; the worst cases are.
+    expect($refused['plain'])->toBeFalse()->and($refused['mixed'])->toBeFalse()
+        ->and($refused['accents'])->toBeTrue()->and($refused['emoji'])->toBeTrue();
+
+    // A big game, so the numbers beside the question are large too.
+    $people = Person::factory()->count(11)->create();
     $game = $this->live->host($this->steward, $pack);
+    expect($game->question_ids)->toHaveCount(count($kinds));
     $people->each(fn ($p) => $this->live->join($game, $p));
+    LiveGame::query()->whereKey($game->id)->update(['version' => 9_999_000]);
     $this->live->start($game->refresh());
 
-    $message = [];
-    $frame = [];
-    foreach (array_keys($texts) as $i => $kind) {
+    $frames = [];
+    foreach (array_keys($kinds) as $i => $kind) {
         $game->refresh();
         expect($game->state)->toBe('question')->and($game->question_index)->toBe($i);
-        $message["question $kind"] = strlen(LiveGames::encode($this->live->message($game)));
-        $frame["question $kind"] = frameBytes($game, $this->live->message($game));
+        $message = $this->live->message($game);
+        expect(LiveFrame::decode(LiveFrame::encode($message)))->toBe($message);
+        $frames["question $kind"] = frameBytes($game, $message);
         openAnswers($game);
         advanceClock(30_000);
         $this->live->tick($game);
-        $frame["reveal $kind"] = frameBytes($game, $this->live->message($game));
+        $frames["reveal $kind"] = frameBytes($game, $this->live->message($game));
         $this->live->advance($game, $game->version);
-        $frame["board $kind"] = frameBytes($game, $this->live->message($game));
+        $frames["board $kind"] = frameBytes($game, $this->live->message($game));
         $this->live->advance($game, $game->version);
     }
-    $frame['finished'] = frameBytes($game->refresh(), $this->live->message($game));
+    $frames['finished'] = frameBytes($game->refresh(), $this->live->message($game));
 
-    // The message itself (question text, answer texts, duration) is under 1 KB in every case.
-    foreach ($message as $kind => $bytes) {
+    foreach ($frames as $kind => $bytes) {
         expect($bytes, $kind)->toBeLessThan(1024);
     }
-    // As sent over the socket, Reverb escapes letters outside plain ASCII
-    // (six bytes each), so only a long question written almost entirely in
-    // them goes over: see docs/DECISIONS.md. Everything else stays under.
-    foreach (['question plain', 'reveal plain', 'board plain', 'reveal mixed', 'board mixed', 'reveal quotes', 'board quotes', 'finished'] as $kind) {
-        expect($frame[$kind], $kind)->toBeLessThan(1024);
-    }
+});
+
+it('tells the author when a question is too long to play live', function () {
+    $data = app(Packs::class)->clean(['title' => 'Long', 'shelf' => 'learning', 'questions' => [[
+        'text' => str_repeat('é', 120), 'answers' => [str_repeat('a', 60), str_repeat('é', 60), str_repeat('ü', 60), str_repeat('ö', 60)], 'correct' => 0,
+    ]]]);
+    expect(app(Packs::class)->errors($data)->get('questions.0.text'))
+        ->toBe([__('studio.errors.too_long_live', ['n' => 1])]);
+});
+
+it('leaves out of a game an older question too long to send', function () {
+    $pack = livePack(n: 2);
+    $pack->questions()->create(['text' => str_repeat('😀', 120), 'answers' => array_fill(0, 4, str_repeat('😀', 60)), 'correct' => 0]);
+    $game = $this->live->host($this->steward, $pack);
+    expect($game->question_ids)->toHaveCount(2);
 });
 
 it('keeps every starter pack\'s question messages under 1 KB', function () {

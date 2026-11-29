@@ -89,10 +89,10 @@ class LiveController
                 'me' => $me->id,
                 'host' => $game->host_id === $me->id,
                 'socket' => $this->socket(),
-                'poll' => (int) config('familyfun.live.poll_ms'),
-                'keepalive' => (int) config('familyfun.live.keepalive_ms'),
-                'minPlayers' => (int) config('familyfun.live.min_players'),
-                'reactions' => config('familyfun.live.reactions'),
+                'poll' => (int) config('live.poll_ms'),
+                'keepalive' => (int) config('live.keepalive_ms'),
+                'minPlayers' => (int) config('live.min_players'),
+                'reactions' => config('live.reactions'),
                 'strings' => __('live.js'),
             ],
         ]);
@@ -138,7 +138,7 @@ class LiveController
     {
         [$game, $player] = $this->playing($request, $code);
         $e = (int) $request->input('e', -1);
-        abort_unless($e >= 0 && $e < count(config('familyfun.live.reactions')), 422);
+        abort_unless($e >= 0 && $e < count(config('live.reactions')), 422);
         $this->live->react($game, $player, $e);
 
         return response()->noContent();
@@ -189,7 +189,7 @@ class LiveController
         }
 
         return [
-            'url' => config('familyfun.live.socket_url') ?: null, // null: this domain's /live-socket
+            'url' => config('live.socket_url') ?: null, // null: this domain's /live-socket
             'key' => config('broadcasting.connections.reverb.key'),
         ];
     }

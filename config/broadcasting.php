@@ -14,7 +14,7 @@ return [
         'reverb' => [
             'driver' => 'reverb',
             'key' => env('REVERB_APP_KEY', 'familyfun'),
-            'secret' => env('REVERB_APP_SECRET'),
+            'secret' => env('REVERB_APP_SECRET', ''),
             'app_id' => env('REVERB_APP_ID', 'familyfun'),
             'options' => [
                 'host' => env('REVERB_HOST', '127.0.0.1'),

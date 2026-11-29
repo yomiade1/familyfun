@@ -60,7 +60,9 @@ class Player {
             this.ws = ws;
             ws.onmessage = async e => {
                 const m = JSON.parse(e.data);
-                const data = typeof m.data === 'string' ? JSON.parse(m.data) : m.data;
+                // The game's own messages are URL-safe base64 of their JSON (App\Live\LiveFrame).
+                const data = (m.event === 'state') ? JSON.parse(Buffer.from(m.data, 'base64url').toString('utf8'))
+                    : (typeof m.data === 'string' ? JSON.parse(m.data) : m.data);
                 if (m.event === 'pusher:connection_established') {
                     const res = await this.req('POST', '/broadcasting/auth', { socket_id: data.socket_id, channel_name: channel });
                     if (!res.ok) { reject(new Error(`player ${this.n}: socket auth ${res.status}`)); return; }

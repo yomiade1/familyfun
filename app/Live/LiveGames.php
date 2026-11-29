@@ -50,15 +50,20 @@ class LiveGames
 
     public function config(string $key): mixed
     {
-        return config("familyfun.live.$key");
+        return config("live.$key");
     }
 
     // ---- Hosting and joining ---------------------------------------------
 
-    /** Questions a game of this pack would play: the published ones, not flagged. */
+    /**
+     * Questions a game of this pack would play: not flagged, and small
+     * enough to send (a question saved before the Studio checked that, too
+     * long to go in 1 KB, is left out).
+     */
     public function playable(Pack $pack): Collection
     {
-        return $pack->questions()->where('review_state', '!=', Pack::FLAGGED)->get();
+        return $pack->questions()->where('review_state', '!=', Pack::FLAGGED)->get()
+            ->filter(fn (Question $q) => LiveFrame::questionFits($q->text, array_values($q->answers)))->values();
     }
 
     /**
@@ -612,14 +617,13 @@ class LiveGames
     }
 
     /**
-     * The message as it goes inside the socket's frame: letters with accents
-     * and slashes as they are, which keeps a question's message small.
+     * The message as it goes inside the socket's frame (see LiveFrame).
      *
      * @param  array<string, mixed>  $payload
      */
     public static function encode(array $payload): string
     {
-        return json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return LiveFrame::encode($payload);
     }
 
     /** @param array<string, mixed> $payload */
@@ -628,7 +632,7 @@ class LiveGames
         try {
             $broadcaster = Broadcast::connection();
             if ($broadcaster instanceof PusherBroadcaster) {
-                // Sent already encoded (see encode()); Reverb passes the text on as it is.
+                // Sent already encoded (LiveFrame): Reverb passes the text on as it is.
                 $broadcaster->getPusher()->trigger([$game->channel()], $event, self::encode($payload), [], true);
             } else {
                 $broadcaster->broadcast([$game->channel()], $event, $payload);

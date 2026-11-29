@@ -189,6 +189,14 @@
   }
 
   /* ---- The socket: Reverb, using the Pusher protocol ---- */
+  // The game's messages come as URL-safe base64 of their JSON (App\Live\LiveFrame),
+  // which keeps every question's message under 1 KB whatever its letters.
+  function unpack(text){
+    try {
+      const b = atob(String(text).replace(/-/g, '+').replace(/_/g, '/'));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
+    } catch (e) { return null; }
+  }
   let ws = null, tries = 0, heard = 0, pingTimer = 0;
   function connect(){
     if (!B.socket || !window.WebSocket) { socketWanted = false; syncNet(); return; }
@@ -199,7 +207,8 @@
       heard = Date.now();
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       let data = m.data;
-      if (typeof data === 'string') { try { data = JSON.parse(data); } catch (x) {} }
+      if (m.event === 'state' || m.event === 'react') { data = unpack(data); if (!data) return; }
+      else if (typeof data === 'string') { try { data = JSON.parse(data); } catch (x) {} }
       if (m.event === 'pusher:connection_established') subscribe(data.socket_id);
       else if (m.event === 'pusher_internal:subscription_succeeded') { socketUp = true; tries = 0; syncNet(); pull(false); }
       else if (m.event === 'pusher:ping') send({ event: 'pusher:pong', data: {} });

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Live\LiveFrame;
 use App\Models\Flag;
 use App\Models\Game;
 use App\Models\Pack;
@@ -184,6 +185,9 @@ class Packs
             }
             if ($q['text'] === '') {
                 $errors->add("$key.text", __('studio.errors.text', ['n' => $n]));
+            } elseif (! LiveFrame::questionFits($q['text'], array_values(array_filter($q['answers'], fn ($a) => $a !== '')))) {
+                // Every question can be played live, where its message must stay under 1 KB (Milestone 6).
+                $errors->add("$key.text", __('studio.errors.too_long_live', ['n' => $n]));
             }
             $filled = array_filter($q['answers'], fn ($a) => $a !== '');
             if (count($filled) < 2) {
