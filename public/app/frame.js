@@ -31,13 +31,18 @@
   const skip = document.querySelector('.skip[href="#game"]');
   if (skip) skip.addEventListener('click', e => { e.preventDefault(); frame.focus(); try { frame.contentWindow.focus(); } catch (err) {} });
 
-  frame.addEventListener('load', () => {
+  /* Once for each page the frame shows. The game can finish loading before
+     this script runs (from the copy kept on the device, Milestone 12), so a
+     page already there is taken up at once as well as on "load". */
+  const seen = new WeakSet();
+  const loaded = () => {
     let win, doc;
     try { win = frame.contentWindow; doc = frame.contentDocument; void win.location.href; } catch (e) {
       /* The frame left this site's pages: go back to the games */
       location.replace(back); return;
     }
-    if (!doc || win.location.protocol === 'about:') return;
+    if (!doc || win.location.protocol === 'about:' || seen.has(doc)) return;
+    seen.add(doc);
     const there = leadsTo(new URL(win.location.href));
     if (there) { location.replace(there); return; }
 
@@ -50,6 +55,10 @@
       const to = leadsTo(url);
       if (to) { e.preventDefault(); location.assign(to); }
     }, true);
-
-  });
+  };
+  frame.addEventListener('load', loaded);
+  try {
+    const doc = frame.contentDocument;
+    if (doc && doc.readyState !== 'loading') loaded();
+  } catch (e) { loaded(); }
 })();

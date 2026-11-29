@@ -71,6 +71,10 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (req.mode === 'navigate') {
+    // Pages never kept (the live game, the Village, the Studio, the steward
+    // screens, signing in) go straight to the network as if there were no
+    // worker; it steps in only to show the offline page.
+    if (!KEPT_PAGES.test(url.pathname) && self.navigator.onLine !== false) return;
     event.respondWith(page(event, req, url));
     return;
   }
