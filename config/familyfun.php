@@ -1,5 +1,9 @@
 <?php
 
+// scripts/verify-quotes reads this file without starting Laravel, so it must
+// not call env() or any other Laravel helper (settings that need one go in
+// their own file, as config/live.php does).
+
 // Fixed choices offered on the setup and steward screens.
 return [
 
