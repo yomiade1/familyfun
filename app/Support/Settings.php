@@ -29,6 +29,10 @@ class Settings
         // steward when on; and the state of the installed sermon text.
         'approval_required' => false,
         'sermon_text' => null,
+        // Milestone 8: the league (players, houses, badges) is shown to the
+        // family. A steward can hide it for families who would rather not
+        // rank children.
+        'league_shown' => true,
     ];
 
     /** @var array<string, mixed>|null */
@@ -76,6 +80,12 @@ class Settings
     public function approvalRequired(): bool
     {
         return (bool) $this->get('approval_required');
+    }
+
+    /** True unless a steward has hidden the league. */
+    public function leagueShown(): bool
+    {
+        return (bool) $this->get('league_shown');
     }
 
     /**

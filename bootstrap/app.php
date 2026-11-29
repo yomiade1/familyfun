@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSetupComplete;
+use App\Http\Middleware\SignedInHint;
 use App\Support\SignIn;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -19,7 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Coolify and most hosts put a proxy in front that handles HTTPS.
         $middleware->trustProxies(at: '*');
         // Until first-run setup is done, every page leads to /setup.
-        $middleware->web(append: [EnsureSetupComplete::class]);
+        $middleware->web(append: [EnsureSetupComplete::class, SignedInHint::class]);
+        // The classic games read this hint, which says only "1" (Milestone 8).
+        $middleware->encryptCookies(except: [SignedInHint::COOKIE]);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureSetupComplete::class);
         // Every family route declares its roles: role:steward,adult,child (App\Support\Role).
         $middleware->alias(['role' => EnsureRole::class]);

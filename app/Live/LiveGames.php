@@ -8,6 +8,7 @@ use App\Models\LivePlayer;
 use App\Models\Pack;
 use App\Models\Person;
 use App\Models\Question;
+use App\Support\League;
 use Illuminate\Broadcasting\Broadcasters\PusherBroadcaster;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -236,7 +237,17 @@ class LiveGames
     {
         $next = $this->nextIndex($game);
 
-        return $next === null ? $this->finish($game) : $this->toQuestion($game, $next, (int) $this->config('read_ms'));
+        if ($next !== null) {
+            return $this->toQuestion($game, $next, (int) $this->config('read_ms'));
+        }
+        // Played to the end: the scores go to the league (Milestone 8).
+        // A game closed because its code expired is not counted.
+        $finished = $this->finish($game);
+        if ($finished) {
+            app(League::class)->recordLive($game);
+        }
+
+        return $finished;
     }
 
     /** The next question still fit to show: one flagged or removed during the game is skipped. */
@@ -563,9 +574,20 @@ class LiveGames
                 'choice' => $mine?->choice,
                 'points' => $mine?->points,
             ],
+            // Milestone 8: the league points this player earned, on the podium.
+            'league' => $game->isFinished() ? $this->leaguePart($game, $player) : null,
             'reactions' => $this->reactions($game),
             'again' => $game->isFinished() ? Cache::get("live.{$game->id}.again") : null,
         ];
+    }
+
+    /** @return array{points: int, house: string|null}|null */
+    private function leaguePart(LiveGame $game, LivePlayer $player): ?array
+    {
+        $league = app(League::class);
+        $points = $league->shown() && $player->person ? $league->livePointsFor($game, $player->person) : null;
+
+        return $points === null ? null : ['points' => $points, 'house' => $player->person->home?->active ? $player->person->home->name : null];
     }
 
     /** @return array{q: string, a: list<string>} */

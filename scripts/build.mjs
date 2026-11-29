@@ -6,6 +6,8 @@
 // fonts under assets/fonts/. The prototype pages point at the games with
 // "../../public/classic/" so they open straight from their folder; that prefix
 // is removed here so the built pages link to their neighbours as before.
+// The games' shared scores.js (Milestone 8) is copied too; on the static site
+// it does nothing, because its pages are not under /classic/.
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -23,7 +25,7 @@ await mkdir(output, { recursive: true });
 
 let pages = 0;
 for (const entry of await readdir(classic, { withFileTypes: true })) {
-  if (entry.isFile() && (entry.name.endsWith('.html') || ['family.css', 'family.js'].includes(entry.name))) {
+  if (entry.isFile() && (entry.name.endsWith('.html') || ['family.css', 'family.js', 'scores.js'].includes(entry.name))) {
     await copyFile(path.join(classic, entry.name), path.join(output, entry.name));
     if (entry.name.endsWith('.html')) pages++;
   }

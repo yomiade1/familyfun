@@ -9,6 +9,10 @@
             'now' => __('nights.banner.now'), 'minutes' => __('nights.banner.minutes')];
     }
     $icons = ['home' => 'i-home', 'play' => 'i-play', 'village' => 'i-world', 'studio' => 'i-wand', 'league' => 'i-cup'];
+    // A steward can hide the league (Milestone 8).
+    if (! $settings->leagueShown()) {
+        unset($icons['league']);
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-accent="{{ $settings->accent() }}" data-lite-default="{{ $settings->dataSaverDefault() ? '1' : '0' }}">

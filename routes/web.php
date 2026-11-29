@@ -4,6 +4,7 @@ use App\Http\Controllers\ChildrenController;
 use App\Http\Controllers\GameNightController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\LeagueController;
 use App\Http\Controllers\LiveController;
 use App\Http\Controllers\PackController;
 use App\Http\Controllers\PlayController;
@@ -88,9 +89,11 @@ Route::middleware(Role::ANYONE)->group(function () {
     });
     // The credits: the sermon library, its licence and the King James Version.
     Route::view('/credits', 'credits', ['screen' => 'credits'])->name('credits');
-    foreach (['village', 'league'] as $screen) {
-        Route::get("/{$screen}", [ShellController::class, 'soon'])->defaults('screen', $screen)->name($screen);
-    }
+    // The league (Milestone 8): players, houses and badges, season by
+    // season; and classic games saying they are finished.
+    Route::get('/league', [LeagueController::class, 'index'])->name('league');
+    Route::post('/scores/classic', [LeagueController::class, 'classic'])->middleware('throttle:30,1')->name('scores.classic');
+    Route::get('/village', [ShellController::class, 'soon'])->defaults('screen', 'village')->name('village');
     // The design prototype, kept as a reference (Milestone 1).
     Route::get('/platform', [PrototypePageController::class, 'platform'])->name('prototype.platform');
 });

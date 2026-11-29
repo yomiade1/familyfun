@@ -18,6 +18,8 @@
 //   Last, because it adds people and games.
 // - "nights": Home, the globe and game nights (Milestone 7). Last, because it
 //   adds homes, people and game nights.
+// - "league": scores, the league, houses and badges (Milestone 8). Last,
+//   because it adds scores and people and hides the league (and shows it again).
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
 //
@@ -61,6 +63,7 @@ export default defineConfig({
         { name: 'packs', testMatch: 'packs.spec.js', dependencies: ['library'], use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'live', testMatch: 'live.spec.js', dependencies: ['packs'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'nights', testMatch: 'nights.spec.js', dependencies: ['live'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'league', testMatch: 'league.spec.js', dependencies: ['nights'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),

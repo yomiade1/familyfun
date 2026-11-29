@@ -1,0 +1,51 @@
+<?php
+
+// The League screen (Milestone 8): players, houses and badges.
+return [
+    'eyebrow' => 'League · :season',
+    'title' => 'A friendly family rivalry',
+    'intro' => 'Every game earns points for you and for your house. Houses are ranked by their average, so a home of two can beat a home of six.',
+    'how' => 'A live quiz played to the end earns 20 points, plus one for every 40 quiz points. A game from the library earns 20 points when you finish it.',
+    'season' => [
+        'label' => ':from to :to :year',
+        'nav' => 'Seasons',
+        'current' => 'This season',
+        'past' => 'A past season. The current one is :season.',
+        'see_current' => 'See this season',
+    ],
+    'players' => 'Players',
+    'houses' => 'Houses',
+    'you' => ':name (you)',
+    'no_home' => 'No home yet',
+    'points' => '{1} :count point|[0,*] :count points',
+    'games' => '{1} :count game|[0,*] :count games',
+    'house_people' => '{1} :count player|[0,*] :count players',
+    'place' => 'Place :rank:',
+    'place_word' => 'Place',
+    'points_word' => '{1} point|[0,*] points',
+    'average_word' => 'points on average',
+    'earned_sr' => 'Earned:',
+    'medal' => ['1' => '🥇', '2' => '🥈', '3' => '🥉'],
+    'empty' => 'No points yet this season. Finish a game to get on the board.',
+    'empty_past' => 'Nobody scored in this season.',
+    'no_houses' => 'Houses appear once homes have been added and people live in them.',
+    'your_badges' => 'Your badges',
+    'badges_count' => '{0} You have not earned a badge yet.|{1} You have earned one of :total badges.|[2,*] You have earned :count of :total badges.',
+    'locked' => 'Locked: :rule',
+
+    'badges' => [
+        'first_game' => ['name' => 'First game', 'rule' => 'Finished your first game'],
+        'keen' => ['name' => 'Keen player', 'rule' => 'Finished ten games'],
+        'champion' => ['name' => 'Champion', 'rule' => 'Won a live quiz with two or more players'],
+        'on_fire' => ['name' => 'On fire', 'rule' => 'Five right in a row in a live quiz'],
+        'perfect' => ['name' => 'Perfect round', 'rule' => 'Every answer right in a live quiz of five or more questions'],
+        'globetrotter' => ['name' => 'Globetrotter', 'rule' => 'Played a live quiz with people from five homes at once'],
+        'game_night' => ['name' => 'Game night', 'rule' => 'Played a live quiz on a family game night'],
+        'night_owl' => ['name' => 'Night owl', 'rule' => 'Finished a game between 9 pm and 4 am your time'],
+        'early_bird' => ['name' => 'Early bird', 'rule' => 'Finished a game between 5 am and 7 am your time'],
+        'explorer' => ['name' => 'Explorer', 'rule' => 'Played games from all three shelves: the Bible, the Message and Learning'],
+        'maker' => ['name' => 'Maker', 'rule' => 'Built a quiz in the Studio that the family can play'],
+    ],
+
+    'moment' => ':name earned the :badge badge',
+];

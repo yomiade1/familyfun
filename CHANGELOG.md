@@ -2,6 +2,30 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 8: Scores, league, houses and badges (2026-11-29)
+
+- **Playing counts now.** A live quiz played to the end gives every player
+  who answered 20 league points, plus one for every 40 quiz points, and the
+  podium says how many you earned and for which house. Finishing a game from
+  the library gives 20 points.
+- **The League** (in the menu): everyone in the family with their points this
+  season; **houses**, the homes ranked by their average so a home of two can
+  beat a home of six; and **your badges**, earned and still to earn.
+- **Seasons** last three months (January to March, April to June, July to
+  September, October to December). Past seasons stay one tap away.
+- **Eleven badges** to start: First game, Keen player, Champion, On fire,
+  Perfect round, Globetrotter, Game night, Night owl, Early bird, Explorer and
+  Maker. Each says exactly how to earn it. New badges show in **Family
+  moments** on Home.
+- The library games now carry one extra line: a small script that tells the
+  platform when a game is finished. It only watches. Played from a file, from
+  the old static site or signed out, every game works and saves exactly as
+  before and sends nothing. (Family History Timeline has no end, so it never
+  reports one.)
+- Stewards can **hide the league** in **Settings** for families who would
+  rather not rank children. It then leaves the menu and Home; scores are still
+  kept, so showing it again brings everything back.
+
 ## Milestone 7: Home, globe and game nights (2026-11-29)
 
 - **Home is the family's front room now**, as in the design: a greeting in

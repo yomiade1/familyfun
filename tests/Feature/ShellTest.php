@@ -39,9 +39,9 @@ it('shows a coming-soon panel on screens not built yet', function (string $scree
         ->assertSee('<a href="/'.$screen.'"  aria-current="page" >', false);
 })->with([
     // Milestone 4 built the Play screen (tests/Feature/GameLibraryTest.php),
-    // Milestone 5 the Studio (tests/Feature/StudioTest.php).
+    // Milestone 5 the Studio (tests/Feature/StudioTest.php), Milestone 8
+    // the League (tests/Feature/LeagueTest.php).
     ['village', 'The Village is on its way'],
-    ['league', 'The League is on its way'],
 ]);
 
 it('shows the steward link only to stewards', function () {

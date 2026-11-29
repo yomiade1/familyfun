@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * The family's settings: the same fields as first-run setup, plus the
- * data-saver default. Changes show on every page at the next load.
+ * data-saver default, quiz approval and whether the league is shown. Changes show on every page at the next load.
  *
  * @property-read Schema $form
  */
@@ -58,6 +58,7 @@ class Settings extends Page
             'timezone' => $settings->timezone(),
             'data_saver_default' => $settings->dataSaverDefault(),
             'approval_required' => $settings->approvalRequired(),
+            'league_shown' => $settings->leagueShown(),
             'name' => $me->name,
             'avatar' => $me->avatar,
         ]);
@@ -105,6 +106,13 @@ class Settings extends Page
                         Toggle::make('approval_required')
                             ->label(__('steward.settings.approval_required'))
                             ->helperText(__('steward.settings.approval_required_help')),
+                    ]),
+                Section::make(__('steward.settings.league'))
+                    ->description(__('steward.settings.league_description'))
+                    ->schema([
+                        Toggle::make('league_shown')
+                            ->label(__('steward.settings.league_shown'))
+                            ->helperText(__('steward.settings.league_shown_help')),
                     ]),
                 Section::make(__('steward.settings.you'))
                     ->description(__('steward.settings.you_description'))
@@ -166,6 +174,7 @@ class Settings extends Page
             'timezone' => $data['timezone'],
             'data_saver_default' => (bool) ($data['data_saver_default'] ?? false),
             'approval_required' => (bool) ($data['approval_required'] ?? false),
+            'league_shown' => (bool) ($data['league_shown'] ?? false),
         ]);
 
         $me = $this->steward();

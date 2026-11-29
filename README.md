@@ -29,7 +29,7 @@ With Docker: `docker compose up -d`, then open <http://localhost>. See
 A new install leads every page to first-run setup at `/setup` (family name,
 colours, time zone and the first steward). After that: `/` is the landing page,
 `/home`, `/play`, `/village`, `/studio` and `/league` are the family space
-(screens not built yet say "coming soon"), `/steward` the steward screens,
+(screens not built yet say "coming soon"; a steward can hide the League), `/steward` the steward screens,
 `/platform` the platform prototype. `/play` is the game library; a game opens
 inside the platform at `/play/<game>`, and the game pages themselves are still
 at `/classic/<game>.html`. On every start the Docker image runs
