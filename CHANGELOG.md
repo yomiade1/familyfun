@@ -2,6 +2,40 @@
 
 Plain-language notes on what changed for the family, newest first.
 
+## Milestone 11: New Bible and Message games (2026-11-29)
+
+- **Six new games** on the Play screen, made for the family and drawn from
+  Scripture and the sermons. Each plays alone or passed around between up to
+  four players, and counts in the League when it is finished.
+- **Finish the Quote** (Message): a sentence from a sermon with one word
+  missing. Choose the word, then read the whole quote with its sermon and
+  paragraph.
+- **Which Sermon?** (Message): a short quote in which the sermon names its
+  subject, and four titles. Afterwards you see when and where it was
+  preached.
+- **Where Was It Preached?** (Message): a sermon's title and date; choose the
+  place from four.
+- **Sermon Timeline** (Message): put five sermons in the order they were
+  preached, and see their dates.
+- **Verse Builder** (Bible): rebuild a King James verse from its shuffled
+  words. Easy gives the words in small groups; Hard adds three that do not
+  belong.
+- **Bible Journeys** (Bible): follow Abraham, Israel out of Egypt, Elijah,
+  and Paul's first journey and his voyage to Rome on a simple map, answering
+  a question at every stop with its verse.
+- **277 items to start with**, at least forty for every game: quotes cut word
+  for word from the sermon library, sermon titles, dates and places straight
+  from the catalogue, King James verses, and questions answered by the verse
+  shown. Every one is live and "not yet reviewed", and listed in
+  `docs/CONTENT-REVIEW.md`.
+- **Something wrong?** A grown-up can flag a single item from inside a game
+  ("Something wrong here? Flag it"); it leaves the game for everyone at
+  once until a steward has looked.
+- **Stewards** have a new **Game items** screen: review, restore or remove
+  each item, and add or correct items with the same sermon and Scripture
+  pickers as the Studio.
+- Once a game has opened, it plays to the end with no connection.
+
 ## Milestone 10: Discover, the family encyclopedia (2026-11-29)
 
 - **Discover** (in the menu) is a library of short articles on all three

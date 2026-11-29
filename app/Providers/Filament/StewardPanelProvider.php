@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\SermonLibrary;
 use App\Filament\Pages\Settings as SettingsPage;
 use App\Filament\Resources\Articles\ArticleResource;
+use App\Filament\Resources\GameItems\GameItemResource;
 use App\Filament\Resources\GameNights\GameNightResource;
 use App\Filament\Resources\Games\GameResource;
 use App\Filament\Resources\Homes\HomeResource;
@@ -44,7 +45,7 @@ class StewardPanelProvider extends PanelProvider
             ->userMenu(false)
             ->homeUrl(fn () => SettingsPage::getUrl())
             ->pages([SettingsPage::class, SermonLibrary::class])
-            ->resources([PersonResource::class, HomeResource::class, GameResource::class, PackResource::class, ArticleResource::class, GameNightResource::class, NoteResource::class])
+            ->resources([PersonResource::class, HomeResource::class, GameResource::class, PackResource::class, ArticleResource::class, GameItemResource::class, GameNightResource::class, NoteResource::class])
             // Every page's footer links to the credits.
             ->renderHook(PanelsRenderHook::FOOTER, fn () => view('partials.foot'))
             ->navigationItems([

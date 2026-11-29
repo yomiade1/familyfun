@@ -6,6 +6,7 @@ use App\Live\LiveFrame;
 use App\Models\Article;
 use App\Models\Flag;
 use App\Models\Game;
+use App\Models\GameItem;
 use App\Models\Pack;
 use App\Models\Person;
 use App\Models\Question;
@@ -409,7 +410,7 @@ class Packs
     // Flags and review ------------------------------------------------------
 
     /** Anyone grown-up flags an item: it is hidden from everyone but stewards at once. */
-    public function flag(Pack|Question|Article $item, Person $by, string $reason): Flag
+    public function flag(Pack|Question|Article|GameItem $item, Person $by, string $reason): Flag
     {
         return DB::transaction(function () use ($item, $by, $reason) {
             $item->update(['review_state' => Pack::FLAGGED]);
@@ -419,7 +420,7 @@ class Packs
     }
 
     /** A steward looked and found it fine: shown again, and open flags resolved as restored. */
-    public function restore(Pack|Question|Article $item, Person $by): void
+    public function restore(Pack|Question|Article|GameItem $item, Person $by): void
     {
         DB::transaction(function () use ($item, $by) {
             $item->flags()->open()->update(['resolution' => 'restored', 'resolved_by' => $by->id, 'resolved_at' => now()]);
@@ -427,13 +428,13 @@ class Packs
         });
     }
 
-    public function markReviewed(Pack|Question|Article $item, Person $by): void
+    public function markReviewed(Pack|Question|Article|GameItem $item, Person $by): void
     {
         $item->update(['review_state' => Pack::REVIEWED, 'reviewed_by' => $by->id, 'reviewed_at' => now()]);
     }
 
     /** Removed for good (kept in the database, so a removed starter item is not seeded again). */
-    public function remove(Pack|Question|Article $item, Person $by): void
+    public function remove(Pack|Question|Article|GameItem $item, Person $by): void
     {
         DB::transaction(function () use ($item, $by) {
             $item->flags()->open()->update(['resolution' => 'removed', 'resolved_by' => $by->id, 'resolved_at' => now()]);

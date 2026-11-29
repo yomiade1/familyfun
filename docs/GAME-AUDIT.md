@@ -74,3 +74,20 @@ when it opens its end sheet (`#final` or `#result`, which 29 games show when
 a game is over) or, for The Pilgrim's Path, when it says "Journey complete".
 **Family History Timeline** has no end (it is a record the family keeps
 adding to), so it never reports a finished game and earns no points.
+
+## Bible and Message games (Milestone 11)
+
+Six games made for the platform, each a page of its own at `/games/{slug}`
+(not in `public/classic/`, and not part of the static site), played from
+items that stewards review one by one (steward screens, **Game items**).
+Minimum ages are a default: 10 for the Message games, whose questions are
+written for a child of ten, and 8 for the Bible games.
+
+| Slug | Title | Shelf | From age | What it teaches |
+|------|-------|-------|----------|-----------------|
+| `finish-the-quote` | Finish the Quote | Message | 10 | Reading the sermons' own words closely, and where a quote comes from. |
+| `which-sermon` | Which Sermon? | Message | 10 | Sermon titles and subjects, with their dates and places. |
+| `where-preached` | Where Was It Preached? | Message | 10 | The places of the ministry, from the catalogue. |
+| `sermon-timeline` | Sermon Timeline | Message | 10 | Putting things in order by date; sermon titles and years. |
+| `verse-builder` | Verse Builder | Bible | 8 | Learning King James verses word for word. |
+| `bible-journeys` | Bible Journeys | Bible | 8 | Bible places and journeys in order, each fact from its verse. |

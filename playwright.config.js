@@ -27,6 +27,10 @@
 //   writes an article with a quiz, a child reads it and plays; budgets, data
 //   saver, read aloud, the timeline and the atlas. Last, because it adds
 //   people, a quiz and an article.
+// - "games": the Bible and Message games (Milestone 11): each played to the
+//   end by touch, by keyboard and offline; flags, scores, the steward's
+//   editor and the budgets. Last, because it flags and adds game items (and
+//   restores the flag).
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
 //
@@ -73,6 +77,7 @@ export default defineConfig({
         { name: 'league', testMatch: 'league.spec.js', dependencies: ['nights'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'village', testMatch: 'village.spec.js', dependencies: ['league'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'discover', testMatch: 'discover.spec.js', dependencies: ['village'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'games', testMatch: 'games.spec.js', dependencies: ['discover'], fullyParallel: false, use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),

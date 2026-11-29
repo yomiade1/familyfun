@@ -23,6 +23,9 @@ const mark = () => Array.from({ length: 5 }, () => 'abcdefghijklmnopqrstuvwxyz'[
 /** The age page each learning game links back to; the Bible games and Connect Four link to "All games". */
 const AGE_OF_PAGE = { 'ages-3-7': 3, 'ages-8-12': 8, 'ages-12-up': 12 };
 
+/** The Bible and Message games made for the platform (Milestone 11), listed beside the classics; games.spec.js covers them. */
+const MADE = ['bible-journeys', 'finish-the-quote', 'sermon-timeline', 'verse-builder', 'where-preached', 'which-sermon'];
+
 /** axe on the page itself, leaving the game inside the frame out (the games are unchanged, Milestone 1). */
 async function axeOutsideFrame(page) {
     await page.addScriptTag({ path: AXE });
@@ -46,11 +49,11 @@ test('every seeded game opens from the Play screen and returns to it', async ({ 
     test.setTimeout(300_000);
     const problems = watch(page, baseURL);
     await page.goto('/play');
-    await expect(page.locator('#found')).toHaveText('31 games match.');
+    await expect(page.locator('#found')).toHaveText('37 games match.');
     const family = (await page.locator('.top [data-family]').textContent()).trim();
     expect(family).not.toBe('');
     const listed = await page.locator('.lib a').evaluateAll(as => as.map(a => a.getAttribute('href').replace('/play/', '')).sort());
-    expect(listed).toEqual(games);
+    expect(listed).toEqual([...games, ...MADE].sort());
 
     for (const slug of games) {
         // Open it from the Play screen; come back by the bar.
@@ -100,7 +103,7 @@ test('search and the age filter narrow the list as you type, and the address kee
     expect(await page.locator('.lib li:visible a').evaluateAll(as => as.map(a => a.getAttribute('href')))).toEqual(shown);
 
     await page.locator('.ages label', { hasText: 'Any age' }).click();
-    await expect(page.locator('#found')).toHaveText('31 games match.');
+    await expect(page.locator('#found')).toHaveText('37 games match.');
 
     // The Message shelf explained itself while it was empty (Milestone 4); from
     // Milestone 5 it holds the starter Message quizzes (packs.spec.js).

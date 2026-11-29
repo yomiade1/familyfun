@@ -50,6 +50,25 @@ foreach (glob($root.'/database/data/articles/*.php') as $file) {
     }
 }
 
+// The Bible and Message games' items (Milestone 11): every item that quotes
+// a sermon (Finish the quote, Which sermon?) is checked the same way, and
+// every item of a Message game must name a sermon in the catalogue.
+foreach (glob($root.'/database/data/game-items/*.php') as $file) {
+    $game = basename($file, '.php');
+    foreach (require $file as $item) {
+        $where = 'game-items/'.basename($file).' '.$item['key'];
+        if (in_array($game, ['finish-the-quote', 'which-sermon'], true)) {
+            $quotes[] = ['where' => $where] + $item;
+        } elseif (in_array($game, ['where-preached', 'sermon-timeline'], true)) {
+            foreach ([$item['sermon'] ?? null, ...($item['others'] ?? [])] as $code) {
+                if (! isset($catalogue[$code])) {
+                    $catalogueFailures[] = "$where: sermon $code is not in the catalogue";
+                }
+            }
+        }
+    }
+}
+
 $cache = $root.'/storage/framework/cache/sermon-library/'.$library['commit'];
 @mkdir($cache, 0775, true);
 
@@ -71,7 +90,7 @@ function sermonFile(string $name, ?string $local, string $cache, string $raw): ?
     return json_decode(file_get_contents($path), true);
 }
 
-$failures = [];
+$failures = $catalogueFailures ?? [];
 $checked = 0;
 foreach ($quotes as $q) {
     $where = $q['where'];

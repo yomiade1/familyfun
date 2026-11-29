@@ -20,6 +20,9 @@
       if (Object.prototype.hasOwnProperty.call(ages, m[1])) return back + '?age=' + ages[m[1]];
       return m[1] === current ? null : '/play/' + m[1];
     }
+    /* The Bible and Message games made for the platform (Milestone 11) */
+    const made = path.match(/^\/games\/([a-z0-9-]+)$/);
+    if (made) return made[1] === current ? null : '/play/' + made[1];
     if (!path.startsWith('/classic/')) return path + url.search + url.hash;
     return null;
   }

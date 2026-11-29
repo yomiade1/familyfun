@@ -3,11 +3,12 @@
    the sermon picker (catalogue search, paragraph, exact quotes). The article
    editor (Milestone 10) uses it too: its quotes are the boxes, and it adds
    the topics for the chosen shelf, a city to fill in a place, and buttons
-   for the simple formatting. Without this script the form still works with
+   for the simple formatting. The steward's editor for the Bible and Message
+   games' items (Milestone 11) uses its pickers, with no autosave. Without this script the form still works with
    its own buttons. Every word shown comes from the page (translation files). */
 (() => {
   'use strict';
-  const form = document.getElementById('quiz') || document.getElementById('article');
+  const form = document.getElementById('quiz') || document.getElementById('article') || document.getElementById('game-item');
   if (!form) return;
   let data = {};
   try { data = JSON.parse(document.getElementById('studio-data').textContent) || {}; } catch (e) {}
@@ -63,12 +64,12 @@
     }
   }
   if (topic) showShelf();
-  shelf.addEventListener('change', showShelf);
+  if (shelf) shelf.addEventListener('change', showShelf);
 
   /* Autosave ----------------------------------------------------------- */
   let timer = 0, busy = false, again = false;
   function say(text){ if (status && status.textContent !== text) status.textContent = text; }
-  function changed(){ clearTimeout(timer); timer = setTimeout(save, 1500); }
+  function changed(){ if (!form.dataset.autosave) return; clearTimeout(timer); timer = setTimeout(save, 1500); }
   async function save(){
     if (busy) { again = true; return; }
     busy = true; again = false;
@@ -132,7 +133,7 @@
         setQuote(box, '');
         list.textContent = '';
         input.value = '';
-        field(box, 'paragraph').focus();
+        (field(box, 'paragraph') || field(box, 'sermon')).focus();
         changed();
       })));
     } catch (e) {}
