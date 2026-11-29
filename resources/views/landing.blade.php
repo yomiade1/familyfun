@@ -154,7 +154,13 @@
 </main>
 <footer class="wrap foot">
   <div class="weave" aria-hidden="true"></div>
-  <p><span>{{ __('landing.foot.note') }}</span>@if ($signedIn)<a href="/platform#/blueprint">{{ __('landing.foot.blueprint') }}</a>@endif</p>
+  <p><span>{{ __('landing.foot.note') }}</span>@if ($signedIn)<a href="/platform#/blueprint">{{ __('landing.foot.blueprint') }}</a>@endif<a href="{{ $signedIn ? '/credits' : '#credits' }}">{{ __('credits.link') }}</a></p>
+  @unless ($signedIn)
+    <section class="credits-mini" id="credits" aria-labelledby="credits-title">
+      <h2 id="credits-title">{{ __('credits.title') }}</h2>
+      @include('partials.credits-list')
+    </section>
+  @endunless
 </footer>
 <script type="application/json" id="ff-data">@json(['places' => $places, 'strings' => ['joinSoon' => __('landing.hero.join_soon'), 'joinShort' => __('landing.hero.join_short')]])</script>
 <script src="{{ \App\Support\Asset::url('app/globe.js') }}" defer></script>

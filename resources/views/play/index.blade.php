@@ -35,7 +35,16 @@
         <h2 id="shelf-{{ $shelf }}"><span aria-hidden="true">{{ __("play.shelves.$shelf.picture") }}</span> {{ __("play.shelves.$shelf.title") }}</h2>
         <p>{{ __("play.shelves.$shelf.sub") }}</p>
       </div>
-      @if ($games->isEmpty() && $shelf === 'message')
+      @php $shelfPacks = $packs[$shelf]; @endphp
+      @if ($shelfPacks->isNotEmpty())
+        <h3 class="sub-h">{{ __('packs.shelf_quizzes') }}</h3>
+        <ul class="grid packs">
+          @foreach ($shelfPacks as $pack)
+            @include('packs.card', ['pack' => $pack, 'shown' => $packShown($pack)])
+          @endforeach
+        </ul>
+      @endif
+      @if ($games->isEmpty() && $shelfPacks->isEmpty() && $shelf === 'message')
         <div class="card soon empty">
           <span class="pic" aria-hidden="true">🕊️</span>
           <h3>{{ __('play.message_empty.title') }}</h3>
@@ -60,7 +69,7 @@
           @endforeach
         </ul>
         <p class="muted none" @if (\App\Http\Controllers\PlayController::anyShown($games, $shown)) hidden @endif>{{ __('play.shelf_none') }}</p>
-      @else
+      @elseif ($shelfPacks->isEmpty())
         <p class="muted">{{ __('play.shelf_empty') }}</p>
       @endif
     </section>

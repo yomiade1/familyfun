@@ -19,6 +19,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // The steward's sermon library upload (the whole library archive) is
+        // far larger than Livewire's usual 12 MB limit for uploads.
+        config([
+            'livewire.temporary_file_upload.rules' => ['required', 'file', 'max:307200'],
+            'livewire.temporary_file_upload.max_upload_time' => 30,
+        ]);
+
         // PIN tries from one network address, on top of the per-person lockout (App\Support\PinLock).
         RateLimiter::for('pin', fn (Request $request) => Limit::perMinute(20)->by('pin|'.$request->ip()));
         // Opening and using invitation links: stops anyone guessing links.

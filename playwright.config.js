@@ -10,6 +10,9 @@
 // - "library": the game library, the Play screen and the frame games open in
 //   (Milestone 4). Last, because it unpublishes and edits games (and puts
 //   them back).
+// - "packs": quiz packs, practice, flags, review and the Studio (Milestone 5).
+//   Last, because it adds people and quizzes and flips the approval setting
+//   (and back).
 // - "static": the Cloudflare Pages build from `node scripts/build.mjs`, served
 //   from dist/. Skipped when BASE_URL is set.
 //
@@ -46,6 +49,7 @@ export default defineConfig({
         { name: 'steward', testMatch: 'steward.spec.js', dependencies: ['app'], use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'people', testMatch: 'people.spec.js', dependencies: ['steward'], use: { ...devices['Desktop Chrome'], baseURL } },
         { name: 'library', testMatch: 'library.spec.js', dependencies: ['people'], use: { ...devices['Desktop Chrome'], baseURL } },
+        { name: 'packs', testMatch: 'packs.spec.js', dependencies: ['library'], use: { ...devices['Desktop Chrome'], baseURL } },
         ...(external ? [] : [
             { name: 'static', testMatch: 'static.spec.js', use: { ...devices['Desktop Chrome'], baseURL: staticURL } },
         ]),

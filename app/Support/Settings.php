@@ -25,6 +25,10 @@ class Settings
         'timezone' => 'UTC',
         'data_saver_default' => false,
         'setup_complete' => false,
+        // Milestone 5: family-written Bible and Message packs wait for a
+        // steward when on; and the state of the installed sermon text.
+        'approval_required' => false,
+        'sermon_text' => null,
     ];
 
     /** @var array<string, mixed>|null */
@@ -66,6 +70,25 @@ class Settings
     public function dataSaverDefault(): bool
     {
         return (bool) $this->get('data_saver_default');
+    }
+
+    /** True when family-written Bible and Message packs wait for a steward's approval. */
+    public function approvalRequired(): bool
+    {
+        return (bool) $this->get('approval_required');
+    }
+
+    /**
+     * The installed sermon text: state (installing, installed, failed),
+     * counts, source and time; null when it has never been installed.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function sermonText(): ?array
+    {
+        $value = $this->get('sermon_text');
+
+        return is_array($value) ? $value : null;
     }
 
     public function setupComplete(): bool

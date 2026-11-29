@@ -33,6 +33,14 @@ return [
         'action' => 'Open the steward screens',
     ],
 
+    'review' => [
+        'title' => 'To review',
+        'flagged' => '{1} flagged item, hidden from the family|[0,*] flagged items, hidden from the family',
+        'pending' => '{1} quiz waiting for approval|[0,*] quizzes waiting for approval',
+        'unreviewed' => '{1} quiz not yet reviewed|[0,*] quizzes not yet reviewed',
+        'action' => 'Open the review list',
+    ],
+
     'soon' => [
         'eyebrow' => 'Coming soon',
         'body' => 'This part of Family Fun is being built and will appear here in a later update. Nothing needs doing in the meantime.',

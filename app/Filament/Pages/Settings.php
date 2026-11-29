@@ -57,6 +57,7 @@ class Settings extends Page
             'accent' => $settings->accent(),
             'timezone' => $settings->timezone(),
             'data_saver_default' => $settings->dataSaverDefault(),
+            'approval_required' => $settings->approvalRequired(),
             'name' => $me->name,
             'avatar' => $me->avatar,
         ]);
@@ -97,6 +98,13 @@ class Settings extends Page
                         Toggle::make('data_saver_default')
                             ->label(__('steward.settings.data_saver'))
                             ->helperText(__('steward.settings.data_saver_help')),
+                    ]),
+                Section::make(__('steward.settings.quizzes'))
+                    ->description(__('steward.settings.quizzes_description'))
+                    ->schema([
+                        Toggle::make('approval_required')
+                            ->label(__('steward.settings.approval_required'))
+                            ->helperText(__('steward.settings.approval_required_help')),
                     ]),
                 Section::make(__('steward.settings.you'))
                     ->description(__('steward.settings.you_description'))
@@ -157,6 +165,7 @@ class Settings extends Page
             'accent' => $data['accent'],
             'timezone' => $data['timezone'],
             'data_saver_default' => (bool) ($data['data_saver_default'] ?? false),
+            'approval_required' => (bool) ($data['approval_required'] ?? false),
         ]);
 
         $me = $this->steward();

@@ -18,6 +18,19 @@
     </section>
   @endif
 
+  @if ($review)
+    <section class="card review-count" aria-labelledby="review-title" id="review">
+      <span class="pic" aria-hidden="true">🔎</span>
+      <h2 id="review-title">{{ __('shell.review.title') }}</h2>
+      <ul class="counts">
+        <li class="{{ $review['flagged'] ? 'hot' : '' }}"><b>{{ $review['flagged'] }}</b> {{ trans_choice('shell.review.flagged', $review['flagged']) }}</li>
+        <li><b>{{ $review['pending'] }}</b> {{ trans_choice('shell.review.pending', $review['pending']) }}</li>
+        <li><b>{{ $review['unreviewed'] }}</b> {{ trans_choice('shell.review.unreviewed', $review['unreviewed']) }}</li>
+      </ul>
+      <a class="btn" href="/steward/packs">{{ __('shell.review.action') }}</a>
+    </section>
+  @endif
+
   @if (auth()->user()->isSteward())
     <section class="card soon" aria-labelledby="steward-title">
       <span class="pic" aria-hidden="true">🔑</span>
